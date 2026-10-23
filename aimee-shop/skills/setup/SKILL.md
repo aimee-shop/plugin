@@ -37,8 +37,8 @@ values are treated as unset.
   (`search_knowledge` may be offline; fall back to the docs host from `whoami`)
 - `get_sdk_method`, `get_type_definition`, `introspect_api` - inspect contracts
 - `use_sdk` - run any SDK method (read/write store data). Look up the live
-  name (`stores.update`, `products.create`, `shipping.zones.create`, taxes
-  writes). Writes prompt for confirmation. If `use_sdk` is unavailable, guide
+  name (`stores.update`, `products.create`, `shipping.zones.create`,
+  `taxes.rates.create`, `taxes.starterRates.optIn`). Writes prompt for confirmation. If `use_sdk` is unavailable, guide
   the user through the admin UI and docs instead of inventing a write path.
 
 Start by paging `get_setup_checklist` (`schemaVersion`, `catalogVersion`,
@@ -63,9 +63,30 @@ the `store-builder` skill (`/aimee:store-builder`).
 
 ### 3. Shipping (physical products)
 - Explain shipping zones, then create them via `use_sdk` when available
+  (`shipping.zones.*`, `shipping.rates.*`)
+- A rate with `noPoBox: true` is withheld for PO box destinations; checkout
+  returns it with `isAvailable: false` and `unavailableCode:
+  'po_box_not_supported'`. Ask whether carrier rates should exclude PO
+  boxes, and keep at least one PO-box-eligible rate if the store ships to
+  them.
 
 ### 4. Taxes
-- Explain tax options, then create rates via `use_sdk` when available
+- US sandbox stores: preview the starter rate set with
+  `taxes.starterRates.getStatus` / `dryRunOptIn`, then `optIn` after the
+  user confirms. Opt-in imports rates and never overwrites existing ones;
+  later `listUpdates` / `applyUpdates` skip merchant-owned rows. Starter
+  rates are statewide base rates only (no local taxes): a sandbox
+  convenience, not tax advice. The merchant reviews them before go-live.
+- Otherwise explain tax options, then create rates via `use_sdk`
+  (`taxes.rates.create`) when available.
+- Whether shipping is taxed is per rate (`isShippingTaxable`). Ask; do not
+  assume.
+
+### 4a. Subscribe & Save (optional)
+- Subscription plans and their plan discount (percent off the variant
+  price) are set up in the admin. Storefronts read them with
+  `storefront.plans.listForVariant(variantId)` (API key, no customer
+  login). Do not promise plan setup through `use_sdk`.
 
 ### 5. Storefront + next steps
 - After writes, re-page `get_setup_checklist` and repair `missing` required

@@ -244,10 +244,10 @@ writeJson(join(ROOT, ".grok-plugin", "marketplace.json"), {
 
 // Cursor / Grok Bot marketplace pack. Skills and MCP come from the Agent
 // Plugins package so this repo can be submitted at
-// cursor.com/marketplace/publish without a second skills tree.
+// cursor.com/marketplace/publish without a second skills tree. Only fields in
+// Cursor's plugin reference; the logo resolves against the public GitHub repo.
 writeJson(join(ROOT, ".cursor-plugin", "plugin.json"), {
   name: plugin.name,
-  displayName: marketplace.plugins[0].displayName || "Aimee",
   version: plugin.version,
   description: plugin.description,
   author: plugin.author,
@@ -255,7 +255,7 @@ writeJson(join(ROOT, ".cursor-plugin", "plugin.json"), {
   repository: plugin.repository,
   license: plugin.license,
   keywords: plugin.keywords,
-  category: marketplace.plugins[0].category,
+  logo: "aimee-shop/assets/logo.png",
   skills: "./dist/agent-plugins/aimee-shop/skills/",
   mcpServers: "./dist/agent-plugins/aimee-shop/mcp.json",
 });

@@ -72,9 +72,10 @@ Grok Bot plugins are Cursor marketplace plugins. This repository ships a
 Cursor pack at `.cursor-plugin/plugin.json` (skills and MCP pointer from
 `dist/agent-plugins/aimee-shop`).
 
-Install from the Cursor Marketplace / Grok Bot Settings -> Plugins once
-the listing is live, or add the repository through Customize (Plugins)
-or a team marketplace. The Agent Plugins 1.0 package is at
+Once the listing is live, install from the Cursor Marketplace, or in Grok
+Bot open Marketplace, choose Aimee, and Add (the browser opens for
+OAuth). Until then, add this repository through Customize (Plugins) or a
+team marketplace. The Agent Plugins 1.0 package is at
 `dist/agent-plugins/aimee-shop` (root `plugin.json`).
 
 The hosted MCP URL is `https://mcp.aimee.shop/mcp` (OAuth; no API key).
@@ -126,12 +127,15 @@ Requirements:
 
 ## Status
 
-Current version is **0.0.6**. Aimee public versions start at 0.0.1; 0.0.2
+Current version is **0.0.7**. Aimee public versions start at 0.0.1; 0.0.2
 adds the store-builder journey; 0.0.3 publishes the public GitHub source
 and SoClean install steps; 0.0.4 adds the `accessibility-audit` skill and
 `aimee-accessibility-reviewer` agent; 0.0.5 corrects WCAG citations and
 the Playwright + axe example in them; 0.0.6 points both at the public
-storefront accessibility docs guide. If a client still has a 0.5.x Aimee pack
+storefront accessibility docs guide; 0.0.7 updates the skills for
+`@aimee.shop/sdk` 0.21.0 (checkout payment preparation, starter tax rates,
+shipping taxability, PO box rates, Subscribe & Save plans, shopper account
+pages) and adds the logo to the Cursor pack. If a client still has a 0.5.x Aimee pack
 cached, reinstall; 0.0.x is not an older 0.5 release.
 
 Keep these four states distinct. Packaging is not marketplace approval.
@@ -143,15 +147,15 @@ Keep these four states distinct. Packaging is not marketplace approval.
   `claude plugin install aimee@aimee`.
 - Production connection: `https://mcp.aimee.shop/health` returns 200;
   unauthenticated `https://mcp.aimee.shop/mcp` returns 401. Health 200 is
-  not standing-production proof. OAuth metadata on that host currently
-  names `mcp-dev.aimee.shop` (the public host is backed by the preview
-  gateway). Do not claim standing production.
+  not standing-production proof. OAuth metadata on that host names
+  `mcp.aimee.shop` with sign-in at `auth.aimee.shop`. Do not claim
+  standing production until it is announced.
 - Approved OpenAI directory listing: not submitted. Cursor / Grok Bot
   marketplace listing is separate and not implied by this repo.
 
-Canonical docs host `https://docs.aimee.shop` did not resolve as of
-2026-09-18; do not treat it as a working public docs URL until DNS is
-live. Site, privacy, and terms: `https://aimee.shop`,
+Public docs: `https://docs.aimee.shop` (build guide:
+`/docs/guides/build-a-store-with-ai`). Signup:
+`https://admin.aimee.shop/signup`. Site, privacy, and terms: `https://aimee.shop`,
 `https://aimee.shop/privacy`, `https://aimee.shop/terms`.
 
 All packagings connect to the hosted MCP gateway at

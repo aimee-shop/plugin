@@ -35,11 +35,16 @@ Then verify each area with read-only `use_sdk` calls when available:
   a description; meta title/description set for SEO.
 - **Shipping**: list shipping zones/rates -- at least one zone covering the
   selling regions.
-- **Taxes**: list tax rates -- configured for the regions sold to.
+  Rates with `noPoBox` leave PO box addresses without that rate; flag it if
+  no PO-box-eligible rate remains and the store ships to PO boxes.
+- **Taxes**: `taxes.rates.list` -- configured for the regions sold to.
+  `taxes.starterRates.getStatus` / `listUpdates` show whether the US
+  starter set is imported and current. Note `isShippingTaxable` per rate.
 - **Store config**: `stores.getDefault` or `stores.getByCode` -- name,
-  default currency, and locale set. There is no `stores.get`.
+  default currency, and locale set.
 - **Checkout**: a storefront sandbox test checkout is evidence; MCP checkout
-  status `unknown` is not. Public SDK 0.0.2 has no payments namespace.
+  status `unknown` is not. Do not call `checkout.preparePayment` /
+  `complete` as a probe.
 
 Do not perform writes. If `use_sdk` is unavailable (read tier disabled), say so
 and fall back to the checklist from `get_setup_checklist` plus

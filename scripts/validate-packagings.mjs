@@ -436,6 +436,29 @@ export function validateOpenAiPack(openaiRoot, sourceSkillsRoot) {
   return errors;
 }
 
+// Fields documented in Cursor's plugin reference (cursor.com/docs/reference/plugins).
+const CURSOR_PLUGIN_FIELDS = new Set([
+  "name", "description", "version", "author", "homepage", "repository", "license",
+  "keywords", "logo", "rules", "agents", "skills", "commands", "hooks", "mcpServers",
+  "variables",
+]);
+
+export function validateCursorManifest(manifest, root, path = ".cursor-plugin/plugin.json") {
+  const errors = [];
+  for (const key of Object.keys(manifest)) {
+    if (!CURSOR_PLUGIN_FIELDS.has(key)) errors.push(`${path}: ${key} is not a Cursor plugin field`);
+  }
+  if (!manifest.logo || !existsSync(join(root, manifest.logo))) {
+    errors.push(`${path}: logo must be a committed file`);
+  }
+  for (const key of ["skills", "mcpServers"]) {
+    if (typeof manifest[key] !== "string" || !existsSync(join(root, manifest[key]))) {
+      errors.push(`${path}: ${key} must point at a generated path`);
+    }
+  }
+  return errors;
+}
+
 export function validateGeneratedRepo(root = DEFAULT_ROOT) {
   const errors = [];
   const sourceSkills = join(root, "aimee-shop", "skills");
@@ -460,6 +483,9 @@ export function validateGeneratedRepo(root = DEFAULT_ROOT) {
 
   const openai = join(root, "dist", "openai", "aimee-shop");
   errors.push(...validateOpenAiPack(openai, sourceSkills));
+
+  const cursor = join(root, ".cursor-plugin", "plugin.json");
+  if (mustExist(cursor, errors)) errors.push(...validateCursorManifest(readJson(cursor), root));
 
   const marketplace = join(root, "dist", "openai", ".agents", "plugins", "marketplace.json");
   if (mustExist(marketplace, errors)) {

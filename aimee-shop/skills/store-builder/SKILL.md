@@ -72,8 +72,11 @@ successful checkout or launch pass: `CHECKOUT_NOT_PROBED`,
 `SDK_NOT_ENABLED` / `STATIC_FALLBACK`, repair that before catalog writes. If `use_sdk` or `search_knowledge` is missing, use
 the admin UI and the docs host from `whoami`.
 
-Public `@aimee.shop/sdk` 0.0.2 has no payments namespace. Checkout methods
-are writes. Do not invent a payment or go-live probe URL.
+Public `@aimee.shop/sdk` (0.21.0) has a `checkout` namespace (addresses,
+shipping rates, totals, `preparePayment`, `complete`) but no payments-admin
+namespace. Checkout methods are writes, and `preparePayment` / `complete`
+need a server-side `sk_` key. They are not a readiness probe. Do not invent
+a payment or go-live probe URL.
 
 ## Checklist
 
@@ -115,16 +118,19 @@ write path.
 ### 8. `branding`
 
 Follow the `setup` skill (`/aimee:setup`) for store name, branding, CMS,
-shipping, and tax as needed for a sandbox preview. Re-page
-`get_setup_checklist` after writes.
+shipping, and tax as needed for a sandbox preview. For US sandbox tax, the
+starter rate set (`taxes.starterRates`: `dryRunOptIn`, then `optIn` with
+user confirmation) is the quickest path; it never overwrites existing
+rates. Re-page `get_setup_checklist` after writes.
 
 ### 9. `validate`
 
 Run this **in the coding-agent project**, not the MCP gateway. Report
 pass / fail / unknown with the exact repair:
 
-- Package pair: `@aimee.shop/sdk` and `@aimee.shop/blocks` (currently
-  `0.0.2`; recheck with `npm view` if install fails). Fail if
+- Package pair: `@aimee.shop/sdk` and `@aimee.shop/blocks` at the exact
+  versions the starter pins (latest published: sdk `0.21.0`, blocks
+  `0.1.1`; recheck with `npm view` if install fails). Fail if
   `@aimee.shop/sdk-platform` is required. Public packages; no npm
   access token.
 - `npx tsc --noEmit`. Also `npm run build` when the starter defines it.
