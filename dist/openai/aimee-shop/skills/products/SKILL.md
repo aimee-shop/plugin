@@ -60,7 +60,9 @@ Present a summary for confirmation.
 
 ### 3. Create
 
-For each product, three writes (each `use_sdk` write confirms):
+For each product, three writes. Not every `use_sdk` write asks for
+confirmation (`products.create` runs directly), so do not start until the
+user approves the summary above:
 
 1. `products.create` with `name`, `slug`, optional `description` and
    `productType`. Do not send SKU or price on this DTO.

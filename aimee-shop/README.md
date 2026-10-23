@@ -27,7 +27,9 @@ authentication where the deployment enables them.
   docs-staging, prod -> docs) -- never assume production docs from a
   dev-connected session.
 - Live store operations: `use_sdk` when enabled (runs any SDK method; reads are
-  open, writes prompt for confirmation). Confirm-gated bulk catalog deletes
+  open; the server decides which writes ask for confirmation -- most do,
+  deletes always do, and some catalog creates/updates such as
+  `products.create` and `discounts.create` run directly). Confirm-gated bulk catalog deletes
   use `catalog_bulk_delete`. On knowledge-only deployments both are unavailable.
 - Optional project defaults: set `AIMEE_TENANT` (UUID or slug) and
   `AIMEE_STORE` (UUID only) as environment variables for the MCP connection

@@ -39,7 +39,10 @@ values are treated as unset.
 - `get_sdk_method`, `get_type_definition`, `introspect_api` - inspect contracts
 - `use_sdk` - run any SDK method (read/write store data). Look up the live
   name (`stores.update`, `products.create`, `shipping.zones.create`,
-  `taxes.rates.create`, `taxes.starterRates.optIn`). Writes prompt for confirmation. If `use_sdk` is unavailable, guide
+  `taxes.rates.create`, `taxes.starterRates.optIn`). Most writes return
+  a confirmation step and deletes always do, but some catalog
+  creates/updates (`products.create`, `discounts.create`) run directly:
+  get the user's go-ahead before those. If `use_sdk` is unavailable, guide
   the user through the admin UI and docs instead of inventing a write path.
 
 Start by paging `get_setup_checklist` (`schemaVersion`, `catalogVersion`,

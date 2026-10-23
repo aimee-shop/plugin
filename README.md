@@ -127,7 +127,7 @@ Requirements:
 
 ## Status
 
-Current version is **0.0.7**. Aimee public versions start at 0.0.1; 0.0.2
+Current version is **0.0.8**. Aimee public versions start at 0.0.1; 0.0.2
 adds the store-builder journey; 0.0.3 publishes the public GitHub source
 and SoClean install steps; 0.0.4 adds the `accessibility-audit` skill and
 `aimee-accessibility-reviewer` agent; 0.0.5 corrects WCAG citations and
@@ -135,7 +135,8 @@ the Playwright + axe example in them; 0.0.6 points both at the public
 storefront accessibility docs guide; 0.0.7 updates the skills for
 `@aimee.shop/sdk` 0.21.0 (checkout payment preparation, starter tax rates,
 shipping taxability, PO box rates, Subscribe & Save plans, shopper account
-pages) and adds the logo to the Cursor pack. If a client still has a 0.5.x Aimee pack
+pages) and adds the logo to the Cursor pack; 0.0.8 corrects write-confirmation
+wording (not every MCP write confirms; deletes always do). If a client still has a 0.5.x Aimee pack
 cached, reinstall; 0.0.x is not an older 0.5 release.
 
 Keep these four states distinct. Packaging is not marketplace approval.
