@@ -16,10 +16,12 @@ import {
   scanStaleOnboarding,
   findBrokenStoreBuilderRefs,
   scanSourceSkillSafety,
+  validateCursorManifest,
   HOSTED_MCP_URL,
 } from "./validate-packagings.mjs";
 
 const FIX = join(dirname(fileURLToPath(import.meta.url)), "fixtures", "packagings");
+const REPO = join(dirname(fileURLToPath(import.meta.url)), "..");
 
 test("invalid-schema fixture fails plugin and mcp schema checks", () => {
   const plugin = JSON.parse(readFileSync(join(FIX, "invalid-schema", "plugin.json"), "utf8"));
@@ -121,4 +123,20 @@ test("hosted mcp url must stay pinned", () => {
     { requireSchema: true, type: "streamable-http" },
   );
   assert.deepEqual(errors, []);
+});
+
+test("cursor manifest rejects undocumented fields and a missing logo", () => {
+  const errors = validateCursorManifest(
+    {
+      name: "aimee",
+      displayName: "Aimee",
+      logo: "aimee-shop/assets/missing.png",
+      skills: "./dist/agent-plugins/aimee-shop/skills/",
+      mcpServers: "./dist/agent-plugins/aimee-shop/mcp.json",
+    },
+    REPO,
+  );
+  assert.ok(errors.some((e) => /displayName/.test(e)));
+  assert.ok(errors.some((e) => /logo/.test(e)));
+  assert.ok(!errors.some((e) => /skills|mcpServers/.test(e)));
 });

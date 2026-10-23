@@ -48,9 +48,15 @@ values are treated as unset.
 2. **Inspect the store** (read-only `use_sdk` calls when available)
    - Products: `products.list` -- are there products, each with pricing?
    - Shipping: list shipping zones/rates -- at least one zone configured?
-   - Taxes: list tax rates -- configured for the selling regions?
-   - Store config: `stores.getDefault` or `stores.getByCode` -- name,
-     currency, locale set? There is no `stores.get`.
+   - PO boxes: does any rate set `noPoBox`? Then confirm PO box
+     destinations still have an eligible rate, or that excluding them is
+     intended.
+   - Taxes: list tax rates (`taxes.rates.list`) -- configured for the
+     selling regions? `taxes.starterRates.getStatus` shows whether the
+     US starter set is imported and `listUpdates` whether it is behind.
+     Is `isShippingTaxable` set the way the merchant intends?
+   - Store config: `stores.getDefault` (or `stores.getByCode`) -- name,
+     currency, locale set?
    - If `use_sdk` is unavailable, say so and walk the checklist from
      `get_setup_checklist` plus `search_knowledge` (or the docs host from
      `whoami`).
@@ -64,11 +70,17 @@ values are treated as unset.
    - No products -> the `products` skill (product +
      variant SKU + `pricing.variantPrices.create`)
    - No shipping -> guide zone setup, create via `use_sdk` when available
-   - No taxes -> explain options, create rates via `use_sdk` when available
+   - No taxes -> explain options; for US, offer the starter rate set
+     (`dryRunOptIn`, then `optIn` on confirmation); otherwise create rates
+     via `use_sdk` when available
 
 5. **Final steps**
    - A sandbox test checkout (if not already done) is a storefront action,
-     not an MCP payment probe. Public SDK 0.0.2 has no payments namespace.
+     not an MCP payment probe. Public SDK checkout `preparePayment` /
+     `complete` need a server-side `sk_` key; do not call them as a probe.
+   - Shopper account pages (order history, order detail, addresses,
+     subscriptions) use `storefront.withCustomer(accessToken)`. Check they
+     render after the test checkout if the storefront has accounts.
    - Stripe Connect, DNS, 2FA, and production promotion stay **human**.
      Do not auto-promote. Never take a production payment on a sandbox store.
    - Use `search_knowledge` with a deployment query for go-live guides, or

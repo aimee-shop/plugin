@@ -68,8 +68,9 @@ git init
 npm ci || npm install
 ```
 
-`@aimee.shop/sdk` and `@aimee.shop/blocks` are public (currently `0.0.2`;
-recheck with `npm view` if install fails). `@aimee.shop/sdk-platform` is
+`@aimee.shop/sdk` and `@aimee.shop/blocks` are public. Keep the exact pair
+the starter pins; latest published is sdk `0.21.0` and blocks `0.1.1`
+(recheck with `npm view` if install fails). `@aimee.shop/sdk-platform` is
 restricted and is **not** a required install. Public packages; no npm
 access token.
 

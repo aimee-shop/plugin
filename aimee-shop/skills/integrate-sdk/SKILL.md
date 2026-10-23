@@ -31,12 +31,12 @@ These MCP env vars are separate from the storefront `AIMEE_API_KEY` below.
 ### 1. Install SDK
 
 ```bash
-npm install @aimee.shop/sdk@0.0.2
+npm install @aimee.shop/sdk@0.21.0
 ```
 
 Recheck the current published version with `npm view @aimee.shop/sdk
 version` if install fails. `@aimee.shop/blocks` is optional here and
-public at `0.0.2` when you need CMS rendering. `@aimee.shop/sdk-platform`
+public at `0.1.1` when you need CMS rendering. `@aimee.shop/sdk-platform`
 is restricted and is not required. Public packages; no npm access token.
 
 ### 2. Configure the server client
@@ -58,8 +58,23 @@ if this shape disagrees with the installed version. For customer-authenticated
 client operations (cart, checkout) use the browser entry
 `@aimee.shop/sdk/browser` with customer auth instead of the API key.
 
-Public `@aimee.shop/sdk` 0.0.2 has no payments namespace. Checkout methods
-are writes. Do not invent a payment or go-live probe URL.
+Public `@aimee.shop/sdk` (0.21.0) has a `checkout` namespace (addresses,
+shipping rates, totals, `preparePayment`, `complete`) but no payments-admin
+namespace. Checkout methods are writes, and `preparePayment` / `complete`
+need a server-side `sk_` key. They are not a readiness probe. Do not invent
+a payment or go-live probe URL.
+
+Checkout flow on 0.21.0: `checkout.create`, `updateShippingAddress`,
+`updateBillingAddress`, `getShippingRates` (a rate may come back
+`isAvailable: false` with `unavailableCode: 'po_box_not_supported'`; show
+the shopper a note), `selectShippingMethod`, `calculateTotals` (includes
+`shippingTax`), then `preparePayment` with the totals `revision` and
+`complete` on the server. Retry `complete` with the same idempotency key.
+
+Shopper account pages: `sdk.storefront.withCustomer(accessToken)` gives
+`orders.list` / `orders.get(orderNumber)` / `orders.timeline`,
+`addresses`, and `subscriptions`. Subscribe & Save cadences on a product
+page: `sdk.storefront.plans.listForVariant(variantId)`.
 
 ### 3. Environment variables
 
