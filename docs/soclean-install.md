@@ -3,9 +3,9 @@
 Short setup for SoClean developers. Public source:
 https://github.com/aimee-shop/plugin
 
-The hosted MCP at `https://mcp.aimee.shop/mcp` currently serves the
-preview (dev) environment. OAuth metadata on that host names
-`mcp-dev.aimee.shop`. This is not standing production.
+The plugin connects to the production MCP at `https://mcp.aimee.shop/mcp`.
+Sign-in goes through `auth.aimee.shop`. To point at another environment, set
+`AIMEE_MCP_URL` before starting Claude Code.
 
 ## Prerequisites
 
@@ -22,8 +22,9 @@ claude plugin marketplace add aimee-shop/plugin
 claude plugin install aimee@aimee
 ```
 
-Confirm the cache is `aimee@aimee` **0.0.6**:
-`~/.claude/plugins/cache/aimee/aimee/0.0.6`.
+Confirm the installed version is `aimee@aimee` **0.0.8** or newer:
+`claude plugin list`, or check that
+`~/.claude/plugins/cache/aimee/aimee/0.0.8` exists.
 
 ## Connect and pick the store
 
