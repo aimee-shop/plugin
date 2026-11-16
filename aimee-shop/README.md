@@ -1,5 +1,12 @@
 # aimee
 
+Install from the marketplace in Claude Code:
+
+```
+/plugin marketplace add aimee-shop/plugin
+/plugin install aimee@aimee
+```
+
 Agent plugin for building e-commerce stores **and** Aimee apps/connectors.
 This directory is the source of truth (path `aimee-shop/` is an internal id);
 the Agent Plugins 1.0 (Cursor, Codex, VS Code/Copilot, Kiro) and Grok Build
@@ -23,9 +30,8 @@ authentication where the deployment enables them.
 - Knowledge: `search_knowledge`, `get_sdk_method`, `get_type_definition`,
   `get_setup_checklist`, `introspect_api`. `search_knowledge` may be
   deploy-flag-gated; when offline,
-  fall back to the **Docs host from `whoami`** (dev -> docs-dev, staging ->
-  docs-staging, prod -> docs) -- never assume production docs from a
-  dev-connected session.
+  fall back to the **Docs host from `whoami`** (`https://docs.aimee.shop` for
+  production).
 - Live store operations: `use_sdk` when enabled (runs any SDK method; reads are
   open; the server decides which writes ask for confirmation -- most do,
   deletes always do, and some catalog creates/updates such as
@@ -42,9 +48,7 @@ authentication where the deployment enables them.
   `set_scope` store pins (or the `set-scope` skill) to apply; a store header
   wins over the pin.
 - Optional endpoint override: set `AIMEE_MCP_URL` the same way to point the
-  plugin at a specific gateway (default `https://mcp.aimee.shop/mcp`; dev
-  gateway `https://mcp-dev.aimee.shop/mcp`). Useful for pinning a project to
-  the dev environment regardless of where the production hostname points.
+  plugin at a specific gateway (default `https://mcp.aimee.shop/mcp`).
   Env expansion applies to the Claude Code packaging's `.mcp.json`; other
   packagings pin the default hosted URL (override in your client's MCP
   settings).

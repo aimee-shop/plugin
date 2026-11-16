@@ -16,10 +16,8 @@ Search the Aimee documentation and SDK reference for: "$ARGUMENTS"
      `search_knowledge: enabled|disabled` lines.
    - If `whoami` is unavailable, derive the docs host from the connected MCP
      server / `AIMEE_MCP_URL`:
-     - `mcp-dev.aimee.shop` -> `https://docs-dev.aimee.shop`
-     - `mcp-staging.aimee.shop` -> `https://docs-staging.aimee.shop`
-     - `mcp.aimee.shop` (prod) -> `https://docs.aimee.shop`
-   - Never default to production docs when the session is bound to dev or staging.
+     - `mcp.aimee.shop` -> `https://docs.aimee.shop`
+   - Use the docs host that `whoami` reports when it names one.
 
 2. **Search knowledge**
    - Use the `search_knowledge` MCP tool with the user's query.
