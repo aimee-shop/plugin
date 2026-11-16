@@ -47,11 +47,8 @@ authentication where the deployment enables them.
   **Leave `X-Aimee-Store` / `AIMEE_STORE` unset** if you want mid-session
   `set_scope` store pins (or the `set-scope` skill) to apply; a store header
   wins over the pin.
-- Optional endpoint override: set `AIMEE_MCP_URL` the same way to point the
-  plugin at a specific gateway (default `https://mcp.aimee.shop/mcp`).
-  Env expansion applies to the Claude Code packaging's `.mcp.json`; other
-  packagings pin the default hosted URL (override in your client's MCP
-  settings).
+- Endpoint: the plugin connects to `https://mcp.aimee.shop/mcp`. The URL is
+  fixed in the plugin.
 
 ## Skills
 

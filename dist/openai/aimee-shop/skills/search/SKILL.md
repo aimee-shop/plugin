@@ -15,7 +15,7 @@ Search the Aimee documentation and SDK reference for: "$ARGUMENTS"
    - Call `whoami` and note the `Environment`, `Docs host`, and
      `search_knowledge: enabled|disabled` lines.
    - If `whoami` is unavailable, derive the docs host from the connected MCP
-     server / `AIMEE_MCP_URL`:
+     server:
      - `mcp.aimee.shop` -> `https://docs.aimee.shop`
    - Use the docs host that `whoami` reports when it names one.
 
