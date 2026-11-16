@@ -4,8 +4,7 @@ Short setup for SoClean developers. Public source:
 https://github.com/aimee-shop/plugin
 
 The plugin connects to the production MCP at `https://mcp.aimee.shop/mcp`.
-Sign-in goes through `auth.aimee.shop`. To point at another environment, set
-`AIMEE_MCP_URL` before starting Claude Code.
+Sign-in goes through `auth.aimee.shop`.
 
 ## Prerequisites
 

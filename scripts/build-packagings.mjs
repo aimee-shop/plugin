@@ -59,14 +59,12 @@ const write = (path, content) => {
 const plugin = readJson(join(SRC, ".claude-plugin", "plugin.json"));
 
 // Derive the hosted MCP URL from the source .mcp.json so the packagings can
-// never drift from it. Claude Code expands ${AIMEE_MCP_URL:-<default>}; the
-// other packagings pin the default (their specs define no env expansion, and
-// the ${VAR}-templated headers are likewise Claude-only, so they are dropped).
+// never drift from it. The ${VAR}-templated headers are Claude-only, so the
+// other packagings drop them.
 const srcMcp = readJson(join(SRC, ".mcp.json"));
 const rawUrl = srcMcp.mcpServers.aimee.url;
-// Claude Code expands ${AIMEE_MCP_URL:-<default>}; other packagings pin
-// the default. The MCP server key (`aimee`) is an internal id.
-const MCP_URL = rawUrl.replace(/^\$\{AIMEE_MCP_URL:-(.+)\}$/, "$1");
+// The MCP server key (`aimee`) is an internal id.
+const MCP_URL = rawUrl;
 if (!/^https:\/\/[\w.-]+\/mcp$/.test(MCP_URL)) {
   fail(`unexpected MCP url in aimee-shop/.mcp.json: ${rawUrl}`);
 }
