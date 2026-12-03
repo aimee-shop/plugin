@@ -1,9 +1,21 @@
-# CLAUDE.md - aimee-claude-plugin
+# CLAUDE.md - plugin
 
 Home of the public Aimee agent plugin (`aimee`): the
 Claude Code plugin + marketplace manifest, plus generated Agent Plugins 1.0
 (Cursor, Codex, VS Code/Copilot, Kiro), Grok Build, and OpenAI ChatGPT/Codex
 packagings. Covers two tracks: merchant/storefront and app/connector developer.
+
+## Commands
+
+- `node scripts/build-packagings.mjs` -- regenerate `dist/` and the generated
+  marketplace manifests from `aimee-shop/`.
+- `node scripts/build-packagings.mjs --check` -- exit 1 if the committed
+  outputs are stale (CI `packagings` job).
+- `node --test scripts/validate-packagings.test.mjs` -- validator fixture
+  tests (CI `packagings` job).
+- `node scripts/validate-packagings.mjs` -- schema, missing-source,
+  duplicate-skill and private-content checks on this repo (also run by
+  `scripts/publish-github.sh`).
 
 ## Rules
 
@@ -30,23 +42,38 @@ packagings. Covers two tracks: merchant/storefront and app/connector developer.
   and the OpenAI adapter carry skills + MCP config only. Skills must not
   depend on agents being present.
 - The MCP server is NOT in this repo. `aimee-shop/.mcp.json` points at the
-  hosted MCP server (`https://mcp.aimee.shop/mcp`) as a remote `type: http`
-  server; Claude Code does the OAuth dance on first use. There is no local
-  process and no npm dependency. The MCP server key (`aimee`) is an
-  internal id and does not change.
+  hosted MCP server as a remote `type: http` server; the client does the
+  OAuth dance on first use. There is no local process and no npm dependency.
+  The MCP server key (`aimee`) is an internal id and does not change.
+- The MCP URL is the literal `https://mcp.aimee.shop/mcp`. No env
+  interpolation (plugin directories require a literal https URL; there is no
+  `AIMEE_MCP_URL`) and no dev or staging hosts in any tracked file. The build
+  and the validator both fail on any other URL.
+- The source `aimee-shop/.mcp.json` also sends optional `X-Aimee-Tenant` /
+  `X-Aimee-Store` headers from `AIMEE_TENANT` / `AIMEE_STORE` (empty when
+  unset). These are Claude Code only: generated packagings must not set
+  headers, and the validator rejects them. A store header wins over a
+  `set_scope` pin.
 - The skills/agents reference the hosted server's tool surface:
   `whoami`, `search_knowledge`, `get_sdk_method`, `get_type_definition`,
   `get_setup_checklist`, `introspect_api`, `set_scope`, and flag-gated
-  `use_sdk`. `search_knowledge` and `use_sdk` may be disabled on a given
-  deployment -- skills must degrade gracefully (docs.aimee.shop / admin UI).
-  When the surface changes, update the skills/agents here in the same
-  release window. There are no `login` / `select_tenant` tools -- auth and
-  tenant context come from the OAuth connection. Scaffolding is a local
-  skill (`/aimee:scaffold`), not an MCP tool.
+  `use_sdk` and `catalog_bulk_delete` (confirm-gated bulk catalog deletes).
+  `search_knowledge`, `use_sdk` and `catalog_bulk_delete` may be disabled on
+  a given deployment -- skills must degrade gracefully (docs.aimee.shop /
+  admin UI). When the surface changes, update the skills/agents here in the
+  same release window. There are no `login` / `select_tenant` tools -- auth
+  comes from the OAuth connection, and tenant and store come from
+  `set_scope`, the optional headers above, or `use_sdk` arguments.
+  Scaffolding is a local skill (`/aimee:scaffold`), not an MCP tool.
 - Aimee public plugin versions start at `0.0.1`. Do not resume the pre-Aimee
-  0.5.x series. Bump versions in BOTH `.claude-plugin/marketplace.json`
-  (plugins[0].version) and `aimee-shop/.claude-plugin/plugin.json` together
-  ON EVERY CONTENT CHANGE.
+  0.5.x series. ON EVERY CONTENT CHANGE:
+  1. Bump the version in BOTH `.claude-plugin/marketplace.json`
+     (plugins[0].version) and `aimee-shop/.claude-plugin/plugin.json`.
+  2. Run `node scripts/build-packagings.mjs`. It fails if the two versions
+     differ and writes the version into every generated manifest.
+  3. Update the "Current version" paragraph in `README.md` (Status section).
+  4. Raise the minimum version in `docs/soclean-install.md` when SoClean
+     needs the new release.
   If the version is unchanged, `claude plugin marketplace update` +
   `claude plugin update` keep serving the cached old content SILENTLY (no
   error) -- installs will not see new skills/agents/.mcp.json. Verify after
