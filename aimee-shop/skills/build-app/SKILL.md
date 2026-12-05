@@ -13,7 +13,7 @@ endpoints or MCP tools that are not on the live gateway surface.
 - OAuth on first use; the agent client prompts in the browser (in Claude
   Code, run `/mcp` if not prompted). Call `whoami` first to confirm
   connection, scopes, and memberships. If multiple memberships and no
-  clear default, ask the user which tenant to use before any `use_sdk` call.
+  clear default, ask the user which tenant to use before any SDK call.
   Multi-membership with no default fails closed with a candidate list.
   Set `AIMEE_TENANT` (UUID or slug) and optional `AIMEE_STORE` (UUID only)
   as environment variables for the MCP connection (in Claude Code: the

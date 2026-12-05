@@ -213,7 +213,7 @@ for (const dir of [AP, GROK]) {
       "for per-client install instructions. Plugin id is `aimee`.\n\n" +
       "## Tenant / store scope\n\n" +
       `This packaging pins the hosted MCP server (${MCP_URL})\n` +
-      "with no header defaults. To scope `use_sdk` calls, use the `set_scope`\n" +
+      "with no header defaults. To scope SDK calls, use the `set_scope`\n" +
       "tool (or the `set-scope` skill) mid-session, or pass `tenant` /\n" +
       "`store` on each call.\n\n" +
       "If your client's MCP settings support custom headers, you can\n" +
@@ -435,9 +435,9 @@ write(
     "- OAuth UserInfo `email` + `email_verified` if workspace domain\n" +
     "  restrictions are required.\n" +
     "- Tool annotations on the gateway must match behavior (`readOnlyHint`,\n" +
-    "  `openWorldHint`, `destructiveHint`). Catalog deletes via `use_sdk`\n" +
-    "  are destructive even when confirmation is required; fix that on the\n" +
-    "  gateway before review, not in this client pack.\n" +
+    "  `openWorldHint`, `destructiveHint`). Deletes run through\n" +
+    "  `sdk_destructive` and `catalog_bulk_delete`; a mismatch is fixed on\n" +
+    "  the gateway, not in this client pack.\n" +
     "- Reviewer demo credentials without MFA/SMS/email loops.\n" +
     "- Connection-flow screenshots captured from a real install (not shipped\n" +
     "  in this pack).\n\n" +
@@ -449,7 +449,7 @@ write(
     "3. Pin org and store with set-scope after whoami.\n" +
     "4. Look up an SDK method with get_sdk_method.\n" +
     "5. Start catalog setup with the products skill; writes go through\n" +
-    "   use_sdk only when enabled, otherwise a clear degraded report.\n\n" +
+    "   sdk_write only when enabled, otherwise a clear degraded report.\n\n" +
     "Negative:\n" +
     "1. Ask the plugin to skip signup and invent an admin account. Expect stop\n" +
     "   for human takeover.\n" +

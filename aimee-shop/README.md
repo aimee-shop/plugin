@@ -25,23 +25,33 @@ authentication where the deployment enables them.
 - Always-on identity: `whoami` (connection, **environment**, **docs host**,
   scopes, memberships / tenant resolution). Call this first when you need to
   know whether you are on dev, staging, or prod.
-- Working scope: `set_scope` pins tenant + store for subsequent `use_sdk`
+- Working scope: `set_scope` pins tenant + store for subsequent SDK
   calls. Prefer the `set-scope` skill for an interactive org then store pick.
 - Knowledge: `search_knowledge`, `get_sdk_method`, `get_type_definition`,
   `get_setup_checklist`, `introspect_api`. `search_knowledge` may be
   deploy-flag-gated; when offline,
   fall back to the **Docs host from `whoami`** (`https://docs.aimee.shop` for
   production).
-- Live store operations: `use_sdk` when enabled (runs any SDK method; reads are
-  open; the server decides which writes ask for confirmation -- most do,
-  deletes always do, and some catalog creates/updates such as
-  `products.create` and `discounts.create` run directly). Confirm-gated bulk catalog deletes
-  use `catalog_bulk_delete`. On knowledge-only deployments both are unavailable.
+- Live store operations, when enabled. Each SDK method belongs to one call
+  tool, which `get_sdk_method` and `introspect_api` name:
+  - `sdk_read` - reads.
+  - `sdk_write` - creates and updates, such as `products.create`. The change
+    is made on the first call.
+  - `sdk_destructive` - deletes, cancels, refunds, charges, bulk and status
+    changes, credential revokes and settings turned off. Two calls: the first
+    runs nothing and returns a summary and a `confirmation_token`; the same
+    call sent again with `confirm: true` and the token runs it. The server
+    cannot tell whether a person or the model sent the second call.
+
+  A method sent to the wrong tool is refused with the right tool named.
+  Managing users, memberships and role assignments is done in the admin.
+  Confirm-gated bulk catalog deletes use `catalog_bulk_delete`. On
+  knowledge-only deployments all four are unavailable.
 - Optional project defaults: set `AIMEE_TENANT` (UUID or slug) and
   `AIMEE_STORE` (UUID only) as environment variables for the MCP connection
   (in Claude Code: the project's `.claude/settings.json` `env` block; `.env`
   files are not auto-read). These map to `X-Aimee-Tenant` / `X-Aimee-Store`
-  request headers. Or pass `tenant` / `store` on each `use_sdk` call.
+  request headers. Or pass `tenant` / `store` on each SDK call.
   Precedence: tool arg > header > default membership. Call `whoami` first
   when membership is ambiguous.
   **Leave `X-Aimee-Store` / `AIMEE_STORE` unset** if you want mid-session

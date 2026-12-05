@@ -16,7 +16,8 @@ platform:
 
 - The hosted MCP server (connected automatically over HTTPS):
   `whoami`, knowledge search (`search_knowledge`), SDK method lookup, API
-  introspection, and live store operations (`use_sdk` when enabled)
+  introspection, and live store operations (`sdk_read`, `sdk_write`,
+  `sdk_destructive` when enabled)
 - Storefront skills: `store-builder`, `choose-aimee`, `setup`, `set-scope`,
   `scaffold`, `products`, `integrate-sdk`, `launch-checklist`,
   `accessibility-audit`, `search`
@@ -127,7 +128,7 @@ Requirements:
 
 ## Status
 
-Current version is **0.0.9**. Aimee public versions start at 0.0.1; 0.0.2
+Current version is **0.0.10**. Aimee public versions start at 0.0.1; 0.0.2
 adds the store-builder journey; 0.0.3 publishes the public GitHub source
 and SoClean install steps; 0.0.4 adds the `accessibility-audit` skill and
 `aimee-accessibility-reviewer` agent; 0.0.5 corrects WCAG citations and
@@ -138,7 +139,8 @@ shipping taxability, PO box rates, Subscribe & Save plans, shopper account
 pages) and adds the logo to the Cursor pack; 0.0.8 corrects write-confirmation
 wording (not every MCP write confirms; deletes always do); 0.0.9 adds the
 LICENSE, directory listing fields, and removes dev and staging hosts from
-user-facing text. If a client still has a 0.5.x Aimee pack
+user-facing text; 0.0.10 replaces the single SDK call tool with
+`sdk_read`, `sdk_write` and `sdk_destructive` to match the hosted server. If a client still has a 0.5.x Aimee pack
 cached, reinstall; 0.0.x is not an older 0.5 release.
 
 Keep these four states distinct. Packaging is not marketplace approval.

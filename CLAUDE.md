@@ -57,13 +57,15 @@ packagings. Covers two tracks: merchant/storefront and app/connector developer.
 - The skills/agents reference the hosted server's tool surface:
   `whoami`, `search_knowledge`, `get_sdk_method`, `get_type_definition`,
   `get_setup_checklist`, `introspect_api`, `set_scope`, and flag-gated
-  `use_sdk` and `catalog_bulk_delete` (confirm-gated bulk catalog deletes).
-  `search_knowledge`, `use_sdk` and `catalog_bulk_delete` may be disabled on
-  a given deployment -- skills must degrade gracefully (docs.aimee.shop /
+  `sdk_read` (reads), `sdk_write` (creates and updates, runs on the first
+  call), `sdk_destructive` (confirm-gated methods, two calls) and
+  `catalog_bulk_delete` (confirm-gated bulk catalog deletes).
+  `search_knowledge`, the `sdk_*` tools and `catalog_bulk_delete` may be
+  disabled on a given deployment -- skills must degrade gracefully (docs.aimee.shop /
   admin UI). When the surface changes, update the skills/agents here in the
   same release window. There are no `login` / `select_tenant` tools -- auth
   comes from the OAuth connection, and tenant and store come from
-  `set_scope`, the optional headers above, or `use_sdk` arguments.
+  `set_scope`, the optional headers above, or SDK call tool arguments.
   Scaffolding is a local skill (`/aimee:scaffold`), not an MCP tool.
 - Aimee public plugin versions start at `0.0.1`. Do not resume the pre-Aimee
   0.5.x series. ON EVERY CONTENT CHANGE:

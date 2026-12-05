@@ -14,7 +14,7 @@ subscriptions, webhook intake, trigger taxonomy, and suspend behavior.
   / optional `AIMEE_STORE` (UUID only) as environment variables for the MCP
   connection (in Claude Code: the project's `.claude/settings.json` `env`
   block; `.env` files are not auto-read), or pass `tenant` / `store` on each
-  `use_sdk` call
+  SDK call
 - `search_knowledge` for current event catalogs and webhook docs (fall back to
   https://docs.aimee.shop if offline)
 - `introspect_api` when exploring domain APIs related to subscribed resources
