@@ -69,7 +69,7 @@ Page `get_setup_checklist` until `nextCursor` is empty. Structured fields:
 successful checkout or launch pass: `CHECKOUT_NOT_PROBED`,
 `PAYMENT_API_UNSUPPORTED`, `GO_LIVE_UNKNOWN`, `NO_SAFE_READ`,
 `STATIC_FALLBACK`. If `live=false` or `AUTH_*` / `SCOPE_*` /
-`SDK_NOT_ENABLED` / `STATIC_FALLBACK`, repair that before catalog writes. If `use_sdk` or `search_knowledge` is missing, use
+`SDK_NOT_ENABLED` / `STATIC_FALLBACK`, repair that before catalog writes. If `sdk_read`, `sdk_write` or `search_knowledge` is missing, use
 the admin UI and the docs host from `whoami`.
 
 Public `@aimee.shop/sdk` (0.21.0) has a `checkout` namespace (addresses,
@@ -110,7 +110,7 @@ not put `AIMEE_API_KEY` in `NEXT_PUBLIC_*`, and do not commit `.env.local`.
 ### 7. `products`
 
 Follow the `products` skill and create **five** real
-sandbox products (name, slug, variant SKU, variant price). If `use_sdk`
+sandbox products (name, slug, variant SKU, variant price). If `sdk_write`
 is unavailable, the human creates them in the admin; do not invent another
 write path.
 
@@ -118,8 +118,9 @@ write path.
 
 Follow the `setup` skill for store name, branding, CMS,
 shipping, and tax as needed for a sandbox preview. For US sandbox tax, the
-starter rate set (`taxes.starterRates`: `dryRunOptIn`, then `optIn` with
-user confirmation) is the quickest path; it never overwrites existing
+starter rate set (`taxes.starterRates`: `dryRunOptIn` with `sdk_write`,
+then `optIn` with `sdk_destructive` after user confirmation) is the quickest
+path; it never overwrites existing
 rates. Re-page `get_setup_checklist` after writes.
 
 ### 9. `validate`

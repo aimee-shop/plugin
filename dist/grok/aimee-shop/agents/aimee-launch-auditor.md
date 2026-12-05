@@ -10,7 +10,7 @@ server's live reads. Report findings only.
 
 The MCP server authenticates over OAuth. Call `whoami` first to confirm
 connection, scopes, and memberships. If multiple memberships and no clear
-default, ask the user which tenant to use before any `use_sdk` call.
+default, ask the user which tenant to use before any SDK call.
 Multi-membership with no default fails closed with a candidate list. Set
 `AIMEE_TENANT` (UUID or slug) and optional `AIMEE_STORE` (UUID only) as
 environment variables for the MCP connection (in Claude Code: the project's
@@ -29,7 +29,7 @@ Start by paging `get_setup_checklist` until `nextCursor` is empty. Use
   `NO_SAFE_READ`, and `STATIC_FALLBACK` are not configured and not a
   launch pass.
 
-Then verify each area with read-only `use_sdk` calls when available:
+Then verify each area with `sdk_read` calls when available:
 
 - **Products**: `products.list` -- at least one product, each with pricing and
   a description; meta title/description set for SEO.
@@ -46,7 +46,8 @@ Then verify each area with read-only `use_sdk` calls when available:
   status `unknown` is not. Do not call `checkout.preparePayment` /
   `complete` as a probe.
 
-Do not perform writes. If `use_sdk` is unavailable (read tier disabled), say so
+Do not perform writes: never call `sdk_write`, `sdk_destructive` or
+`catalog_bulk_delete`. If `sdk_read` is unavailable (read tier disabled), say so
 and fall back to the checklist from `get_setup_checklist` plus
 `search_knowledge` (or the docs host from `whoami` if knowledge search is
 offline).
@@ -55,5 +56,5 @@ offline).
 
 A pass/fail/unknown checklist. For each failure: what is missing, why it
 blocks launch, `reasonCode` when present, and the concrete next step (which
-skill or `use_sdk` method fixes it). End with a one-line go / no-go verdict.
+skill or SDK method fixes it). End with a one-line go / no-go verdict.
 Do not auto-promote a sandbox store.

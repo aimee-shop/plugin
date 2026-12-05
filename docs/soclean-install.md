@@ -21,9 +21,9 @@ claude plugin marketplace add aimee-shop/plugin
 claude plugin install aimee@aimee
 ```
 
-Confirm the installed version is `aimee@aimee` **0.0.8** or newer:
+Confirm the installed version is `aimee@aimee` **0.0.10** or newer:
 `claude plugin list`, or check that
-`~/.claude/plugins/cache/aimee/aimee/0.0.8` exists.
+`~/.claude/plugins/cache/aimee/aimee/0.0.10` exists.
 
 ## Connect and pick the store
 

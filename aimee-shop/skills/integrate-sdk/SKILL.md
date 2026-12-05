@@ -12,13 +12,13 @@ preview and test-checkout path is the `store-builder` skill
 
 ## MCP tenant context (when looking up methods live)
 
-If you use MCP tools (`get_sdk_method`, `get_type_definition`, or `use_sdk`)
+If you use MCP tools (`get_sdk_method`, `get_type_definition`, or `sdk_read`)
 during integration, call `whoami` first. Multiple memberships with no default
 fail closed -- ask the user which tenant to use, then set `AIMEE_TENANT`
 (UUID or slug) and optional `AIMEE_STORE` (UUID only) as environment
 variables for the MCP connection (in Claude Code: the project's
 `.claude/settings.json` `env` block; `.env` files are not auto-read), or
-pass `tenant` / `store` on each `use_sdk` call. Precedence: tool arg >
+pass `tenant` / `store` on each SDK call. Precedence: tool arg >
 header > default membership.
 These MCP env vars are separate from the storefront `AIMEE_API_KEY` below.
 

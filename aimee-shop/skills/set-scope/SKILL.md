@@ -1,6 +1,6 @@
 ---
 description: >
-  Interactively set working scope (organization + store) for use_sdk via
+  Interactively set working scope (organization + store) for SDK calls via
   set_scope. Use when the user asks to pick a tenant/store, switch stores
   mid-session, or pin scope by friendly name (for example by running
   /set-scope or /aimee:set-scope in clients with slash commands).
@@ -9,7 +9,7 @@ arguments: org store
 
 # Set working scope (interactive)
 
-Pin the MCP working scope so every `use_sdk` call is labeled and scoped without
+Pin the MCP working scope so every SDK call is labeled and scoped without
 passing tenant/store on each call.
 
 ## Prerequisites
@@ -83,4 +83,5 @@ one store; wait for the user only when multiple candidates exist.
 
 - `set_scope` -- inspect candidates, pin, clear
 - `whoami` -- connection / memberships if needed
-- `use_sdk` -- after pin, scoped reads/writes use the pin automatically
+- `sdk_read`, `sdk_write`, `sdk_destructive` -- after pin, scoped calls use
+  the pin automatically

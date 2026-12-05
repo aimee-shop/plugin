@@ -6,7 +6,7 @@ description: Validate store readiness before going live - checks products, shipp
 # Aimee Launch Readiness Checklist
 
 You are helping the user verify their Aimee store is ready to launch. Work
-through the checklist using the MCP `use_sdk` tool for live reads and
+through the checklist using the MCP `sdk_read` tool for live reads and
 `get_setup_checklist` / `search_knowledge` for guidance.
 
 Sandbox preview and test checkout belong in the `store-builder` skill. This skill is the **separate** go-live handoff.
@@ -18,14 +18,14 @@ prompts in the browser (in Claude Code, run `/mcp` if not prompted).
 
 Call `whoami` first to confirm connection, scopes, and memberships. If
 `whoami` lists multiple memberships and there is no clear default, ask the
-user which tenant to work in before any `use_sdk` call. Multi-membership
+user which tenant to work in before any SDK call. Multi-membership
 with no default fails closed with a candidate list (it does not silently
 pick the System tenant).
 
 Set a project default with `AIMEE_TENANT` (UUID or slug) and optional
 `AIMEE_STORE` (UUID only) as environment variables for the MCP connection
 (in Claude Code: the project's `.claude/settings.json` `env` block; `.env`
-files are not auto-read). Or pass `tenant` / `store` on each `use_sdk`
+files are not auto-read). Or pass `tenant` / `store` on each SDK
 call. Precedence: tool arg > header > default membership. Empty header
 values are treated as unset.
 
@@ -45,7 +45,7 @@ values are treated as unset.
    - If `live=false` or `AUTH_*` / `SCOPE_*`, repair that before treating
      any required item as configured.
 
-2. **Inspect the store** (read-only `use_sdk` calls when available)
+2. **Inspect the store** (`sdk_read` calls when available)
    - Products: `products.list` -- are there products, each with pricing?
    - Shipping: list shipping zones/rates -- at least one zone configured?
    - PO boxes: does any rate set `noPoBox`? Then confirm PO box
@@ -57,7 +57,7 @@ values are treated as unset.
      Is `isShippingTaxable` set the way the merchant intends?
    - Store config: `stores.getDefault` (or `stores.getByCode`) -- name,
      currency, locale set?
-   - If `use_sdk` is unavailable, say so and walk the checklist from
+   - If `sdk_read` is unavailable, say so and walk the checklist from
      `get_setup_checklist` plus `search_knowledge` (or the docs host from
      `whoami`).
 
@@ -69,10 +69,14 @@ values are treated as unset.
 4. **Fix gaps**
    - No products -> the `products` skill (product +
      variant SKU + `pricing.variantPrices.create`)
-   - No shipping -> guide zone setup, create via `use_sdk` when available
+   - No shipping -> guide zone setup, create via `sdk_write` when available
    - No taxes -> explain options; for US, offer the starter rate set
-     (`dryRunOptIn`, then `optIn` on confirmation); otherwise create rates
-     via `use_sdk` when available
+     (`dryRunOptIn` with `sdk_write`, then `optIn` with `sdk_destructive`);
+     otherwise create rates via `sdk_write` when available
+   - `sdk_write` makes the change on the first call: get the user's go-ahead
+     first. `sdk_destructive` first returns a summary and a
+     `confirmation_token`; send the same call with `confirm: true` and the
+     token only after the user approves the summary.
 
 5. **Final steps**
    - A sandbox test checkout (if not already done) is a storefront action,

@@ -14,8 +14,8 @@
       "displayName": "Aimee",
       "source": "./aimee-shop",
       "category": "developer-tools",
-      "description": "Build and launch an Aimee store from chat. Hosted MCP (docs, SDK lookup, live store operations via use_sdk), plus the store-builder journey, setup, scaffolding, products, launch, and app/connector development.",
-      "version": "0.0.9",
+      "description": "Build and launch an Aimee store from chat. Hosted MCP (docs, SDK lookup, live store operations via sdk_read, sdk_write and sdk_destructive), plus the store-builder journey, setup, scaffolding, products, launch, and app/connector development.",
+      "version": "0.0.10",
       "author": {
         "name": "Aimee"
       },

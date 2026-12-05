@@ -9,7 +9,7 @@ for per-client install instructions. Plugin id is `aimee`.
 ## Tenant / store scope
 
 This packaging pins the hosted MCP server (https://mcp.aimee.shop/mcp)
-with no header defaults. To scope `use_sdk` calls, use the `set_scope`
+with no header defaults. To scope SDK calls, use the `set_scope`
 tool (or the `set-scope` skill) mid-session, or pass `tenant` /
 `store` on each call.
 

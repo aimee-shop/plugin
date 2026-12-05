@@ -4,7 +4,7 @@ Internal readiness script for the Claude plugin. Run against a clean Claude
 Code profile when possible. Record every failure or gap and open a follow-up
 (support@aimee.shop for public channel, or your team's issue tracker).
 
-`search_knowledge` and `use_sdk` may be flag-gated on a given gateway
+`search_knowledge` and the `sdk_*` call tools may be flag-gated on a given gateway
 deployment. Mark those steps **degraded** and continue; do not block the whole
 run on write-path availability.
 
@@ -34,7 +34,7 @@ claude plugin install aimee@aimee
 | 2.1 | `/aimee:search` with a products query | Uses `search_knowledge` (or docs fallback); never the retired docs-search tool name |
 | 2.2 | `/aimee:scaffold` into a temp dir | Public `v0.1.0` tarball or clone; colliding project `.mcp.json` dropped; env guide shown; no npm token |
 | 2.3 | `/aimee:integrate-sdk` on a sample Next app | Install + client setup steps; SDK lookups via `get_sdk_method` / types |
-| 2.4 | `/aimee:products` against a dev tenant | Creates products via `use_sdk` **or** clearly reports use_sdk offline |
+| 2.4 | `/aimee:products` against a dev tenant | Creates products via `sdk_write` **or** clearly reports sdk_write offline |
 | 2.5 | `/aimee:launch-checklist` | Checklist anchored; pass/fail report; degrades if live reads offline |
 | 2.6 | Optional: invoke `aimee-launch-auditor` | Read-only audit; no writes |
 

@@ -16,7 +16,7 @@ via MCP; do not invent endpoints.
   / optional `AIMEE_STORE` (UUID only) as environment variables for the MCP
   connection (in Claude Code: the project's `.claude/settings.json` `env`
   block; `.env` files are not auto-read), or pass `tenant` / `store` on each
-  `use_sdk` call
+  SDK call
 - `search_knowledge` for app platform and ERP sync docs (fall back to
   https://docs.aimee.shop if offline)
 - `introspect_api`, `get_sdk_method`, `get_type_definition` for Core API / SDK
