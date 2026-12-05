@@ -26,7 +26,8 @@ the System tenant).
 Set a project default with `AIMEE_TENANT` (UUID or slug) and optional
 `AIMEE_STORE` (UUID only) as environment variables for the MCP connection
 (in Claude Code: the project's `.claude/settings.json` `env` block; `.env`
-files are not auto-read). Or pass `tenant` / `store` on each SDK call. Precedence: tool arg > header > default membership. Empty header
+files are not auto-read). Or pass `tenant` / `store` on each SDK
+call. Precedence: tool arg > header > default membership. Empty header
 values are treated as unset.
 
 ## Tools you will use
@@ -82,10 +83,11 @@ the `store-builder` skill.
 
 ### 4. Taxes
 - US sandbox stores: preview the starter rate set with
-    `taxes.starterRates.getStatus` (`sdk_read`) and `dryRunOptIn`
-  (`sdk_write`), then `optIn` (`sdk_destructive`) after the user confirms. Opt-in imports rates and never overwrites existing ones;
-  later `listUpdates` (`sdk_read`) / `applyUpdates` (`sdk_destructive`)
-  skip merchant-owned rows. Starter
+  `taxes.starterRates.getStatus` (`sdk_read`) and `dryRunOptIn`
+  (`sdk_write`), then `optIn` (`sdk_destructive`) after the user confirms.
+  Opt-in imports rates and never overwrites existing ones; later
+  `listUpdates` (`sdk_read`) / `applyUpdates` (`sdk_destructive`) skip
+  merchant-owned rows. Starter
   rates are statewide base rates only (no local taxes): a sandbox
   convenience, not tax advice. The merchant reviews them before go-live.
 - Otherwise explain tax options, then create rates via `sdk_write`

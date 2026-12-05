@@ -24,7 +24,8 @@ pick the System tenant).
 Set a project default with `AIMEE_TENANT` (UUID or slug) and optional
 `AIMEE_STORE` (UUID only) as environment variables for the MCP connection
 (in Claude Code: the project's `.claude/settings.json` `env` block; `.env`
-files are not auto-read). Or pass `tenant` / `store` on each SDK call. Precedence: tool arg > header > default membership. Empty header
+files are not auto-read). Or pass `tenant` / `store` on each SDK
+call. Precedence: tool arg > header > default membership. Empty header
 values are treated as unset.
 
 ## Process
@@ -67,7 +68,7 @@ values are treated as unset.
 4. **Fix gaps**
    - No products -> the `products` skill (product +
      variant SKU + `pricing.variantPrices.create`)
-      - No shipping -> guide zone setup, create via `sdk_write` when available
+   - No shipping -> guide zone setup, create via `sdk_write` when available
    - No taxes -> explain options; for US, offer the starter rate set
      (`dryRunOptIn` with `sdk_write`, then `optIn` with `sdk_destructive`);
      otherwise create rates via `sdk_write` when available
