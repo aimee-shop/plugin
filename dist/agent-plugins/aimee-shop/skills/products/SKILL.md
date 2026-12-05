@@ -21,7 +21,8 @@ pick the System tenant).
 Set a project default with `AIMEE_TENANT` (UUID or slug) and optional
 `AIMEE_STORE` (UUID only) as environment variables for the MCP connection
 (in Claude Code: the project's `.claude/settings.json` `env` block; `.env`
-files are not auto-read). Or pass `tenant` / `store` on each SDK call. Precedence: tool arg > header > default membership. Empty header
+files are not auto-read). Or pass `tenant` / `store` on each SDK
+call. Precedence: tool arg > header > default membership. Empty header
 values are treated as unset.
 
 `sdk_write` may be unavailable on some deployments. If it is offline, stop and
