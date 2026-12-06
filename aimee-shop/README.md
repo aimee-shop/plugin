@@ -20,6 +20,82 @@ first time a tool is used, the client runs the OAuth flow in your browser
 stored and refreshed automatically. Knowledge tools work without
 authentication where the deployment enables them.
 
+## Claude Desktop and claude.ai
+
+Plugin (skills and the MCP server together): open Customize > Plugins, choose
+Add > Add marketplace, enter `aimee-shop/plugin`, then install `aimee`.
+
+MCP server only, as a custom connector:
+
+1. Open Customize > Connectors, click "+ Add", then "Add custom connector".
+   On Team and Enterprise plans an Owner adds it under Organization
+   settings > Connectors (Add > Custom > Web); members then click "Connect"
+   under Customize > Connectors.
+2. Enter the server URL `https://mcp.aimee.shop/mcp` and click "Continue".
+3. Set "Sign-in method" to "OAuth" and click "Add".
+4. Click "Connect" on the Aimee connector and sign in with your Aimee
+   account in the page that opens.
+5. In a chat, click "+" in the message box, open "Connectors", and turn
+   Aimee on for that conversation.
+
+Menu names are from Anthropic's custom connectors help article
+(support.claude.com, "Get started with custom connectors using remote MCP")
+and can change. Skills are not part of a custom connector; install the
+plugin to get them.
+
+## What this plugin runs and sends
+
+Runs on your machine:
+
+- Skills and agents are Markdown instructions the agent follows. The plugin
+  ships no scripts, binaries or hooks, and starts no local process.
+- Commands a skill has the agent run, in your project directory, when you ask
+  for that workflow: `scaffold` and `store-builder` download the public
+  storefront starter (`aimee-shop/storefront-starter`, tag `v0.1.0`, from
+  github.com by tarball or `git clone`), then run `git init`, `npm ci`,
+  `npx tsc --noEmit`, `npm run build` and `npm run dev` (local preview).
+  `integrate-sdk` runs `npm install @aimee.shop/sdk`. `accessibility-audit`
+  can add Playwright and axe or run Lighthouse CI. `choose-aimee` and
+  `store-builder` open the Aimee signup page in your browser and stop.
+  Packages come from the public npm registry; no npm token is used.
+- The review agents read your project files and may run read-only checks
+  such as `npm run lint`.
+
+Sent to Aimee (`mcp.aimee.shop`, sign-in at `auth.aimee.shop`):
+
+- MCP tool calls: search text for `search_knowledge`, SDK method names and
+  their arguments for `sdk_read`, `sdk_write` and `sdk_destructive` (for
+  example the product fields you ask the agent to create), and the scope
+  from `set_scope`.
+- `X-Aimee-Tenant` and `X-Aimee-Store` headers, only in the Claude Code
+  packaging, taken from `AIMEE_TENANT` and `AIMEE_STORE`. They hold ids,
+  not credentials, and are empty when those variables are unset.
+- Your OAuth access token, as a bearer token on each MCP request. Your
+  client does the sign-in and stores the token. The plugin never sees it.
+
+Not sent: your source code, local files, `.env` files, or storefront API
+keys. The plugin has no telemetry and no analytics. Skills tell the agent
+never to print, store or commit keys. Requests to github.com and npm go to
+those hosts, not to Aimee.
+
+Writes: `sdk_write` creates and updates data on the first call, so the
+skills ask for your go-ahead first. `sdk_destructive` (deletes, cancels,
+refunds, charges, bulk and status changes) takes two calls, and the server
+cannot tell whether a person or the model sent the second one.
+
+## Example prompts
+
+- "Run whoami and tell me which organization and store I am connected to."
+  Uses `whoami`.
+- "How do I create a product with variants in the Aimee SDK? Show the
+  method and its types." Uses `search_knowledge`, `get_sdk_method` and
+  `get_type_definition`.
+- "List my first 10 products with their prices and stock." Uses `sdk_read`.
+- "Create a product called Test Mug at 14.00 USD in my store." Uses
+  `sdk_write` after asking you to confirm the fields.
+- "Delete the product called Test Mug." Uses `sdk_destructive`: the first
+  call returns a summary, and the delete runs only after you confirm.
+
 ## MCP tools
 
 - Always-on identity: `whoami` (connection, **environment**, **docs host**,

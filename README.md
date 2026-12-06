@@ -7,6 +7,8 @@ One skills source ships to every supported client:
 - Cursor Marketplace / Grok Bot (`.cursor-plugin/plugin.json`)
 - Agent Plugins 1.0 clients: Cursor, Codex CLI, VS Code / GitHub Copilot,
   Kiro (`dist/agent-plugins/aimee-shop`)
+- Claude Desktop and claude.ai (plugin marketplace, or the hosted MCP server
+  as a custom connector)
 - ChatGPT / Codex OpenAI adapter (`dist/openai/`, local marketplace)
 - Grok Build (`dist/grok/aimee-shop`, marketplace manifest in this repo)
 
@@ -35,6 +37,29 @@ claude plugin marketplace add aimee-shop/plugin
 claude plugin install aimee@aimee
 ```
 
+### Claude Desktop and claude.ai
+
+Plugin (skills and the MCP server together): open Customize > Plugins, choose
+Add > Add marketplace, enter `aimee-shop/plugin`, then install `aimee`.
+
+MCP server only, as a custom connector:
+
+1. Open Customize > Connectors, click "+ Add", then "Add custom connector".
+   On Team and Enterprise plans an Owner adds it under Organization
+   settings > Connectors (Add > Custom > Web); members then click "Connect"
+   under Customize > Connectors.
+2. Enter the server URL `https://mcp.aimee.shop/mcp` and click "Continue".
+3. Set "Sign-in method" to "OAuth" and click "Add".
+4. Click "Connect" on the Aimee connector and sign in with your Aimee
+   account in the page that opens.
+5. In a chat, click "+" in the message box, open "Connectors", and turn
+   Aimee on for that conversation.
+
+Menu names are from Anthropic's custom connectors help article
+(support.claude.com, "Get started with custom connectors using remote MCP")
+and can change. Skills are not part of a custom connector; install the
+plugin to get them.
+
 ### ChatGPT and Codex (OpenAI adapter)
 
 Use the generated OpenAI pack, not the Claude Code source tree.
@@ -56,8 +81,7 @@ plugin. `whoami` requires that OAuth session; unauthenticated `/mcp` is 401.
 
 ChatGPT desktop can also read `.agents/plugins/marketplace.json` in a
 checkout of this repo (restart the app after adding it). Do not add a
-ChatGPT developer-mode `plugin_asdk_app...` id to this pack; public
-submission uses the hosted MCP URL directly.
+ChatGPT developer-mode `plugin_asdk_app...` id to this pack.
 
 The portable Agent Plugins package without OpenAI listing metadata remains
 at `dist/agent-plugins/aimee-shop`.
@@ -65,7 +89,8 @@ at `dist/agent-plugins/aimee-shop`.
 Public Git source is https://github.com/aimee-shop/plugin. Clone it, then
 add `./dist/openai` or the repository root as above.
 
-This pack is not an approved OpenAI Plugins Directory listing.
+This pack is a source install only. It is not listed in the OpenAI Plugins
+Directory.
 
 ### Cursor and Grok Bot
 
@@ -126,9 +151,62 @@ Requirements:
   current package-install steps; `scaffold` uses the public GitHub starter
   (`aimee-shop/storefront-starter`, tag `v0.1.0`)
 
+## What this plugin runs and sends
+
+Runs on your machine:
+
+- Skills and agents are Markdown instructions the agent follows. The plugin
+  ships no scripts, binaries or hooks, and starts no local process.
+- Commands a skill has the agent run, in your project directory, when you ask
+  for that workflow: `scaffold` and `store-builder` download the public
+  storefront starter (`aimee-shop/storefront-starter`, tag `v0.1.0`, from
+  github.com by tarball or `git clone`), then run `git init`, `npm ci`,
+  `npx tsc --noEmit`, `npm run build` and `npm run dev` (local preview).
+  `integrate-sdk` runs `npm install @aimee.shop/sdk`. `accessibility-audit`
+  can add Playwright and axe or run Lighthouse CI. `choose-aimee` and
+  `store-builder` open the Aimee signup page in your browser and stop.
+  Packages come from the public npm registry; no npm token is used.
+- The review agents read your project files and may run read-only checks
+  such as `npm run lint`.
+
+Sent to Aimee (`mcp.aimee.shop`, sign-in at `auth.aimee.shop`):
+
+- MCP tool calls: search text for `search_knowledge`, SDK method names and
+  their arguments for `sdk_read`, `sdk_write` and `sdk_destructive` (for
+  example the product fields you ask the agent to create), and the scope
+  from `set_scope`.
+- `X-Aimee-Tenant` and `X-Aimee-Store` headers, only in the Claude Code
+  packaging, taken from `AIMEE_TENANT` and `AIMEE_STORE`. They hold ids,
+  not credentials, and are empty when those variables are unset.
+- Your OAuth access token, as a bearer token on each MCP request. Your
+  client does the sign-in and stores the token. The plugin never sees it.
+
+Not sent: your source code, local files, `.env` files, or storefront API
+keys. The plugin has no telemetry and no analytics. Skills tell the agent
+never to print, store or commit keys. Requests to github.com and npm go to
+those hosts, not to Aimee.
+
+Writes: `sdk_write` creates and updates data on the first call, so the
+skills ask for your go-ahead first. `sdk_destructive` (deletes, cancels,
+refunds, charges, bulk and status changes) takes two calls, and the server
+cannot tell whether a person or the model sent the second one.
+
+## Example prompts
+
+- "Run whoami and tell me which organization and store I am connected to."
+  Uses `whoami`.
+- "How do I create a product with variants in the Aimee SDK? Show the
+  method and its types." Uses `search_knowledge`, `get_sdk_method` and
+  `get_type_definition`.
+- "List my first 10 products with their prices and stock." Uses `sdk_read`.
+- "Create a product called Test Mug at 14.00 USD in my store." Uses
+  `sdk_write` after asking you to confirm the fields.
+- "Delete the product called Test Mug." Uses `sdk_destructive`: the first
+  call returns a summary, and the delete runs only after you confirm.
+
 ## Status
 
-Current version is **0.0.10**. Aimee public versions start at 0.0.1; 0.0.2
+Current version is **0.0.11**. Aimee public versions start at 0.0.1; 0.0.2
 adds the store-builder journey; 0.0.3 publishes the public GitHub source
 and SoClean install steps; 0.0.4 adds the `accessibility-audit` skill and
 `aimee-accessibility-reviewer` agent; 0.0.5 corrects WCAG citations and
@@ -140,8 +218,11 @@ pages) and adds the logo to the Cursor pack; 0.0.8 corrects write-confirmation
 wording (not every MCP write confirms; deletes always do); 0.0.9 adds the
 LICENSE, directory listing fields, and removes dev and staging hosts from
 user-facing text; 0.0.10 replaces the single SDK call tool with
-`sdk_read`, `sdk_write` and `sdk_destructive` to match the hosted server. If a client still has a 0.5.x Aimee pack
-cached, reinstall; 0.0.x is not an older 0.5 release.
+`sdk_read`, `sdk_write` and `sdk_destructive` to match the hosted server;
+0.0.11 adds Claude Desktop and claude.ai steps, the runs-and-sends section
+and example prompts to the README, adds `displayName` to the plugin manifest,
+and removes the OpenAI submission notes. If a client still has a 0.5.x Aimee
+pack cached, reinstall; 0.0.x is not an older 0.5 release.
 
 Keep these four states distinct. Packaging is not marketplace approval.
 
@@ -155,8 +236,8 @@ Keep these four states distinct. Packaging is not marketplace approval.
   not standing-production proof. OAuth metadata on that host names
   `mcp.aimee.shop` with sign-in at `auth.aimee.shop`. Do not claim
   standing production until it is announced.
-- Approved OpenAI directory listing: not submitted. Cursor / Grok Bot
-  marketplace listing is separate and not implied by this repo.
+- Directory listings (Anthropic, OpenAI, Cursor / Grok Bot): none is
+  implied by this repo. Each is a separate submission.
 
 Public docs: `https://docs.aimee.shop` (build guide:
 `/docs/guides/build-a-store-with-ai`). Signup:
@@ -190,7 +271,7 @@ scripts/build-packagings.mjs      -- generates dist/ + marketplace packs from ai
 scripts/publish-github.sh         -- publish canonical main to the public GitHub repo
 dist/agent-plugins/aimee-shop/    -- GENERATED Agent Plugins 1.0 package
 dist/grok/aimee-shop/             -- GENERATED Grok Build package
-dist/openai/                      -- GENERATED ChatGPT/Codex adapter + submission notes
+dist/openai/                      -- GENERATED ChatGPT/Codex adapter
 docs/                             -- SoClean install, contributor dogfood
 ```
 
