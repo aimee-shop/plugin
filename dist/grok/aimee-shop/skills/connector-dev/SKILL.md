@@ -18,7 +18,7 @@ via MCP; do not invent endpoints.
   SDK call
 - `search_knowledge` for app platform and ERP sync docs (fall back to
   https://docs.aimee.shop if offline)
-- `introspect_api`, `get_sdk_method`, `get_type_definition` for Core API / SDK
+- `list_sdk_methods`, `get_sdk_method`, `get_type_definition` for Core API / SDK
   shapes related to products, orders, inventory, pricing
 - No MCP write path for connector deploy. Produce a **connector spec**
   (manifest grants, queue name, activity list, sync contracts) in the workspace.

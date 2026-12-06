@@ -104,12 +104,12 @@ cannot tell whether a person or the model sent the second one.
 - Working scope: `set_scope` pins tenant + store for subsequent SDK
   calls. Prefer the `set-scope` skill for an interactive org then store pick.
 - Knowledge: `search_knowledge`, `get_sdk_method`, `get_type_definition`,
-  `get_setup_checklist`, `introspect_api`. `search_knowledge` may be
+  `get_setup_checklist`, `list_sdk_methods`. `search_knowledge` may be
   deploy-flag-gated; when offline,
   fall back to the **Docs host from `whoami`** (`https://docs.aimee.shop` for
   production).
 - Live store operations, when enabled. Each SDK method belongs to one call
-  tool, which `get_sdk_method` and `introspect_api` name:
+  tool, which `get_sdk_method` and `list_sdk_methods` name:
   - `sdk_read` - reads.
   - `sdk_write` - creates and updates, such as `products.create`. The change
     is made on the first call.
@@ -121,8 +121,9 @@ cannot tell whether a person or the model sent the second one.
 
   A method sent to the wrong tool is refused with the right tool named.
   Managing users, memberships and role assignments is done in the admin.
-  Confirm-gated bulk catalog deletes use `catalog_bulk_delete`. On
-  knowledge-only deployments all four are unavailable.
+  Deletes, single or many, go through `sdk_destructive`, one record per
+  confirmation. Results are capped at 25,000 characters. On knowledge-only
+  deployments all three are unavailable.
 - Optional project defaults: set `AIMEE_TENANT` (UUID or slug) and
   `AIMEE_STORE` (UUID only) as environment variables for the MCP connection
   (in Claude Code: the project's `.claude/settings.json` `env` block; `.env`

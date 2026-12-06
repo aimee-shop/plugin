@@ -18,7 +18,7 @@ subscriptions, webhook intake, trigger taxonomy, and suspend behavior.
   SDK call
 - `search_knowledge` for current event catalogs and webhook docs (fall back to
   https://docs.aimee.shop if offline)
-- `introspect_api` when exploring domain APIs related to subscribed resources
+- `list_sdk_methods` when exploring domain APIs related to subscribed resources
 
 ## Trigger types (platform taxonomy)
 

@@ -46,8 +46,8 @@ Then verify each area with `sdk_read` calls when available:
   status `unknown` is not. Do not call `checkout.preparePayment` /
   `complete` as a probe.
 
-Do not perform writes: never call `sdk_write`, `sdk_destructive` or
-`catalog_bulk_delete`. If `sdk_read` is unavailable (read tier disabled), say so
+Do not perform writes: never call `sdk_write` or
+`sdk_destructive`. If `sdk_read` is unavailable (read tier disabled), say so
 and fall back to the checklist from `get_setup_checklist` plus
 `search_knowledge` (or the docs host from `whoami` if knowledge search is
 offline).

@@ -45,7 +45,7 @@ Search the Aimee documentation and SDK reference for: "$ARGUMENTS"
   env-derived Docs host from `whoami`)
 - `get_sdk_method` - Get detailed info for a specific SDK method (e.g., "products.create")
 - `get_type_definition` - Get TypeScript type definition (e.g., "Product", "CreateProductDto")
-- `introspect_api` - Explore API endpoints for a domain (e.g., "products", "orders")
+- `list_sdk_methods` - List the SDK methods in one domain (e.g., "products", "orders") with tier and call tool
 - `whoami` - Confirm auth, environment, docs host, scopes, and memberships.
   Multiple memberships with no default fail closed; set `AIMEE_TENANT` /
   `AIMEE_STORE` as environment variables for the MCP connection if needed

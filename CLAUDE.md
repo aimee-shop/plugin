@@ -56,11 +56,12 @@ packagings. Covers two tracks: merchant/storefront and app/connector developer.
   `set_scope` pin.
 - The skills/agents reference the hosted server's tool surface:
   `whoami`, `search_knowledge`, `get_sdk_method`, `get_type_definition`,
-  `get_setup_checklist`, `introspect_api`, `set_scope`, and flag-gated
+  `get_setup_checklist`, `list_sdk_methods`, `set_scope`, and flag-gated
   `sdk_read` (reads), `sdk_write` (creates and updates, runs on the first
-  call), `sdk_destructive` (confirm-gated methods, two calls) and
-  `catalog_bulk_delete` (confirm-gated bulk catalog deletes).
-  `search_knowledge`, the `sdk_*` tools and `catalog_bulk_delete` may be
+  call) and `sdk_destructive` (confirm-gated methods, deletes included, two
+  calls). The gateway lists 10 tools and no MCP prompts or resources the
+  skills depend on; results are capped at 25,000 characters.
+  `search_knowledge` and the `sdk_*` tools may be
   disabled on a given deployment -- skills must degrade gracefully (docs.aimee.shop /
   admin UI). When the surface changes, update the skills/agents here in the
   same release window. There are no `login` / `select_tenant` tools -- auth
