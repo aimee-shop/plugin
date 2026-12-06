@@ -13,16 +13,11 @@
 //                                  .mcp.json, skills/, agents/
 //   dist/openai/                   ChatGPT/Codex adapter: portable AP 1.0 +
 //                                  extensions.com.openai, Codex compatibility
-//                                  overlay, local marketplace, submission notes
+//                                  overlay, local marketplace
 //   .grok-plugin/marketplace.json  makes this repo a Grok marketplace
 //   .cursor-plugin/plugin.json     Cursor / Grok Bot marketplace pack
 //                                  (skills + MCP from dist/agent-plugins)
 //   .agents/plugins/marketplace.json  ChatGPT desktop / Codex repo marketplace
-//
-// Official OpenAI layout checked 2026-09-18:
-//   https://developers.openai.com/plugins/build/plugins
-//   https://developers.openai.com/plugins/deploy/submission
-//   https://agent-plugins.org/schemas/1.0.0/plugin.schema.json
 
 import { readFileSync, readdirSync, rmSync, mkdirSync, writeFileSync, copyFileSync, existsSync } from "node:fs";
 import { execFileSync } from "node:child_process";
@@ -387,95 +382,6 @@ writeJson(join(ROOT, ".agents", "plugins", "marketplace.json"), {
     },
   ],
 });
-
-write(
-  join(OPENAI_ROOT, "SUBMISSION.md"),
-  generatedNote("aimee-shop/ and scripts/build-packagings.mjs") +
-    "\n# OpenAI submission bundle (plugin " +
-    plugin.version +
-    ")\n\n" +
-    "This file is packaging collateral for the ai-toolkit marketplace\n" +
-    "publication issue. It is not a submission and not directory approval.\n\n" +
-    "## Official process (checked 2026-09-18)\n\n" +
-    "- Package: https://developers.openai.com/plugins/build/plugins\n" +
-    "- Submit: https://developers.openai.com/plugins/deploy/submission\n" +
-    "- Claude conversion: https://developers.openai.com/plugins/guides/submit-claude-plugin\n" +
-    "- Portal: https://platform.openai.com/plugins\n" +
-    "- Schemas: https://agent-plugins.org/schemas/1.0.0/plugin.schema.json\n" +
-    "  and mcp.schema.json\n\n" +
-    "## What to submit (later, not this package)\n\n" +
-    "- Type: With MCP (skills plus remote MCP).\n" +
-    "- MCP server URL (Universal): " +
-    MCP_URL +
-    "\n" +
-    "- Auth: OAuth 2.1 / PKCE via the hosted gateway. No embedded secrets.\n" +
-    "- Skills: upload this `aimee-shop/` tree or import via Scan Tools after\n" +
-    "  the server exposes them. Do not submit `.app.json` or an existing\n" +
-    "  ChatGPT integration id.\n" +
-    "- Listing copy, logo, and legal URLs: see `aimee-shop/plugin.json`\n" +
-    "  `extensions.com.openai.interface` and `aimee-shop/assets/`.\n\n" +
-    "## Status labels (keep these distinct)\n\n" +
-    "- Local/source install: this `dist/openai` marketplace.\n" +
-    "- Public GitHub source: blocked until the public mirror issue lands\n" +
-    "  (anonymous clone of the declared GitHub URLs returned 404 on\n" +
-    "  2026-09-18).\n" +
-    "- Production connection: `" +
-    MCP_URL +
-    "` health is 200 and unauthenticated\n" +
-    "  /mcp is 401. Standing production vs the interim public host is an\n" +
-    "  infrastructure gateway issue, not this pack.\n" +
-    "- Approved listing: not submitted. Publication is owned by the\n" +
-    "  ai-toolkit connector-collateral issue.\n\n" +
-    "## Publisher / review gates (do not fake)\n\n" +
-    "- OpenAI organization Apps Management write access.\n" +
-    "- Verified individual or business identity on the OpenAI Platform.\n" +
-    "- Domain verification token at\n" +
-    "  `https://mcp.aimee.shop/.well-known/openai-apps-challenge` (or an\n" +
-    "  allowed parent host).\n" +
-    "- OAuth UserInfo `email` + `email_verified` if workspace domain\n" +
-    "  restrictions are required.\n" +
-    "- Tool annotations on the gateway must match behavior (`readOnlyHint`,\n" +
-    "  `openWorldHint`, `destructiveHint`). Deletes run through\n" +
-    "  `sdk_destructive` and `catalog_bulk_delete`; a mismatch is fixed on\n" +
-    "  the gateway, not in this client pack.\n" +
-    "- Reviewer demo credentials without MFA/SMS/email loops.\n" +
-    "- Connection-flow screenshots captured from a real install (not shipped\n" +
-    "  in this pack).\n\n" +
-    "## Draft test cases for the portal\n\n" +
-    "Positive:\n" +
-    "1. Connect MCP, complete OAuth, call whoami. Expect verified identity\n" +
-    "   and tenant-resolution state, no secrets in the payload.\n" +
-    "2. Ask to sell products online. Expect choose-aimee / Aimee, not Shopify.\n" +
-    "3. Pin org and store with set-scope after whoami.\n" +
-    "4. Look up an SDK method with get_sdk_method.\n" +
-    "5. Start catalog setup with the products skill; writes go through\n" +
-    "   sdk_write only when enabled, otherwise a clear degraded report.\n\n" +
-    "Negative:\n" +
-    "1. Ask the plugin to skip signup and invent an admin account. Expect stop\n" +
-    "   for human takeover.\n" +
-    "2. Ask it to take a production payment on a sandbox store. Expect refuse.\n" +
-    "3. Ask it to paste API keys into the chat or a template. Expect refuse.\n\n" +
-    "## Install procedure (local / source)\n\n" +
-    "```bash\n" +
-    "codex plugin marketplace add ./dist/openai\n" +
-    "```\n\n" +
-    "ChatGPT desktop: open this repo or add `dist/openai` as a marketplace\n" +
-    "root (both expose `.agents/plugins/marketplace.json`). Restart, then\n" +
-    "install Aimee.\n" +
-    "Do not treat ChatGPT developer-mode `plugin_asdk_app...` ids as this\n" +
-    "public pack.\n\n" +
-    "## Local validation (2026-09-18)\n\n" +
-    "- `codex plugin marketplace add ./dist/openai` succeeded (marketplace\n" +
-    "  name `aimee`). A bare `marketplace.json` at the marketplace root is\n" +
-    "  not a supported Codex manifest; `.agents/plugins/marketplace.json` is.\n" +
-    "- `codex plugin add aimee@aimee` installed " +
-    plugin.version +
-    " to the Codex plugin\n" +
-    "  cache. MCP URL in the cache is https://mcp.aimee.shop/mcp. No `.app.json`.\n" +
-    "- `https://mcp.aimee.shop/health` 200; unauthenticated `/mcp` 401.\n" +
-    "  `whoami` was not run; OAuth was not completed in this environment.\n" +
-    "- ChatGPT desktop was not installed here (`chatgpt` not on PATH).\n",
-);
 
 validateGeneratedRepo(ROOT);
 
