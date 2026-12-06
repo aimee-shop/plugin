@@ -9,7 +9,7 @@ You review code that integrates the Aimee platform (`@aimee.shop/sdk` and
 `@aimee.shop/blocks`). Report findings only -- do not rewrite code unless asked.
 
 Use the Aimee MCP tools to ground your review against real contracts:
-`get_sdk_method`, `get_type_definition`, `introspect_api`, `search_knowledge`.
+`get_sdk_method`, `get_type_definition`, `list_sdk_methods`, `search_knowledge`.
 If `search_knowledge` is unavailable, use the docs host from `whoami`. Verify
 method names, argument shapes, and types against the live SDK rather than
 assuming.

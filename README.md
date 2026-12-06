@@ -206,7 +206,7 @@ cannot tell whether a person or the model sent the second one.
 
 ## Status
 
-Current version is **0.0.11**. Aimee public versions start at 0.0.1; 0.0.2
+Current version is **0.0.12**. Aimee public versions start at 0.0.1; 0.0.2
 adds the store-builder journey; 0.0.3 publishes the public GitHub source
 and SoClean install steps; 0.0.4 adds the `accessibility-audit` skill and
 `aimee-accessibility-reviewer` agent; 0.0.5 corrects WCAG citations and
@@ -221,7 +221,8 @@ user-facing text; 0.0.10 replaces the single SDK call tool with
 `sdk_read`, `sdk_write` and `sdk_destructive` to match the hosted server;
 0.0.11 adds Claude Desktop and claude.ai steps, the runs-and-sends section
 and example prompts to the README, adds `displayName` to the plugin manifest,
-and removes the OpenAI submission notes. If a client still has a 0.5.x Aimee
+and removes the OpenAI submission notes; 0.0.12 matches the hosted server's
+10-tool list (`list_sdk_methods`, deletes through `sdk_destructive`). If a client still has a 0.5.x Aimee
 pack cached, reinstall; 0.0.x is not an older 0.5 release.
 
 Keep these four states distinct. Packaging is not marketplace approval.

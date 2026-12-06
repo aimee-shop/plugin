@@ -23,12 +23,12 @@ endpoints or MCP tools that are not on the live gateway surface.
   header > default membership.
 - Use `search_knowledge` for docs and current guidance. If it is unavailable,
   fall back to https://docs.aimee.shop.
-- Use `introspect_api` / `get_sdk_method` / `get_type_definition` when looking
+- Use `list_sdk_methods` / `get_sdk_method` / `get_type_definition` when looking
   up Core API or SDK contracts related to permissions the app will request.
 - There is no dedicated "create app" MCP write tool. Produce a **manifest
   draft and install plan in the workspace only**. Before stating exact HTTP
   routes or surface kind enums as hard contracts, verify with
-  `search_knowledge` or `introspect_api` (or docs.aimee.shop). Treat the
+  `search_knowledge` or `list_sdk_methods` (or docs.aimee.shop). Treat the
   `/v1/apps` family below as design guidance aligned with the app platform
   docs -- not a substitute for live docs if they differ.
 

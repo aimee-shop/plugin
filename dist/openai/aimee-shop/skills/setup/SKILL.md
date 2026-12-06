@@ -36,10 +36,10 @@ values are treated as unset.
 - `whoami` - confirm connection, scopes, and tenant
 - `search_knowledge`, `get_setup_checklist` - guidance and the live checklist
   (`search_knowledge` may be offline; fall back to the docs host from `whoami`)
-- `get_sdk_method`, `get_type_definition`, `introspect_api` - inspect contracts
+- `get_sdk_method`, `get_type_definition`, `list_sdk_methods` - inspect contracts
 - `sdk_read`, `sdk_write`, `sdk_destructive` - run SDK methods against the
   store. Each method belongs to one of them; look up the live name and call
-  tool with `get_sdk_method` / `introspect_api`.
+  tool with `get_sdk_method` / `list_sdk_methods`.
   - `sdk_read`: reads (`stores.getDefault`, `products.list`).
   - `sdk_write`: creates and updates (`stores.update`, `products.create`,
     `shipping.zones.create`, `taxes.rates.create`). The change is made on

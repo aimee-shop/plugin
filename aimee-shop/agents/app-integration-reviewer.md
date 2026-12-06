@@ -10,7 +10,7 @@ Aimee app platform rules. Report findings only -- do not rewrite code unless
 asked.
 
 Ground claims with MCP tools when possible: `search_knowledge`,
-`get_sdk_method`, `get_type_definition`, `introspect_api`. If
+`get_sdk_method`, `get_type_definition`, `list_sdk_methods`. If
 `search_knowledge` is unavailable, use https://docs.aimee.shop. Never invent
 MCP tools or unpublished endpoints.
 
