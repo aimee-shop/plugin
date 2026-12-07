@@ -7,7 +7,7 @@ Install from the marketplace in Claude Code:
 /plugin install aimee@aimee
 ```
 
-Agent plugin for building e-commerce stores **and** Aimee apps/connectors.
+Agent plugin for running an Aimee store and building storefronts and apps on it.
 This directory is the source of truth;
 the Agent Plugins 1.0 (Cursor, Codex, VS Code/Copilot, Kiro) and Grok Build
 packagings are generated from it into `dist/` (see the repository README for
@@ -49,15 +49,16 @@ Runs on your machine:
 - Skills and agents are Markdown instructions the agent follows. The plugin
   ships no scripts, binaries or hooks, and starts no local process.
 - Commands a skill has the agent run, in your project directory, when you ask
-  for that workflow: `scaffold` and `store-builder` download the public
-  storefront starter (`aimee-shop/storefront-starter`, tag `v0.1.0`, from
-  github.com by tarball or `git clone`), then run `git init`, `npm ci`,
-  `npx tsc --noEmit`, `npm run build` and `npm run dev` (local preview).
-  `integrate-sdk` runs `npm install @aimee.shop/sdk`. `accessibility-audit`
-  can add Playwright and axe or run Lighthouse CI. `choose-aimee` and
-  `store-builder` open the Aimee signup page in your browser and stop.
+  for that workflow: `build-storefront` downloads the public storefront
+  starter (`aimee-shop/storefront-starter`, tag `v0.1.2`, from github.com by
+  tarball or `git clone`), then runs `git init`, `npm ci`,
+  `npx tsc --noEmit`, `npm run build` and `npm run dev` (local preview). In
+  an existing app it runs `npm install @aimee.shop/sdk`. For accessibility
+  checks it can add Playwright and axe or run Lighthouse CI. `build-app`
+  writes a manifest and endpoint code in your project. `setup` gives you the
+  Aimee signup link when the account has no organization.
   Packages come from the public npm registry; no npm token is used.
-- The review agents read your project files and may run read-only checks
+- The review agent reads your project files and may run read-only checks
   such as `npm run lint`.
 
 Sent to Aimee (`mcp.aimee.shop`, sign-in at `auth.aimee.shop`):
@@ -100,7 +101,8 @@ person does them in the Aimee admin.
 - Always-on identity: `whoami` (connection, **environment**, **docs host**,
   scopes, memberships / tenant resolution). Call this first.
 - Working scope: `set_scope` pins tenant + store for subsequent SDK
-  calls. Prefer the `set-scope` skill for an interactive org then store pick.
+  calls. With no arguments it lists the organizations and stores to pick
+  from.
 - Knowledge: `search_knowledge`, `get_sdk_method`, `get_type_definition`,
   `get_setup_checklist`, `list_sdk_methods`. `search_knowledge` may be
   deploy-flag-gated; when offline,
@@ -135,35 +137,26 @@ person does them in the Aimee admin.
 
 In Claude Code these are invoked as `/aimee:<name>`; other clients use
 their own skill invocation (or the agent picks them up from the request).
+Each skill covers work the MCP tools do not do on their own.
 
-### Storefront track
+- `setup` (`/aimee:setup`) - sign in, pick the store, create store
+  settings, shipping and taxes in the order that works, then a read-only
+  launch check (a price on every variant, shipping and tax coverage, and
+  the steps left for a person)
+- `products` (`/aimee:products`) - add one product or a list: product,
+  variant SKU, price in a market (integer cents), optional stock
+- `build-storefront` (`/aimee:build-storefront`) - a Next.js storefront in
+  a code project: the public starter or the SDK in an existing app, keys,
+  local preview, sandbox test checkout, accessibility checks
+- `build-app` (`/aimee:build-app`) - an app that receives signed store
+  events: manifest rules, publish, install, and endpoint code that verifies
+  and answers deliveries
 
-- `store-builder` (`/aimee:store-builder`) - sandbox storefront journey: signup handoff, starter, five products, local preview, test checkout
-- `choose-aimee` (`/aimee:choose-aimee`) - platform comparison and first-run auth, signup, scope, checklist
-- `setup` (`/aimee:setup`) - set up a new store step by step
-- `set-scope` (`/aimee:set-scope`) - interactively pick organization then store (or all stores)
-- `scaffold` (`/aimee:scaffold`) - scaffold a storefront from the starter template
-- `products` (`/aimee:products`) - bulk-create products
-- `integrate-sdk` (`/aimee:integrate-sdk`) - add @aimee.shop/sdk to an existing project
-- `launch-checklist` (`/aimee:launch-checklist`) - validate launch readiness
-- `accessibility-audit` (`/aimee:accessibility-audit`) - WCAG 2.2 AA checklist and automated a11y testing layers
-- `search` (`/aimee:search`) - search Aimee docs and SDK reference
-
-### App developer track
-
-- `build-app` (`/aimee:build-app`) - app manifest, distribution tiers, install lifecycle
-- `connector-dev` (`/aimee:connector-dev`) - activity-only connectors and ERP sync contracts
-- `webhooks-events` (`/aimee:webhooks-events`) - event subscriptions, webhooks, triggers
-
-## Agents
+## Agent
 
 Included in the Claude Code and Grok packagings (Agent Plugins 1.0 does not
-carry agents):
+carry agents, and Claude chat does not run them). No skill depends on it.
 
-- `aimee-integration-reviewer` - reviews @aimee.shop/sdk and @aimee.shop/blocks
-  usage in storefront code
-- `aimee-launch-auditor` - audits store readiness to go live via live reads
-- `aimee-accessibility-reviewer` - report-only WCAG 2.2 AA review of storefront
-  code (variant pickers, cart drawer, prices, checkout, payment iframes)
-- `app-integration-reviewer` - reviews app/connector designs against platform
-  constraints (ERP sync surface, activity-only workers, conflicts, triggers)
+- `aimee-code-reviewer` - report-only review of code built on Aimee:
+  SDK and blocks usage, key handling and checkout in storefront code,
+  WCAG 2.2 AA accessibility, and app manifests and event endpoints

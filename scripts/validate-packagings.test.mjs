@@ -14,7 +14,7 @@ import {
   scanPrivateContent,
   scanSecretHandling,
   scanStaleOnboarding,
-  findBrokenStoreBuilderRefs,
+  findBrokenSkillRefs,
   scanSourceSkillSafety,
   validateCursorManifest,
   HOSTED_MCP_URL,
@@ -67,8 +67,8 @@ test("stale-onboarding fixture flags NPM_TOKEN and private starter", () => {
   assert.ok(hits.some((h) => h.includes("private-starter")));
 });
 
-test("store-builder source names the module skills", () => {
-  const errors = findBrokenStoreBuilderRefs(join(dirname(fileURLToPath(import.meta.url)), "..", "aimee-shop", "skills"));
+test("source skill cross-references name existing skills", () => {
+  const errors = findBrokenSkillRefs(join(dirname(fileURLToPath(import.meta.url)), "..", "aimee-shop", "skills"));
   assert.deepEqual(errors, []);
 });
 

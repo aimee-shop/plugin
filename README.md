@@ -12,21 +12,26 @@ One skills source ships to every supported client:
 - ChatGPT / Codex OpenAI adapter (`dist/openai/`, local marketplace)
 - Grok Build (`dist/grok/aimee-shop`, marketplace manifest in this repo)
 
-The plugin gives the agent everything it needs to build and operate an Aimee
-e-commerce store **and** to design apps and connectors on the Aimee app
-platform:
+The plugin connects the agent to an Aimee store and adds the steps the tools
+do not do on their own:
 
 - The hosted MCP server (connected automatically over HTTPS):
   `whoami`, knowledge search (`search_knowledge`), SDK method lookup, API
   introspection, and live store operations (`sdk_read`, `sdk_write`,
   `sdk_destructive` when enabled)
-- Storefront skills: `store-builder`, `choose-aimee`, `setup`, `set-scope`,
-  `scaffold`, `products`, `integrate-sdk`, `launch-checklist`,
-  `accessibility-audit`, `search`
-- App developer skills: `build-app`, `connector-dev`, `webhooks-events`
-- Agents (Claude Code and Grok packagings only; Agent Plugins 1.0 does not
-  carry agents): `aimee-integration-reviewer`, `aimee-launch-auditor`,
-  `aimee-accessibility-reviewer`, `app-integration-reviewer`
+- Four skills. Each one covers work the MCP tools do not do on their own:
+  - `setup`: sign in, pick the store, create store settings, shipping and
+    taxes in the order that works, and a read-only launch check
+  - `products`: add one product or a list (product, variant SKU, price in
+    a market, optional stock)
+  - `build-storefront`: a Next.js storefront from the public starter or the
+    SDK in an existing app, keys, local preview, sandbox test checkout and
+    accessibility checks
+  - `build-app`: an app that receives signed store events, from manifest to
+    verified endpoint
+- One agent, `aimee-code-reviewer`: a report-only review of storefront and
+  app code. Agents ship in the Claude Code and Grok packagings only, and
+  Claude chat does not run them; skills never depend on it
 
 ## Install
 
@@ -108,9 +113,8 @@ The hosted MCP URL is `https://mcp.aimee.shop/mcp` (OAuth; no API key).
 template must tell copies to install this plugin (or add that MCP URL)
 on first run.
 
-To try it: ask the agent to build an online store. It should run the
-`store-builder` journey, connect Aimee MCP, run `whoami`, and respect a
-platform the user already chose.
+To try it: ask the agent to build an online store. It should connect Aimee
+MCP, run `whoami`, and follow the `build-storefront` skill.
 
 ### VS Code / GitHub Copilot
 
@@ -146,9 +150,8 @@ Requirements:
 
 - An Aimee account for auth and live store operations
 - Signup, payment card, and legal terms are human takeovers in the browser
-- For the `scaffold` and `integrate-sdk` skills only: follow the skill's
-  current package-install steps; `scaffold` uses the public GitHub starter
-  (`aimee-shop/storefront-starter`, tag `v0.1.0`)
+- For the `build-storefront` skill only: Node.js and npm. It uses the
+  public GitHub starter (`aimee-shop/storefront-starter`, tag `v0.1.2`)
 
 ## What this plugin runs and sends
 
@@ -157,15 +160,16 @@ Runs on your machine:
 - Skills and agents are Markdown instructions the agent follows. The plugin
   ships no scripts, binaries or hooks, and starts no local process.
 - Commands a skill has the agent run, in your project directory, when you ask
-  for that workflow: `scaffold` and `store-builder` download the public
-  storefront starter (`aimee-shop/storefront-starter`, tag `v0.1.0`, from
-  github.com by tarball or `git clone`), then run `git init`, `npm ci`,
-  `npx tsc --noEmit`, `npm run build` and `npm run dev` (local preview).
-  `integrate-sdk` runs `npm install @aimee.shop/sdk`. `accessibility-audit`
-  can add Playwright and axe or run Lighthouse CI. `choose-aimee` and
-  `store-builder` open the Aimee signup page in your browser and stop.
+  for that workflow: `build-storefront` downloads the public storefront
+  starter (`aimee-shop/storefront-starter`, tag `v0.1.2`, from github.com by
+  tarball or `git clone`), then runs `git init`, `npm ci`,
+  `npx tsc --noEmit`, `npm run build` and `npm run dev` (local preview). In
+  an existing app it runs `npm install @aimee.shop/sdk`. For accessibility
+  checks it can add Playwright and axe or run Lighthouse CI. `build-app`
+  writes a manifest and endpoint code in your project. `setup` gives you the
+  Aimee signup link when the account has no organization.
   Packages come from the public npm registry; no npm token is used.
-- The review agents read your project files and may run read-only checks
+- The review agent reads your project files and may run read-only checks
   such as `npm run lint`.
 
 Sent to Aimee (`mcp.aimee.shop`, sign-in at `auth.aimee.shop`):
@@ -205,7 +209,7 @@ person does them in the Aimee admin.
 
 ## Status
 
-Current version is **0.0.14**. If a client still has a 0.5.x Aimee pack
+Current version is **0.0.15**. If a client still has a 0.5.x Aimee pack
 cached, reinstall; 0.0.x is not an older 0.5 release.
 
 This repository is a source install. It does not imply a listing in any
@@ -236,8 +240,8 @@ plugin directory (Anthropic, OpenAI, Cursor / Grok Bot).
 aimee-shop/                       -- SOURCE OF TRUTH for all packagings
   .claude-plugin/plugin.json      -- plugin manifest
   .mcp.json                       -- remote pointer to the hosted MCP server
-  skills/                         -- guided skills (storefront + app developer)
-  agents/                         -- review and audit agents
+  skills/                         -- setup, products, build-storefront, build-app
+  agents/                         -- aimee-code-reviewer
   assets/                         -- listing logo and composer icon
 scripts/build-packagings.mjs      -- generates dist/ + marketplace packs from aimee-shop/
 scripts/publish-github.sh         -- maintainer publish script

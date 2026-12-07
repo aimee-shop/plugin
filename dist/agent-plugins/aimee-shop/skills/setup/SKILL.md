@@ -1,116 +1,127 @@
 ---
 name: setup
-description: Guide through setting up a new Aimee e-commerce store step by step
+description: >
+  Set up an Aimee store from chat and check it before launch: sign in, pick
+  the store, then store settings, shipping and taxes in the order that
+  works, and a read-only launch check of prices, shipping and tax coverage.
+  Use for "set up my store", "configure shipping", "configure taxes" and
+  "is my store ready to launch".
 ---
 
-# Aimee Store Setup Wizard
+# Set up a store and check it before launch
 
-You are helping the user set up a new Aimee e-commerce store. Guide them
-through the setup using the Aimee MCP tools.
+`get_setup_checklist` reports which settings exist in a store. It does not
+say what order to create them in, it does not check that every product has
+a price, and it cannot test checkout. This skill covers those parts.
 
-## Authentication
+## 1. Sign in and pick the store
 
-The Aimee MCP server is a hosted, OAuth-protected service. On first use the
-agent client will prompt the user to authenticate in the browser (in Claude
-Code, run `/mcp` if it does not prompt automatically). There is no separate
-login step inside the tools.
+1. If the Aimee tools are missing, install the Aimee plugin or add the
+   server `https://mcp.aimee.shop/mcp`. Sign-in is OAuth in the browser (in
+   Claude Code, run `/mcp` if no prompt appears). There is no API key.
+2. Call `whoami`.
+   - No organization (`no_memberships`, or an empty list): give the user
+     `https://admin.aimee.shop/signup` and stop. Signup needs an email, a
+     card and the terms, so a person does it. Do not use another URL and do
+     not invent an account. When they say they have finished, call `whoami`
+     again.
+   - `lookup_failed`: report it and stop.
+3. Call `set_scope` with no arguments. It lists the organizations and
+   stores the account can use.
+   - One organization and one store: pin them with `set_scope`.
+   - More than one: ask the user which. Pick one store, not `all`: setup
+     writes go to one store.
+   - The store list was refused: say so. Do not report that the account has
+     no stores, do not call `stores.list` to find them, and never make up a
+     store id. Ask the user for the store id.
+   - The pin applies to every client signed in as this account and is kept
+     for 24 hours after its last use. A `tenant` or `store` argument on a
+     later call must match the pin; a different value is refused.
 
-Call `whoami` first to confirm connection, scopes, and memberships. If
-`whoami` reports no tenant (`no_memberships`, or memberships empty),
-follow the `choose-aimee` skill: open signup
-and stop for the human. Do not invent an account. If `whoami` lists
-multiple memberships and there is no clear default, ask the user which
-tenant to work in before any SDK call. Multi-membership with no
-default fails closed with a candidate list (it does not silently pick
-the System tenant).
+## 2. How writes work
 
-The organization and store for SDK calls come from sign-in and
-`set_scope`. When the account has more than one organization or store,
-run the `set-scope` skill before any SDK call. A
-`tenant` / `store` argument on an SDK call must agree with the working
-scope; a conflicting value is refused.
+- Each SDK method runs through one tool: `sdk_read`, `sdk_write` or
+  `sdk_destructive`. `get_sdk_method` names the tool and the arguments.
+  Look a method up before the first time you call it.
+- `sdk_write` makes the change on the first call. Show the user what you
+  will write and wait for a yes.
+- `sdk_destructive` takes two calls. The first runs nothing and returns a
+  summary and a `confirmation_token`. Show the summary. After the user
+  approves, send the same call with `confirm: true` and the token.
+- A person does these in the Aimee admin, not the tools: the payment
+  provider (Stripe Connect), storefront API keys, subscription plans, the
+  domain and DNS, two-factor sign-in, refunds, charges, and users and
+  roles.
+- If a write tool is not available, send the user to the admin page the
+  checklist item names in `adminRoute`.
 
-## Tools you will use
+## 3. Read the checklist
 
-- `whoami` - confirm connection, scopes, and tenant
-- `search_knowledge`, `get_setup_checklist` - guidance and the live checklist
-  (`search_knowledge` may be offline; fall back to the docs host from `whoami`)
-- `get_sdk_method`, `get_type_definition`, `list_sdk_methods` - inspect contracts
-- `sdk_read`, `sdk_write`, `sdk_destructive` - run SDK methods against the
-  store. Each method belongs to one of them; look up the live name and call
-  tool with `get_sdk_method` / `list_sdk_methods`.
-  - `sdk_read`: reads (`stores.getDefault`, `products.list`).
-  - `sdk_write`: creates and updates (`stores.update`, `products.create`,
-    `shipping.zones.create`, `taxes.rates.create`). The change is made on
-    the first call, so get the user's go-ahead before each change.
-  - `sdk_destructive`: deletes, cancels, bulk and status changes,
-    settings turned off and other confirm-gated methods
-    (`taxes.starterRates.optIn`). The first call runs nothing and returns a
-    summary and a `confirmation_token`. Show the user the summary, and only
-    after they approve send the same call with `confirm: true` and the token.
-  - Refunds, charges and user or role-assignment changes run through none
-    of them: a person does those in the admin.
+Page `get_setup_checklist` until `nextCursor` is empty. Work through
+`required` items first, then `recommended`.
 
-  If these tools are unavailable, guide the user through the admin UI and
-  docs instead of inventing a write path.
+- `configured` means the setting exists. It is not a test of checkout or
+  payments.
+- `unknown` and `unavailable` are not `configured`. Report them as "not
+  checked" with the admin page.
+- `live: false`, a reason code starting `AUTH_` or `SCOPE_`,
+  `SDK_NOT_ENABLED` or `STATIC_FALLBACK`: the statuses did not come from the
+  store. Fix sign-in or the pinned store (step 1) before any write.
 
-Start by paging `get_setup_checklist` (`schemaVersion`, `catalogVersion`,
-`live`, `complete`, `items[]` with `status` / `reasonCode` / `nextAction`)
-until `nextCursor` is empty. `complete` is coverage, not go-live. Never
-treat `unknown` or `unavailable` as `configured`. If `live=false` or
-`AUTH_*` / `SCOPE_*` / `SDK_NOT_ENABLED` / `STATIC_FALLBACK`, repair that
-before writes. For the full sandbox preview and test-checkout path, use
-the `store-builder` skill.
+## 4. Create settings in this order
 
-## Setup Steps
+1. Store: name, default currency and locale (`stores.update`).
+2. Products: the `products` skill. A product needs a
+   variant with a SKU and a price in a market before it can be sold.
+3. Shipping, for physical goods: a zone first (`shipping.zones.create`),
+   then rates in it (`shipping.rates.create`).
+   - A rate with `noPoBox: true` is not offered to PO box addresses. Ask
+     whether the store ships to PO boxes. If it does, keep at least one
+     rate without `noPoBox`.
+4. Taxes.
+   - US store: the starter rate set. `taxes.starterRates.getStatus`
+     (`sdk_read`), then `taxes.starterRates.dryRunOptIn` (`sdk_write`) to
+     preview, then `taxes.starterRates.optIn` (`sdk_destructive`) after the
+     user approves. It imports statewide base rates only, with no local
+     taxes, and never overwrites a rate that is already there. Tell the
+     user it is a starting point, not tax advice, and that they review the
+     rates before taking real orders.
+   - Other stores: `taxes.rates.create` for each region.
+   - Whether shipping is taxed is set on each rate (`isShippingTaxable`).
+     Ask; do not assume.
+5. Page `get_setup_checklist` again and repeat for any `required` item that
+   is still `missing`.
 
-### 1. Store configuration
-- Store name, branding, default currency, default locale
-- Apply via `sdk_write` with the relevant `stores.*` method when available
+For a storefront, the `build-storefront` skill
+runs in a code project.
 
-### 2. Products
-- Create initial products via `sdk_write` (`products.create`) when available
-- Explain `productType` (`good` | `service` | `digital`); SKU lives on the
-  variant; price is `pricing.variantPrices.create`
-- For bulk entry, hand off to the `products` skill
+## 5. Launch check
 
-### 3. Shipping (physical products)
-- Explain shipping zones, then create them via `sdk_write` when available
-  (`shipping.zones.*`, `shipping.rates.*`)
-- A rate with `noPoBox: true` is withheld for PO box destinations; checkout
-  returns it with `isAvailable: false` and `unavailableCode:
-  'po_box_not_supported'`. Ask whether carrier rates should exclude PO
-  boxes, and keep at least one PO-box-eligible rate if the store ships to
-  them.
+Read-only. Run it when the user asks whether the store is ready. Check what
+the checklist does not:
 
-### 4. Taxes
-- US sandbox stores: preview the starter rate set with
-  `taxes.starterRates.getStatus` (`sdk_read`) and `dryRunOptIn`
-  (`sdk_write`), then `optIn` (`sdk_destructive`) after the user confirms.
-  Opt-in imports rates and never overwrites existing ones; later
-  `listUpdates` (`sdk_read`) / `applyUpdates` (`sdk_destructive`) skip
-  merchant-owned rows. Starter
-  rates are statewide base rates only (no local taxes): a sandbox
-  convenience, not tax advice. The merchant reviews them before go-live.
-- Otherwise explain tax options, then create rates via `sdk_write`
-  (`taxes.rates.create`) when available.
-- Whether shipping is taxed is per rate (`isShippingTaxable`). Ask; do not
-  assume.
+- Prices: every variant has a price in each enabled market
+  (`products.list`, `variants.listByProduct`,
+  `pricing.variantPrices.listByVariant`,
+  `pricing.storeMarkets.listEnabled`). In a large catalog check a sample
+  and say how many you checked.
+- Product pages: each product has a description, and a meta title and
+  description for search engines.
+- Shipping: the zones cover every region the store sells to
+  (`shipping.zones.list`, `shipping.rates.list`), and PO box addresses
+  still get a rate if the store ships to them.
+- Taxes: there is a rate for every region sold to (`taxes.rates.list`).
+  For a US store, `taxes.starterRates.listUpdates` shows whether the
+  starter set is behind. `isShippingTaxable` is what the merchant intends.
+- Store: name, currency and locale are set (`stores.getDefault`).
+- Checkout: the only evidence is a finished test checkout in the
+  storefront on a sandbox store. `CHECKOUT_NOT_PROBED` is not a pass. Do
+  not call `checkout.preparePayment` or `checkout.complete` as a test.
+- Left for a person in the admin: connect the payment provider, point the
+  domain, turn on two-factor sign-in, and move the store to production.
+  Never take a real payment on a sandbox store.
 
-### 4a. Subscribe & Save (optional)
-- Subscription plans and their plan discount (percent off the variant
-  price) are set up in the admin. Storefronts read them with
-  `storefront.plans.listForVariant(variantId)` (API key, no customer
-  login). Do not promise plan setup through MCP.
-
-### 5. Storefront + next steps
-- After writes, re-page `get_setup_checklist` and repair `missing` required
-  items. `CHECKOUT_NOT_PROBED` / `PAYMENT_API_UNSUPPORTED` /
-  `GO_LIVE_UNKNOWN` / `NO_SAFE_READ` / `STATIC_FALLBACK` are not launch
-  passes.
-- Recommend the `store-builder` skill for a
-  sandbox preview and test checkout, or the `scaffold` skill for the starter only.
-- Use the `launch-checklist` skill as a
-  separate go-live handoff
-- Use `search_knowledge` (or the docs host from `whoami`) for deployment
-  guides
+Report each line as pass, fail or not checked, with the fix for each fail
+(the SDK method, or the admin page). Finish with what is still left for a
+person. Do not call the store ready while a `required` item is `missing`
+or not checked.

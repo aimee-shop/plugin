@@ -301,16 +301,6 @@ export function scanPrivateContent(text, path) {
   return hits;
 }
 
-export const STORE_BUILDER_MODULE_SKILLS = [
-  "choose-aimee",
-  "setup",
-  "scaffold",
-  "integrate-sdk",
-  "launch-checklist",
-  "products",
-  "set-scope",
-];
-
 export function scanSecretHandling(text, path) {
   const hits = [];
   if (/\bNEXT_PUBLIC_AIMEE_API_KEY\b/.test(text)) {
@@ -334,15 +324,18 @@ export function scanStaleOnboarding(text, path) {
   return hits;
 }
 
-export function findBrokenStoreBuilderRefs(sourceSkillsRoot) {
-  const path = join(sourceSkillsRoot, "store-builder", "SKILL.md");
-  if (!existsSync(path)) return [`${path}: missing store-builder skill`];
-  const text = readFileSync(path, "utf8");
+// Every skill cross-reference (`/aimee:<name>`) must name a skill that exists
+// in the source, so a removed or renamed skill cannot leave a dangling link.
+export function findBrokenSkillRefs(sourceSkillsRoot) {
   const errors = [];
-  for (const name of STORE_BUILDER_MODULE_SKILLS) {
-    const re = new RegExp(`the\\s+\`${name}\` skill`);
-    if (!re.test(text)) {
-      errors.push(`${path}: missing module skill ref ${name}`);
+  const dirs = collectSkillDirs(sourceSkillsRoot);
+  const known = new Set(dirs);
+  for (const dir of dirs) {
+    const path = join(sourceSkillsRoot, dir, "SKILL.md");
+    if (!existsSync(path)) continue;
+    const text = readFileSync(path, "utf8");
+    for (const m of text.matchAll(/`\/aimee:([a-z-]+)`/g)) {
+      if (!known.has(m[1])) errors.push(`${path}: reference to missing skill ${m[1]}`);
     }
   }
   return errors;
@@ -350,13 +343,13 @@ export function findBrokenStoreBuilderRefs(sourceSkillsRoot) {
 
 export function scanSourceSkillSafety(sourceSkillsRoot) {
   const errors = [];
-  errors.push(...findBrokenStoreBuilderRefs(sourceSkillsRoot));
+  errors.push(...findBrokenSkillRefs(sourceSkillsRoot));
   for (const dir of collectSkillDirs(sourceSkillsRoot)) {
     const path = join(sourceSkillsRoot, dir, "SKILL.md");
     if (!existsSync(path)) continue;
     const text = readFileSync(path, "utf8");
     errors.push(...scanSecretHandling(text, path));
-    if (dir === "scaffold" || dir === "integrate-sdk" || dir === "store-builder") {
+    if (dir === "build-storefront") {
       errors.push(...scanStaleOnboarding(text, path));
     }
   }
