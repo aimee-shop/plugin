@@ -1,156 +1,125 @@
 ---
 name: build-app
-description: Guide building a Aimee app -- manifest, distribution tiers, install lifecycle, and app principal
+description: >
+  Build an Aimee app: your own service that receives signed store events
+  (orders, customers, products, inventory, returns) and calls Aimee back
+  with its own key. Covers the manifest, publish, install, and the endpoint
+  code that verifies and answers deliveries. Use for "build an app",
+  "receive webhooks", "sync orders to another system" and "connect my ERP
+  or warehouse".
 ---
 
-# Build a Aimee App
+# Build an app
 
-Help the user design or implement a Aimee app (extension, remote service, or
-trusted connector packaging). Teach the public contracts only. Do not invent
-endpoints or MCP tools that are not on the live gateway surface.
+An app is your code on your server, installed into an Aimee organization
+with the permissions the installer consents to. It is described by a JSON
+manifest. The Aimee tools can look up the manifest schema and the docs, and
+can create and publish versions. They do not write the manifest or the
+endpoint code, and the rules below are where a first attempt usually fails.
 
-## Authentication and tools
+## 1. Check that an app is the right thing
 
-- OAuth on first use; the agent client prompts in the browser (in Claude
-  Code, run `/mcp` if not prompted). Call `whoami` first to confirm
-  connection, scopes, and memberships. If multiple memberships and no
-  clear default, ask the user which tenant to use before any SDK call.
-  Multi-membership with no default fails closed with a candidate list.
-  Pin the organization and store with the `set-scope` skill.
-- Use `search_knowledge` for docs and current guidance. If it is unavailable,
-  fall back to https://docs.aimee.shop.
-- Use `list_sdk_methods` / `get_sdk_method` / `get_type_definition` when looking
-  up Core API or SDK contracts related to permissions the app will request.
-- There is no dedicated "create app" MCP write tool. Produce a **manifest
-  draft and install plan in the workspace only**. Before stating exact HTTP
-  routes or surface kind enums as hard contracts, verify with
-  `search_knowledge` or `list_sdk_methods` (or docs.aimee.shop). Treat the
-  `/v1/apps` family below as design guidance aligned with the app platform
-  docs -- not a substitute for live docs if they differ.
+Read "Workflows, apps and API keys" with `search_knowledge` (or
+`https://docs.aimee.shop/docs/core-concepts/workflows-apps-api-keys`).
+An app fits when the job needs code, another system's sign-in, its own
+state, or reuse across stores. A single call from a script needs only an
+API key.
 
-## Distribution tiers
+## 2. Write the manifest in the project
 
-Three tiers share one domain model (App, AppVersion, AppInstallation):
+Get the schema with `sdk_read` (`apps.versions.getManifestSchema`) and the
+field list and three full examples from the docs (`search_knowledge` for
+"app manifest reference" and "app examples", or
+`https://docs.aimee.shop/docs/apps`). Save the manifest as a file in the
+project. Validate and publish reject a manifest that breaks any of these:
 
-1. **Tier 1 -- Official Aimee library**
-   - Platform-owned apps (e.g. reference ERP connectors).
-   - Manifests are published by signed CI; signatures are verified against a
-     publisher trust registry.
-2. **Tier 2 -- Tenant-private apps (primary on-ramp for builders)**
-   - `ownerType=tenant`, `distribution=tenant-private`.
-   - Publish is unsigned for tenant apps by design.
-   - Runtimes: **remote HTTPS** (self-hosted, signed request protocol) or
-     Aimee-hosted functions (quarantined runner). Tenant remote apps never
-     run on Aimee Temporal task queues.
-3. **Tier 3 -- Community marketplace**
-   - Deferred. Public distribution and marketplace listing are separate
-     future enablements; do not design as if marketplace APIs exist today.
+- Surfaces: use `remote-service` (an HTTPS service you host) and
+  `admin-iframe` (your page inside the admin). `trusted-connector-worker`
+  and `certified-worker` are reserved for Aimee's own connectors.
+- `schedules`, `operations` and `hooks` are empty. Aimee does not run them
+  for your app; run schedules on your own server.
+- `distribution` is `tenant-private`.
+- Every permission is an exact scope with a `purpose`. No wildcards, admin
+  or global permissions.
+- Every event in `events` exists and its scope is in `permissions`: order
+  and fulfillment events need `orders:read`, customer events
+  `customers:read`, product events `products:read`, inventory events
+  `inventory:read`, return events `returns:read`. An event whose scope was
+  not granted is not delivered, with no error.
+- For each SDK method the app will call, `get_sdk_method` names the
+  permission. List it.
+- Each `destinations[].allowedSurfaces` entry is the `id` of a surface.
+- No empty `{}` JSON Schemas (`configSchema`, `authSchemes`).
+- Capabilities are `preview` or `experimental`. `generally-available`
+  needs conformance evidence.
+- `slug` and `version` equal the app's slug and the version being created.
 
-## Canonical domain concepts
+## 3. Create, validate, publish
 
-- **App**: stable developer-owned identity (`slug`, display metadata,
-  `ownerType`, `distribution`, status). Slug is immutable after the first
-  AppVersion is published.
-- **AppVersion**: immutable release artifact once published (manifest
-  snapshot, checksums/signatures, semantic version, compatibility). Any
-  change requires a new version. Draft versions are mutable; published
-  versions are not.
-- **AppInstallation**: merchant grant pinned to an explicit AppVersion
-  (tenant-wide or store-scoped uniqueness rules apply).
-- **AppInstallSession**: resumable install wizard state machine.
+In order, with `sdk_write` after the user approves each: `apps.create`,
+`apps.versions.create` (`appId`, `data.version`, `data.manifest`),
+`apps.versions.validate`, `apps.versions.publish`. Publishing needs the
+`apps:publish` permission. The same steps are in the admin under
+Settings > Developers > Developer console.
 
-## Manifest v1 (required top-level fields)
+A draft version cannot be edited. To change the manifest, create a new
+version. Only a published version can be installed.
 
-When drafting a manifest, require a validated schema -- empty placeholders
-are invalid. Cover:
+## 4. Install: a person does it
 
-- `schemaVersion`
-- app slug, display metadata, version, developer metadata
-- `distribution`
-- `surfaces` (each with stable id, runtime contract, entrypoint, requested
-  permissions, config schema, health, maturity)
-- `permissions` (exact Aimee permission strings + reason; **no wildcards**,
-  no admin meta-permissions, no global scope by default)
-- `authSchemes` (typed credential schemas; write-only secret fields;
-  connection-test operation)
-- `configSchema`
-- `events`, `schedules`, `operations`
-- `extensions`, `discovery`, `destinations`, `health`, `compatibility`
+Installing means consenting to the scopes, so a person runs the install
+wizard in the admin (the app page, or the App Library for one store).
+Afterwards, on the installation's Connections tab:
 
-Surface kinds commonly discussed in platform docs include `remote-service`,
-`trusted-connector-worker`, `hosted-functions`, admin iframe / storefront
-package surfaces, and certified partner workers. Confirm the live allowed
-set with `search_knowledge` before locking a design to a specific kind.
+- Installation API keys > Issue key. The secret is shown once.
+- Runtime endpoints > Rotate signing. This issues the first signing key
+  too. The secret is shown once, with its key id.
 
-Capability maturity: experimental | preview | generally-available |
-deprecated. Do not mark GA without conformance.
+The person puts both in the server's environment. Do not ask for them in
+the conversation and do not commit them.
 
-For connector-specific rules (activity-only workers, ERP write surface),
-hand off to the `connector-dev` skill. For
-events, webhooks, and triggers, hand off to the `webhooks-events` skill.
+## 5. Write the endpoint
 
-## Resumable install lifecycle
+Aimee sends signed `POST` requests below the endpoint's origin and base
+path:
 
-Installation is asynchronous and resumable. Session states:
+- `/events`: event deliveries
+- `/.well-known/aimee-endpoint-challenge`: the Verify challenge
 
-`draft` -> `scope` -> `credentials` -> `verification` -> `discovery` ->
-`configuration` -> `mappings-rules` -> `review` -> `activating` ->
-`complete`
+Take the verification code from the docs (`search_knowledge` for "verify
+webhook signatures", or
+`https://docs.aimee.shop/docs/guides/webhooks-setup`). Do not write the
+signature scheme from memory. The code must:
 
-Terminal / error states: `error`, `expired`.
+- Verify `X-Aimee-Signature` against the raw request body before parsing
+  it. Framework body parsers that replace the raw body break this.
+- Reject a missing header, a timestamp more than 5 minutes old, a body hash
+  that does not match `X-Aimee-Content-SHA256`, and an unknown
+  `X-Aimee-Key-Id`. Compare the HMAC in constant time.
+- Answer the challenge within 10 seconds with a `2xx` and JSON repeating
+  `challengeId` and `nonce`, after checking its signature.
+- Deduplicate on the envelope `id`: the same delivery can arrive more than
+  once. `originalEventId` stays the same across retries and replays; use it
+  when work must happen once per event.
+- Answer `2xx` only after the work is done or saved to your own queue. Each
+  attempt times out after 15 seconds. `408`, `429` and `5xx` are retried;
+  any other `4xx` is not.
 
-Rules to enforce in guidance:
+Calls back to Aimee use `@aimee.shop/sdk` with the installation key. They
+act as the app and can do only what the granted scopes allow.
 
-- Every transition is tenant/store scoped, idempotent, validated against the
-  pinned AppVersion, and auditable.
-- Secrets never return on GET; only write-once credential posts.
-- Verification and discovery run as background operations -- HTTP requests
-  must not block on long provider timeouts.
-- **Activation** is an AppOperation that returns **HTTP 202** with a pollable
-  operation resource. Activation provisions the AppInstallation, optional
-  Integration child, app principal, subscriptions, schedules, extension
-  mounts, and provider webhooks where declared.
-- Failed activation must not leave orphaned active keys, roles, schedules,
-  or subscriptions.
+## 6. Verify and watch deliveries
 
-Public install/catalog API family (design guidance -- verify before coding
-clients): install sessions with credential / verify / discover / preview /
-activate steps; installation suspend / resume / uninstall / upgrade /
-rollback; app and version create / validate / publish / revoke under
-`/v1/apps`. Mutating calls typically accept `Idempotency-Key`. Prefer
-`search_knowledge` for the current OpenAPI shapes.
+Deploy the service, then a person chooses Verify on the Connections tab.
+The endpoint receives deliveries only once it is verified, and a changed
+origin or base path needs a new Verify. Read deliveries with `sdk_read`
+(`apps.deliveries.list`, `apps.deliveries.listLogs`). After 10 failures in
+a row Aimee pauses the endpoint; Resume deliveries on the Connections tab
+restarts it. A retry sends the same delivery again; a replay is a new
+delivery marked `replay: true`.
 
-## App principal and identity
+## Review
 
-- **Tenant-private apps**: reuse the platform API-key primitive. Each key is
-  bound to one AppInstallation, tenant (and optional store), and a
-  **least-privilege app role** built from the granted permission keys only.
-  Shown once at creation; rotatable and revocable.
-- **Public apps**: authorization-code OAuth with PKCE; short-lived access
-  tokens; rotating refresh; revoked on uninstall.
-- An app cannot use its developer-owner identity to access an installation's
-  merchant data.
-
-## Upgrade and suspend
-
-- Installations always pin an explicit AppVersion.
-- Upgrades: dry-run, show permission/behavior diffs, merchant approval for
-  new scopes, then atomic switch. Published versions are never mutated.
-- Suspend: pauses schedules and deliveries, disables runtime tokens, keeps
-  configuration/mappings/history. Credentials stay unless the merchant
-  revokes them.
-- Uninstall: drain, revoke tokens, deactivate subscriptions/mounts,
-  deregister webhooks, retain audit/sync history per retention policy.
-
-## Deliverable for this skill
-
-Produce, in the user's workspace:
-
-1. A draft manifest JSON (or outline) for their app
-2. The install session step plan and required merchant grants
-3. Permission list with least-privilege rationale
-4. Next skill: `connector-dev` if they are
-   building ERP sync, or `webhooks-events`
-   for event intake
-
-Run `app-integration-reviewer` before they treat the design as ready.
+In a client that carries the plugin's agents (Claude Code, Grok), the
+`aimee-code-reviewer` agent can check the manifest and endpoint code. In
+other clients, check them against steps 2 and 5 yourself.

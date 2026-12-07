@@ -10,4 +10,4 @@ for per-client install instructions. Plugin id is `aimee`.
 
 This packaging pins the hosted MCP server (https://mcp.aimee.shop/mcp)
 with no headers. The organization and store come from sign-in and
-the `set_scope` tool (or the `set-scope` skill).
+the `set_scope` tool.

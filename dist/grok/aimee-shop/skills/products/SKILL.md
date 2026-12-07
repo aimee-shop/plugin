@@ -1,88 +1,90 @@
 ---
-description: Bulk product creation workflow
+description: >
+  Add products to an Aimee store, one or a whole list: product, variant
+  SKU, price in a market, and optional stock. Use for "add a product",
+  "create these products" and pasted product lists or CSV rows.
 ---
 
-# Bulk Product Creation
+# Add products
 
-Create multiple products in batch on a Aimee store via the MCP `sdk_write` tool.
+A sellable product takes three writes in a fixed order: the product, its
+variant (which holds the SKU), and the variant's price in a market. The
+price call fails without a `marketId`, and amounts are integer cents.
 
-## Authentication
+## Before you start
 
-The Aimee MCP server authenticates over OAuth on first use; the agent client
-prompts in the browser (in Claude Code, run `/mcp` if not prompted).
+Call `whoami`, then `set_scope` with no arguments to see the pinned
+organization and store. If more than one store is listed and none is
+pinned, ask the user which one and pin it. Sign-in and signup steps are in
+the `setup` skill.
 
-Call `whoami` first to confirm connection, scopes, and memberships. If
-`whoami` lists multiple memberships and there is no clear default, ask the
-user which tenant to work in before any SDK call. Multi-membership
-with no default fails closed with a candidate list (it does not silently
-pick the System tenant).
+If `sdk_write` is not available, say that writes are not available through
+the tools and send the user to the Products page in the Aimee admin. Do not
+look for another way to write.
 
-The organization and store for SDK calls come from sign-in and
-`set_scope`. When the account has more than one organization or store,
-run the `set-scope` skill before any SDK call. A
-`tenant` / `store` argument on an SDK call must agree with the working
-scope; a conflicting value is refused.
+## 1. Collect the list
 
-`sdk_write` may be unavailable on some deployments. If it is offline, stop and
-tell the user writes are not available through MCP; point them at the admin
-UI and the docs host from `whoami` rather than inventing another write path.
+Take products as a list, table, CSV or one at a time. For each one:
 
-## Steps
+- name (required)
+- slug (required, unique; the URL part)
+- SKU (required, unique; it goes on the variant, not the product)
+- price (required)
+- `productType`: `good`, `service` or `digital` (default `good`)
+- description (optional)
+- currency for the price (the store default if the user does not say)
+- stock quantity (optional)
 
-### 1. Gather products
+## 2. Check it and get a yes
 
-Ask the user for their product list. For each product collect:
+- name, slug, SKU and price present on every row
+- no duplicate slugs, SKUs or names in the list
+- prices converted to integer cents: 14.00 becomes `1400`
 
-- **Name** (required)
-- **Slug** (required, unique URL slug)
-- **SKU** (required, unique; goes on the variant, not the product)
-- **Price** (required; sent as integer cents, so 14.00 is `1400`)
-- **productType**: `good` | `service` | `digital` (default `good`)
-- **Description** (optional)
-- **currencyCode** for the price (store default if known)
+Check the field names with `get_sdk_method` for `products.create`,
+`variants.createForProduct` and `pricing.variantPrices.create`.
 
-Accept products as a list, table, CSV, or one at a time. Confirm field
-names with `get_sdk_method` / `get_type_definition` for `CreateProductDto`,
-`CreateProductVariantDto`, and `CreateVariantPriceDto` before writing.
+Show the user the list as it will be written. `sdk_write` makes each change
+on the first call, so do not start until they approve it.
 
-### 2. Validate
+## 3. Read the market once
 
-Before creating, verify:
+Every price needs a market. Read the store's markets with `sdk_read`
+(`pricing.storeMarkets.listEnabled` with the `storeId`, or
+`pricing.markets.list`) and take the `marketId`. With more than one market,
+ask the user which to price in.
 
-- Name and slug present; slugs unique in the batch
-- SKUs unique in the batch
-- Price present
-- No duplicate names
+## 4. Create, three calls per product
 
-Present a summary for confirmation.
-
-### 3. Create
-
-Every price needs a market. Once per batch, read the store's markets with
-`sdk_read` (`pricing.storeMarkets.listEnabled` with the `storeId`, or
-`pricing.markets.list`) and take the `marketId` to price in. With more than
-one market, ask the user which one.
-
-For each product, three `sdk_write` calls. `sdk_write` makes the change on
-the first call, with no confirmation step, so do not start until the user
-approves the summary above:
-
-1. `products.create` with `name`, `slug`, optional `description` and
-   `productType`. Do not send the price on this DTO.
-2. `variants.createForProduct` with `productId` (the new product id) and
+1. `products.create` with `name`, `slug`, and optional `description` and
+   `productType`. Do not send the price here.
+2. `variants.createForProduct` with `productId` (the id just returned) and
    `data: { sku }`. The product starts with one default variant; this call
    gives it the SKU and returns the variant id.
 3. `pricing.variantPrices.create` with `variantId`, `amount` (integer
-   cents), `currencyCode`, and `marketId`.
+   cents), `currencyCode` and `marketId`.
 
-Report progress:
+More variants of one product (sizes, colours): repeat calls 2 and 3 with
+each SKU. Option values go in `optionValueIds` on the variant; create them
+with `optionValues.create` (check its arguments with `get_sdk_method`).
+
+Stock, when the user gave quantities: read the location with
+`inventory.locations.list`, then one `inventory.stock.create` per variant
+with `locationId`, `variantId` and the quantity field `get_sdk_method`
+names.
+
+If call 2 or 3 fails, the product exists without a SKU or a price. Finish
+it from the failed call with the ids already returned. Do not create the
+product again: the slug is taken.
+
+Report as you go:
 
 - Created: name (SKU)
-- Failed: name -- reason (which step)
+- Failed: name, which call, and the error
 
-### 4. Summary
+## 5. Confirm
 
-After processing, show total created vs failed, then call `sdk_read` with
-`products.list` to confirm they appear in the store. Re-page
-`get_setup_checklist` and check `catalog-products` status. `EMPTY` means
-keep creating; `unknown` is not success.
+Show created against failed. Read the products back with `sdk_read`
+(`products.list`). Then page `get_setup_checklist` and read the
+`catalog-products` and `pricing` items: `EMPTY` means nothing was created,
+and `unknown` is not success.

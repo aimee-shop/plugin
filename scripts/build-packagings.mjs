@@ -212,7 +212,7 @@ for (const dir of [AP, GROK]) {
       "## Tenant / store scope\n\n" +
       `This packaging pins the hosted MCP server (${MCP_URL})\n` +
       "with no headers. The organization and store come from sign-in and\n" +
-      "the `set_scope` tool (or the `set-scope` skill).\n",
+      "the `set_scope` tool.\n",
   );
 }
 
@@ -272,9 +272,9 @@ const openaiInterface = {
   privacyPolicyURL: "https://aimee.shop/privacy",
   termsOfServiceURL: "https://aimee.shop/terms",
   defaultPrompt: [
-    "Connect Aimee MCP, run whoami, and start the store-builder journey. Stop for signup, card, and legal terms.",
+    "Connect Aimee MCP, run whoami, and set up my store. Stop for signup, card, and legal terms.",
     "Add five products to my Aimee catalog using the products skill.",
-    "Run the store-builder journey through local preview and sandbox test checkout. Do not take a production payment on a sandbox store.",
+    "Build a storefront with the build-storefront skill through local preview and sandbox test checkout. Do not take a production payment on a sandbox store.",
   ],
   brandColor: "#0066F7",
   composerIcon: "./assets/composer-icon.svg",

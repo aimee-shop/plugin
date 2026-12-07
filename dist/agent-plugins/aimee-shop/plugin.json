@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "aimee",
-  "version": "0.0.14",
-  "description": "Build and run an online store on Aimee from chat: catalog, pricing, shipping, taxes, and discounts over a hosted OAuth MCP (deletes and sensitive changes ask you to confirm), a Next.js storefront starter, launch checks, and app/connector skills.",
+  "version": "0.0.15",
+  "description": "Build and run an online store on Aimee from chat: catalog, pricing, shipping, taxes, and discounts over a hosted OAuth MCP (deletes and sensitive changes ask you to confirm), and four skills: store setup and launch check, products, storefront build, and app build.",
   "author": {
     "name": "Aimee",
     "email": "support@aimee.shop"
@@ -18,7 +18,6 @@
     "products",
     "commerce",
     "api",
-    "apps",
-    "connectors"
+    "apps"
   ]
 }

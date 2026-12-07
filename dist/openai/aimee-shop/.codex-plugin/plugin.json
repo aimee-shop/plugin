@@ -1,7 +1,7 @@
 {
   "name": "aimee",
-  "version": "0.0.14",
-  "description": "Build and run an online store on Aimee from chat: catalog, pricing, shipping, taxes, and discounts over a hosted OAuth MCP (deletes and sensitive changes ask you to confirm), a Next.js storefront starter, launch checks, and app/connector skills.",
+  "version": "0.0.15",
+  "description": "Build and run an online store on Aimee from chat: catalog, pricing, shipping, taxes, and discounts over a hosted OAuth MCP (deletes and sensitive changes ask you to confirm), and four skills: store setup and launch check, products, storefront build, and app build.",
   "author": {
     "name": "Aimee",
     "email": "support@aimee.shop"
@@ -17,8 +17,7 @@
     "products",
     "commerce",
     "api",
-    "apps",
-    "connectors"
+    "apps"
   ],
   "skills": "./skills/",
   "mcpServers": "./.mcp.json",
@@ -36,9 +35,9 @@
     "privacyPolicyURL": "https://aimee.shop/privacy",
     "termsOfServiceURL": "https://aimee.shop/terms",
     "defaultPrompt": [
-      "Connect Aimee MCP, run whoami, and start the store-builder journey. Stop for signup, card, and legal terms.",
+      "Connect Aimee MCP, run whoami, and set up my store. Stop for signup, card, and legal terms.",
       "Add five products to my Aimee catalog using the products skill.",
-      "Run the store-builder journey through local preview and sandbox test checkout. Do not take a production payment on a sandbox store."
+      "Build a storefront with the build-storefront skill through local preview and sandbox test checkout. Do not take a production payment on a sandbox store."
     ],
     "brandColor": "#0066F7",
     "composerIcon": "./assets/composer-icon.svg",
