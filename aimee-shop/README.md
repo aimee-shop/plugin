@@ -65,10 +65,8 @@ Sent to Aimee (`mcp.aimee.shop`, sign-in at `auth.aimee.shop`):
 - MCP tool calls: search text for `search_knowledge`, SDK method names and
   their arguments for `sdk_read`, `sdk_write` and `sdk_destructive` (for
   example the product fields you ask the agent to create), and the scope
-  from `set_scope`.
-- `X-Aimee-Tenant` and `X-Aimee-Store` headers, only in the Claude Code
-  packaging, taken from `AIMEE_TENANT` and `AIMEE_STORE`. They hold ids,
-  not credentials, and are empty when those variables are unset.
+  from `set_scope`. The plugin sends no tenant or store headers and reads
+  no environment variables.
 - Your OAuth access token, as a bearer token on each MCP request. Your
   client does the sign-in and stores the token. The plugin never sees it.
 
@@ -79,8 +77,10 @@ those hosts, not to Aimee.
 
 Writes: `sdk_write` creates and updates data on the first call, so the
 skills ask for your go-ahead first. `sdk_destructive` (deletes, cancels,
-refunds, charges, bulk and status changes) takes two calls, and the server
-cannot tell whether a person or the model sent the second one.
+bulk and status changes) takes two calls, and the server cannot tell
+whether a person or the model sent the second one. Refunds, charges and
+user or role-assignment changes are not available through the plugin; a
+person does them in the Aimee admin.
 
 ## Example prompts
 
@@ -111,27 +111,23 @@ cannot tell whether a person or the model sent the second one.
   - `sdk_read` - reads.
   - `sdk_write` - creates and updates, such as `products.create`. The change
     is made on the first call.
-  - `sdk_destructive` - deletes, cancels, refunds, charges, bulk and status
-    changes, credential revokes and settings turned off. Two calls: the first
+  - `sdk_destructive` - deletes, cancels, bulk and status changes,
+    credential revokes and settings turned off. Two calls: the first
     runs nothing and returns a summary and a `confirmation_token`; the same
     call sent again with `confirm: true` and the token runs it. The server
     cannot tell whether a person or the model sent the second call.
 
   A method sent to the wrong tool is refused with the right tool named.
-  Managing users, memberships and role assignments is done in the admin.
+  Refunds, charges, and managing users, memberships and role assignments
+  are done in the admin.
   Deletes, single or many, go through `sdk_destructive`, one record per
   confirmation. Results are capped at 25,000 characters. On knowledge-only
   deployments all three are unavailable.
-- Optional project defaults: set `AIMEE_TENANT` (UUID or slug) and
-  `AIMEE_STORE` (UUID only) as environment variables for the MCP connection
-  (in Claude Code: the project's `.claude/settings.json` `env` block; `.env`
-  files are not auto-read). These map to `X-Aimee-Tenant` / `X-Aimee-Store`
-  request headers. Or pass `tenant` / `store` on each SDK call.
-  Precedence: tool arg > header > default membership. Call `whoami` first
-  when membership is ambiguous.
-  **Leave `X-Aimee-Store` / `AIMEE_STORE` unset** if you want mid-session
-  `set_scope` store pins (or the `set-scope` skill) to apply; a store header
-  wins over the pin.
+- Scope: the organization and store come from sign-in and `set_scope`
+  only. The plugin sends no tenant or store headers and reads no
+  environment variables. Call `whoami` first when membership is ambiguous.
+  A `tenant` / `store` argument on an SDK call must agree with the working
+  scope; a conflicting value is refused.
 - Endpoint: the plugin connects to `https://mcp.aimee.shop/mcp`. The URL is
   fixed in the plugin.
 

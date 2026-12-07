@@ -24,12 +24,11 @@ tenant to work in before any SDK call. Multi-membership with no
 default fails closed with a candidate list (it does not silently pick
 the System tenant).
 
-Set a project default with `AIMEE_TENANT` (UUID or slug) and optional
-`AIMEE_STORE` (UUID only) as environment variables for the MCP connection
-(in Claude Code: the project's `.claude/settings.json` `env` block; `.env`
-files are not auto-read). Or pass `tenant` / `store` on each SDK
-call. Precedence: tool arg > header > default membership. Empty header
-values are treated as unset.
+The organization and store for SDK calls come from sign-in and
+`set_scope`. When the account has more than one organization or store,
+run the `set-scope` skill before any SDK call. A
+`tenant` / `store` argument on an SDK call must agree with the working
+scope; a conflicting value is refused.
 
 ## Tools you will use
 
@@ -44,11 +43,13 @@ values are treated as unset.
   - `sdk_write`: creates and updates (`stores.update`, `products.create`,
     `shipping.zones.create`, `taxes.rates.create`). The change is made on
     the first call, so get the user's go-ahead before each change.
-  - `sdk_destructive`: deletes, cancels, refunds, bulk and status changes,
+  - `sdk_destructive`: deletes, cancels, bulk and status changes,
     settings turned off and other confirm-gated methods
     (`taxes.starterRates.optIn`). The first call runs nothing and returns a
     summary and a `confirmation_token`. Show the user the summary, and only
     after they approve send the same call with `confirm: true` and the token.
+  - Refunds, charges and user or role-assignment changes run through none
+    of them: a person does those in the admin.
 
   If these tools are unavailable, guide the user through the admin UI and
   docs instead of inventing a write path.

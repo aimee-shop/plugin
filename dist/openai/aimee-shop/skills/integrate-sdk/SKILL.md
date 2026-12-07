@@ -15,13 +15,9 @@ preview and test-checkout path is the `store-builder` skill.
 
 If you use MCP tools (`get_sdk_method`, `get_type_definition`, or `sdk_read`)
 during integration, call `whoami` first. Multiple memberships with no default
-fail closed -- ask the user which tenant to use, then set `AIMEE_TENANT`
-(UUID or slug) and optional `AIMEE_STORE` (UUID only) as environment
-variables for the MCP connection (in Claude Code: the project's
-`.claude/settings.json` `env` block; `.env` files are not auto-read), or
-pass `tenant` / `store` on each SDK call. Precedence: tool arg >
-header > default membership.
-These MCP env vars are separate from the storefront `AIMEE_API_KEY` below.
+fail closed -- ask the user which organization and store to use, then pin
+them with the `set-scope` skill. The MCP scope is
+separate from the storefront `AIMEE_API_KEY` below.
 
 ## Arguments
 
@@ -32,13 +28,14 @@ These MCP env vars are separate from the storefront `AIMEE_API_KEY` below.
 ### 1. Install SDK
 
 ```bash
-npm install @aimee.shop/sdk@0.21.0
+npm install @aimee.shop/sdk
 ```
 
-Recheck the current published version with `npm view @aimee.shop/sdk
-version` if install fails. `@aimee.shop/blocks` is optional here and
-public at `0.1.1` when you need CMS rendering. `@aimee.shop/sdk-platform`
-is restricted and is not required. Public packages; no npm access token.
+This installs the latest published version (`npm view @aimee.shop/sdk
+version` prints it). `@aimee.shop/blocks` is optional here; add it with
+`npm install @aimee.shop/blocks` when you need CMS rendering.
+`@aimee.shop/sdk-platform` is restricted and is not required. Public
+packages; no npm access token.
 
 ### 2. Configure the server client
 
@@ -59,13 +56,13 @@ if this shape disagrees with the installed version. For customer-authenticated
 client operations (cart, checkout) use the browser entry
 `@aimee.shop/sdk/browser` with customer auth instead of the API key.
 
-Public `@aimee.shop/sdk` (0.21.0) has a `checkout` namespace (addresses,
+Public `@aimee.shop/sdk` has a `checkout` namespace (addresses,
 shipping rates, totals, `preparePayment`, `complete`) but no payments-admin
 namespace. Checkout methods are writes, and `preparePayment` / `complete`
 need a server-side `sk_` key. They are not a readiness probe. Do not invent
 a payment or go-live probe URL.
 
-Checkout flow on 0.21.0: `checkout.create`, `updateShippingAddress`,
+Checkout flow: `checkout.create`, `updateShippingAddress`,
 `updateBillingAddress`, `getShippingRates` (a rate may come back
 `isAvailable: false` with `unavailableCode: 'po_box_not_supported'`; show
 the shopper a note), `selectShippingMethod`, `calculateTotals` (includes

@@ -41,13 +41,11 @@ Search the Aimee documentation and SDK reference for: "$ARGUMENTS"
 ## Available Search Tools
 
 - `search_knowledge` - Search documentation, SDK reference, and API docs
-  (may be disabled when `MCP_ENABLE_SEARCH_KNOWLEDGE` is off; fall back to the
-  env-derived Docs host from `whoami`)
+  (may be disabled on a deployment; fall back to the Docs host from
+  `whoami`)
 - `get_sdk_method` - Get detailed info for a specific SDK method (e.g., "products.create")
 - `get_type_definition` - Get TypeScript type definition (e.g., "Product", "CreateProductDto")
 - `list_sdk_methods` - List the SDK methods in one domain (e.g., "products", "orders") with tier and call tool
 - `whoami` - Confirm auth, environment, docs host, scopes, and memberships.
-  Multiple memberships with no default fail closed; set `AIMEE_TENANT` /
-  `AIMEE_STORE` as environment variables for the MCP connection if needed
-  (in Claude Code: the project's `.claude/settings.json` `env` block; `.env`
-  files are not auto-read), or run the `set-scope` skill
+  Multiple memberships with no default fail closed; run the `set-scope`
+  skill to pick the organization and store

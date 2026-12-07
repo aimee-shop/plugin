@@ -10,11 +10,8 @@ subscriptions, webhook intake, trigger taxonomy, and suspend behavior.
 ## Tools
 
 - `whoami` first if auth/tenant is unclear. Multiple memberships with no
-  default fail closed -- ask the user, then set `AIMEE_TENANT` (UUID or slug)
-  / optional `AIMEE_STORE` (UUID only) as environment variables for the MCP
-  connection (in Claude Code: the project's `.claude/settings.json` `env`
-  block; `.env` files are not auto-read), or pass `tenant` / `store` on each
-  SDK call
+  default fail closed -- ask the user, then pin the organization and store
+  with the `set-scope` skill
 - `search_knowledge` for current event catalogs and webhook docs (fall back to
   https://docs.aimee.shop if offline)
 - `list_sdk_methods` when exploring domain APIs related to subscribed resources

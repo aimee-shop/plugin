@@ -18,9 +18,10 @@ passing tenant/store on each call.
 
 - Aimee MCP connected (OAuth). If tools are missing, reconnect the server
   (in Claude Code, run `/mcp`).
-- Prefer project header `X-Aimee-Tenant` (or `AIMEE_TENANT`) for a default org.
-  **Leave `X-Aimee-Store` / `AIMEE_STORE` unset** so mid-session store pins from
-  this skill apply. A store header overrides the pin.
+- The pin is the only scope setting: the plugin sends no tenant or store
+  headers and reads no environment variables. The pin applies to every
+  client signed in as this account and is kept for 24 hours after its last
+  use.
 
 ## Arguments (optional fast path)
 
@@ -68,8 +69,6 @@ one store; wait for the user only when multiple candidates exist.
    - `tenant`: chosen org id or slug
    - `store`: chosen store UUID, unique code/name, or `"all"`
 5. Echo the returned scope one-liner (e.g. `scope: Acme / Acme Store`).
-   Soft notes about tenant headers are expected; do **not** tell the user the
-   pin failed when only the tenant header is set.
 
 ## Rules
 

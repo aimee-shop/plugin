@@ -18,12 +18,11 @@ user which tenant to work in before any SDK call. Multi-membership
 with no default fails closed with a candidate list (it does not silently
 pick the System tenant).
 
-Set a project default with `AIMEE_TENANT` (UUID or slug) and optional
-`AIMEE_STORE` (UUID only) as environment variables for the MCP connection
-(in Claude Code: the project's `.claude/settings.json` `env` block; `.env`
-files are not auto-read). Or pass `tenant` / `store` on each SDK
-call. Precedence: tool arg > header > default membership. Empty header
-values are treated as unset.
+The organization and store for SDK calls come from sign-in and
+`set_scope`. When the account has more than one organization or store,
+run the `set-scope` skill before any SDK call. A
+`tenant` / `store` argument on an SDK call must agree with the working
+scope; a conflicting value is refused.
 
 `sdk_write` may be unavailable on some deployments. If it is offline, stop and
 tell the user writes are not available through MCP; point them at the admin
@@ -38,7 +37,7 @@ Ask the user for their product list. For each product collect:
 - **Name** (required)
 - **Slug** (required, unique URL slug)
 - **SKU** (required, unique; goes on the variant, not the product)
-- **Price** (required; confirm the live `CreateVariantPriceDto` shape)
+- **Price** (required; sent as integer cents, so 14.00 is `1400`)
 - **productType**: `good` | `service` | `digital` (default `good`)
 - **Description** (optional)
 - **currencyCode** for the price (store default if known)
@@ -60,15 +59,22 @@ Present a summary for confirmation.
 
 ### 3. Create
 
+Every price needs a market. Once per batch, read the store's markets with
+`sdk_read` (`pricing.storeMarkets.listEnabled` with the `storeId`, or
+`pricing.markets.list`) and take the `marketId` to price in. With more than
+one market, ask the user which one.
+
 For each product, three `sdk_write` calls. `sdk_write` makes the change on
 the first call, with no confirmation step, so do not start until the user
 approves the summary above:
 
 1. `products.create` with `name`, `slug`, optional `description` and
-   `productType`. Do not send SKU or price on this DTO.
-2. `variants.createForProduct` with the new product id and `sku`.
-3. `pricing.variantPrices.create` with `variantId`, `amount`, and
-   `currencyCode`.
+   `productType`. Do not send the price on this DTO.
+2. `variants.createForProduct` with `productId` (the new product id) and
+   `data: { sku }`. The product starts with one default variant; this call
+   gives it the SKU and returns the variant id.
+3. `pricing.variantPrices.create` with `variantId`, `amount` (integer
+   cents), `currencyCode`, and `marketId`.
 
 Report progress:
 

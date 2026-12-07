@@ -11,12 +11,9 @@ server's live reads. Report findings only.
 The MCP server authenticates over OAuth. Call `whoami` first to confirm
 connection, scopes, and memberships. If multiple memberships and no clear
 default, ask the user which tenant to use before any SDK call.
-Multi-membership with no default fails closed with a candidate list. Set
-`AIMEE_TENANT` (UUID or slug) and optional `AIMEE_STORE` (UUID only) as
-environment variables for the MCP connection (in Claude Code: the project's
-`.claude/settings.json` `env` block; `.env` files are not auto-read), or
-pass `tenant` / `store` per call. Precedence: tool arg > header > default
-membership.
+Multi-membership with no default fails closed with a candidate list. Pin
+the organization and store the user names with `set_scope` (it changes no
+store data).
 
 Start by paging `get_setup_checklist` until `nextCursor` is empty. Use
 `schemaVersion`, `catalogVersion`, `live`, `complete`, `checkedAt`,

@@ -54,10 +54,13 @@ const write = (path, content) => {
 const plugin = readJson(join(SRC, ".claude-plugin", "plugin.json"));
 
 // Derive the hosted MCP URL from the source .mcp.json so the packagings can
-// never drift from it. The ${VAR}-templated headers are Claude-only, so the
-// other packagings drop them.
+// never drift from it. No packaging sets headers: Claude Desktop lists a
+// header in .mcp.json as a required field and blocks the install.
 const srcMcp = readJson(join(SRC, ".mcp.json"));
 const rawUrl = srcMcp.mcpServers.aimee.url;
+if (srcMcp.mcpServers.aimee.headers) {
+  fail("aimee-shop/.mcp.json must not set headers");
+}
 // The MCP server key (`aimee`) is an internal id.
 const MCP_URL = rawUrl;
 if (!/^https:\/\/[\w.-]+\/mcp$/.test(MCP_URL)) {
@@ -208,13 +211,8 @@ for (const dir of [AP, GROK]) {
       "for per-client install instructions. Plugin id is `aimee`.\n\n" +
       "## Tenant / store scope\n\n" +
       `This packaging pins the hosted MCP server (${MCP_URL})\n` +
-      "with no header defaults. To scope SDK calls, use the `set_scope`\n" +
-      "tool (or the `set-scope` skill) mid-session, or pass `tenant` /\n" +
-      "`store` on each call.\n\n" +
-      "If your client's MCP settings support custom headers, you can\n" +
-      "additionally set `X-Aimee-Tenant` (UUID or slug) and `X-Aimee-Store`\n" +
-      "(UUID) as project defaults; a store header wins over a `set_scope`\n" +
-      "pin, so leave it unset if you want mid-session store switching.\n",
+      "with no headers. The organization and store come from sign-in and\n" +
+      "the `set_scope` tool (or the `set-scope` skill).\n",
   );
 }
 
