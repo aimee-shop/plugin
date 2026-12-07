@@ -87,8 +87,7 @@ NEXT_PUBLIC_AIMEE_PUBLISHABLE_KEY=<browser-pk-key>
 
 `AIMEE_API_KEY` is server-only. Never prefix it with `NEXT_PUBLIC_`. Never
 paste it into chat. The human copies it from Admin -> Settings -> API Keys
-(storefront key set, "Storefront (Default)" on the `sk_` half) until scoped
-mint ships.
+(storefront key set, "Storefront (Default)" on the `sk_` half).
 
 ### 4. First API call
 

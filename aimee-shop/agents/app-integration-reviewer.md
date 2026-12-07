@@ -65,4 +65,4 @@ MCP tools or unpublished endpoints.
 
 Group findings by severity: blocking, warning, suggestion. For each: location,
 what is wrong, the fix, and which contract you checked (endpoint, permission,
-or doc topic). End with a one-line ready / not-ready verdict for dogfood.
+or doc topic). End with a one-line ready / not-ready verdict.

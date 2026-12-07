@@ -2,7 +2,7 @@
   "name": "aimee",
   "displayName": "Aimee",
   "description": "Build and run an online store on Aimee from chat: catalog, pricing, shipping, taxes, and discounts over a hosted OAuth MCP (deletes and sensitive changes ask you to confirm), a Next.js storefront starter, launch checks, and app/connector skills.",
-  "version": "0.0.12",
+  "version": "0.0.13",
   "author": {
     "name": "Aimee",
     "email": "support@aimee.shop"

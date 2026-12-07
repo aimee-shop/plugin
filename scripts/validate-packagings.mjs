@@ -504,11 +504,7 @@ export function validateGeneratedRepo(root = DEFAULT_ROOT) {
   }
 
   errors.push(
-    ...scanTreePrivateContent(root, [
-      "scripts",
-      "CLAUDE.md",
-      "docs",
-    ]),
+    ...scanTreePrivateContent(root, ["scripts"]),
   );
 
   if (errors.length) fail(errors);

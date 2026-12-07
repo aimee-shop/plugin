@@ -94,7 +94,7 @@ Required for local preview (see the starter `.env.example` for the rest):
 Sandbox previews should set `NEXT_PUBLIC_NOINDEX=true` (or a
 non-production `NEXT_PUBLIC_AIMEE_ENV`) so crawlers stay off.
 
-**Manual admin key-set (required until scoped mint ships):** the human
+**Manual admin key-set (required):** the human
 opens Admin -> Settings -> API Keys -> Create storefront key set, assigns
 "Storefront (Default)" to the `sk_` half, and copies the one-time `.env`
 block into `.env.local` themselves. Do not print the secret, do not paste
