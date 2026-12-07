@@ -51,7 +51,8 @@ const TEXT_EXT = new Set([
   ".csv",
 ]);
 
-const SKIP_DIR_NAMES = new Set([".git", "node_modules", "fixtures"]);
+// .aimee and .worktrees are local-only and git-ignored.
+const SKIP_DIR_NAMES = new Set([".git", "node_modules", "fixtures", ".aimee", ".worktrees"]);
 
 const oldBrand = "Z-i-f-t-r".replace(/-/g, "");
 const oldPrefix = "z-s-2".replace(/-/g, "");

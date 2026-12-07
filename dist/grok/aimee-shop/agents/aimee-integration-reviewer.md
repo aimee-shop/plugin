@@ -25,7 +25,7 @@ assuming.
 - Errors handled via the SDK's typed errors (e.g. `NotFoundError`), not
   string matching on messages.
 - Money is in minor units; flag float math on prices.
-- Public `@aimee.shop/sdk` (0.21.0) has `checkout` but no payments-admin
+- Public `@aimee.shop/sdk` has `checkout` but no payments-admin
   namespace. Flag `checkout.preparePayment` / `checkout.complete` called
   from client code: they need a server-side `sk_` key. `complete` retries
   must reuse the idempotency key. Do not invent a payment or go-live probe.
@@ -37,9 +37,9 @@ assuming.
 Run in the coding-agent project, not the MCP gateway. Report pass / fail /
 unknown with a repair:
 
-- `@aimee.shop/sdk` and `@aimee.shop/blocks` are a published pair (latest
-  sdk `0.21.0`, blocks `0.1.1`). `@aimee.shop/sdk-platform` must not be required. Public
-  packages; no npm access token.
+- `@aimee.shop/sdk` and `@aimee.shop/blocks` are published versions (check
+  with `npm view <package> versions`). `@aimee.shop/sdk-platform` must not
+  be required. Public packages; no npm access token.
 - `npx tsc --noEmit` (and `npm run build` when present).
 - `AIMEE_API_KEY` is server-only. Fail if it appears in `NEXT_PUBLIC_*`,
   source, git, a client bundle, or a public preview URL.

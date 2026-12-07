@@ -2,11 +2,7 @@
   "mcpServers": {
     "aimee": {
       "type": "http",
-      "url": "https://mcp.aimee.shop/mcp",
-      "headers": {
-        "X-Aimee-Tenant": "${AIMEE_TENANT:-}",
-        "X-Aimee-Store": "${AIMEE_STORE:-}"
-      }
+      "url": "https://mcp.aimee.shop/mcp"
     }
   }
 }

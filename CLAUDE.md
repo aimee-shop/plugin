@@ -28,9 +28,10 @@ the plugin, see `README.md`.
   the slash form for other clients.
 - Skills must not depend on agents: only the Claude Code and Grok packagings
   carry them.
-- The MCP server URL is the literal `https://mcp.aimee.shop/mcp`.
-  Only the Claude Code source sends the optional `X-Aimee-Tenant` and
-  `X-Aimee-Store` headers.
+- The MCP server URL is the literal `https://mcp.aimee.shop/mcp`. No
+  packaging sets MCP headers or reads environment variables: Claude Desktop
+  treats a header in `.mcp.json` as a required field and blocks install.
+  Scope comes from sign-in and `set_scope`.
 - `search_knowledge` and the `sdk_*` tools can be disabled on a deployment.
   Skills fall back to docs.aimee.shop or the admin.
 - Everything here is public. Use aimee.shop hosts only, and no secrets.

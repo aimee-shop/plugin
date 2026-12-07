@@ -16,11 +16,7 @@ endpoints or MCP tools that are not on the live gateway surface.
   connection, scopes, and memberships. If multiple memberships and no
   clear default, ask the user which tenant to use before any SDK call.
   Multi-membership with no default fails closed with a candidate list.
-  Set `AIMEE_TENANT` (UUID or slug) and optional `AIMEE_STORE` (UUID only)
-  as environment variables for the MCP connection (in Claude Code: the
-  project's `.claude/settings.json` `env` block; `.env` files are not
-  auto-read), or pass `tenant` / `store` per call. Precedence: tool arg >
-  header > default membership.
+  Pin the organization and store with the `set-scope` skill.
 - Use `search_knowledge` for docs and current guidance. If it is unavailable,
   fall back to https://docs.aimee.shop.
 - Use `list_sdk_methods` / `get_sdk_method` / `get_type_definition` when looking

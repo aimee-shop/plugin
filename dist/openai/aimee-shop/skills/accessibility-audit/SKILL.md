@@ -165,8 +165,9 @@ state: home, a collection, a PDP, cart, checkout.
 }
 ```
 
-Save as `lighthouserc.json` and run `npx @lhci/cli autorun` in CI after the
-build. Start `minScore` at the current score and ratchet it up. Limits: page
+Use the port the project's `npm run start` serves (the Aimee starter uses
+3010, not 3000) and its real routes. Save as `lighthouserc.json` and run
+`npx @lhci/cli autorun` in CI after the build. Start `minScore` at the current score and ratchet it up. Limits: page
 load state only; a weighted score, not a pass/fail on WCAG.
 
 ### 3. Playwright + @axe-core/playwright (strongest automated layer)

@@ -72,7 +72,7 @@ successful checkout or launch pass: `CHECKOUT_NOT_PROBED`,
 `SDK_NOT_ENABLED` / `STATIC_FALLBACK`, repair that before catalog writes. If `sdk_read`, `sdk_write` or `search_knowledge` is missing, use
 the admin UI and the docs host from `whoami`.
 
-Public `@aimee.shop/sdk` (0.21.0) has a `checkout` namespace (addresses,
+Public `@aimee.shop/sdk` has a `checkout` namespace (addresses,
 shipping rates, totals, `preparePayment`, `complete`) but no payments-admin
 namespace. Checkout methods are writes, and `preparePayment` / `complete`
 need a server-side `sk_` key. They are not a readiness probe. Do not invent
@@ -129,8 +129,8 @@ Run this **in the coding-agent project**, not the MCP gateway. Report
 pass / fail / unknown with the exact repair:
 
 - Package pair: `@aimee.shop/sdk` and `@aimee.shop/blocks` at the exact
-  versions the starter pins (latest published: sdk `0.21.0`, blocks
-  `0.1.1`; recheck with `npm view` if install fails). Fail if
+  versions the starter's `package.json` pins (`npm view <package>
+  versions` lists what is published if install fails). Fail if
   `@aimee.shop/sdk-platform` is required. Public packages; no npm
   access token.
 - `npx tsc --noEmit`. Also `npm run build` when the starter defines it.

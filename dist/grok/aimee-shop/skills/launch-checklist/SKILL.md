@@ -21,12 +21,11 @@ user which tenant to work in before any SDK call. Multi-membership
 with no default fails closed with a candidate list (it does not silently
 pick the System tenant).
 
-Set a project default with `AIMEE_TENANT` (UUID or slug) and optional
-`AIMEE_STORE` (UUID only) as environment variables for the MCP connection
-(in Claude Code: the project's `.claude/settings.json` `env` block; `.env`
-files are not auto-read). Or pass `tenant` / `store` on each SDK
-call. Precedence: tool arg > header > default membership. Empty header
-values are treated as unset.
+The organization and store for SDK calls come from sign-in and
+`set_scope`. When the account has more than one organization or store,
+run the `set-scope` skill before any SDK call. A
+`tenant` / `store` argument on an SDK call must agree with the working
+scope; a conflicting value is refused.
 
 ## Process
 

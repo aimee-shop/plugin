@@ -173,10 +173,8 @@ Sent to Aimee (`mcp.aimee.shop`, sign-in at `auth.aimee.shop`):
 - MCP tool calls: search text for `search_knowledge`, SDK method names and
   their arguments for `sdk_read`, `sdk_write` and `sdk_destructive` (for
   example the product fields you ask the agent to create), and the scope
-  from `set_scope`.
-- `X-Aimee-Tenant` and `X-Aimee-Store` headers, only in the Claude Code
-  packaging, taken from `AIMEE_TENANT` and `AIMEE_STORE`. They hold ids,
-  not credentials, and are empty when those variables are unset.
+  from `set_scope`. The plugin sends no tenant or store headers and reads
+  no environment variables.
 - Your OAuth access token, as a bearer token on each MCP request. Your
   client does the sign-in and stores the token. The plugin never sees it.
 
@@ -187,8 +185,10 @@ those hosts, not to Aimee.
 
 Writes: `sdk_write` creates and updates data on the first call, so the
 skills ask for your go-ahead first. `sdk_destructive` (deletes, cancels,
-refunds, charges, bulk and status changes) takes two calls, and the server
-cannot tell whether a person or the model sent the second one.
+bulk and status changes) takes two calls, and the server cannot tell
+whether a person or the model sent the second one. Refunds, charges and
+user or role-assignment changes are not available through the plugin; a
+person does them in the Aimee admin.
 
 ## Example prompts
 
@@ -205,7 +205,7 @@ cannot tell whether a person or the model sent the second one.
 
 ## Status
 
-Current version is **0.0.13**. If a client still has a 0.5.x Aimee pack
+Current version is **0.0.14**. If a client still has a 0.5.x Aimee pack
 cached, reinstall; 0.0.x is not an older 0.5 release.
 
 This repository is a source install. It does not imply a listing in any
