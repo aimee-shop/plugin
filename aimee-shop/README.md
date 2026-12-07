@@ -8,7 +8,7 @@ Install from the marketplace in Claude Code:
 ```
 
 Agent plugin for building e-commerce stores **and** Aimee apps/connectors.
-This directory is the source of truth (path `aimee-shop/` is an internal id);
+This directory is the source of truth;
 the Agent Plugins 1.0 (Cursor, Codex, VS Code/Copilot, Kiro) and Grok Build
 packagings are generated from it into `dist/` (see the repository README for
 per-client install).
@@ -17,8 +17,7 @@ On install this plugin connects the agent client to the hosted MCP
 server (`https://mcp.aimee.shop/mcp`, a remote Streamable-HTTP server). The
 first time a tool is used, the client runs the OAuth flow in your browser
 (in Claude Code, run `/mcp` if it does not prompt automatically); tokens are
-stored and refreshed automatically. Knowledge tools work without
-authentication where the deployment enables them.
+stored and refreshed automatically.
 
 ## Claude Desktop and claude.ai
 
@@ -99,8 +98,7 @@ cannot tell whether a person or the model sent the second one.
 ## MCP tools
 
 - Always-on identity: `whoami` (connection, **environment**, **docs host**,
-  scopes, memberships / tenant resolution). Call this first when you need to
-  know whether you are on dev, staging, or prod.
+  scopes, memberships / tenant resolution). Call this first.
 - Working scope: `set_scope` pins tenant + store for subsequent SDK
   calls. Prefer the `set-scope` skill for an interactive org then store pick.
 - Knowledge: `search_knowledge`, `get_sdk_method`, `get_type_definition`,

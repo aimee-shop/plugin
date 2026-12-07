@@ -80,8 +80,7 @@ First MCP use opens the browser for OAuth. There is no API key in the
 plugin. `whoami` requires that OAuth session; unauthenticated `/mcp` is 401.
 
 ChatGPT desktop can also read `.agents/plugins/marketplace.json` in a
-checkout of this repo (restart the app after adding it). Do not add a
-ChatGPT developer-mode `plugin_asdk_app...` id to this pack.
+checkout of this repo (restart the app after adding it).
 
 The portable Agent Plugins package without OpenAI listing metadata remains
 at `dist/agent-plugins/aimee-shop`.
@@ -206,54 +205,26 @@ cannot tell whether a person or the model sent the second one.
 
 ## Status
 
-Current version is **0.0.12**. Aimee public versions start at 0.0.1; 0.0.2
-adds the store-builder journey; 0.0.3 publishes the public GitHub source
-and SoClean install steps; 0.0.4 adds the `accessibility-audit` skill and
-`aimee-accessibility-reviewer` agent; 0.0.5 corrects WCAG citations and
-the Playwright + axe example in them; 0.0.6 points both at the public
-storefront accessibility docs guide; 0.0.7 updates the skills for
-`@aimee.shop/sdk` 0.21.0 (checkout payment preparation, starter tax rates,
-shipping taxability, PO box rates, Subscribe & Save plans, shopper account
-pages) and adds the logo to the Cursor pack; 0.0.8 corrects write-confirmation
-wording (not every MCP write confirms; deletes always do); 0.0.9 adds the
-LICENSE, directory listing fields, and removes dev and staging hosts from
-user-facing text; 0.0.10 replaces the single SDK call tool with
-`sdk_read`, `sdk_write` and `sdk_destructive` to match the hosted server;
-0.0.11 adds Claude Desktop and claude.ai steps, the runs-and-sends section
-and example prompts to the README, adds `displayName` to the plugin manifest,
-and removes the OpenAI submission notes; 0.0.12 matches the hosted server's
-10-tool list (`list_sdk_methods`, deletes through `sdk_destructive`). If a client still has a 0.5.x Aimee
-pack cached, reinstall; 0.0.x is not an older 0.5 release.
+Current version is **0.0.13**. If a client still has a 0.5.x Aimee pack
+cached, reinstall; 0.0.x is not an older 0.5 release.
 
-Keep these four states distinct. Packaging is not marketplace approval.
+This repository is a source install. It does not imply a listing in any
+plugin directory (Anthropic, OpenAI, Cursor / Grok Bot).
 
-- Local / source install: clone this repo and add `dist/openai` (Codex /
-  ChatGPT) or the Claude / Cursor / Grok packagings documented above.
-- Public GitHub source: `https://github.com/aimee-shop/plugin`. Claude Code
-  install is `claude plugin marketplace add aimee-shop/plugin` then
-  `claude plugin install aimee@aimee`.
-- Production connection: `https://mcp.aimee.shop/health` returns 200;
-  unauthenticated `https://mcp.aimee.shop/mcp` returns 401. Health 200 is
-  not standing-production proof. OAuth metadata on that host names
-  `mcp.aimee.shop` with sign-in at `auth.aimee.shop`. Do not claim
-  standing production until it is announced.
-- Directory listings (Anthropic, OpenAI, Cursor / Grok Bot): none is
-  implied by this repo. Each is a separate submission.
-
-Public docs: `https://docs.aimee.shop` (build guide:
-`/docs/guides/build-a-store-with-ai`). Signup:
-`https://admin.aimee.shop/signup`. Site, privacy, and terms: `https://aimee.shop`,
-`https://aimee.shop/privacy`, `https://aimee.shop/terms`.
-
-All packagings connect to the hosted MCP gateway at
-`https://mcp.aimee.shop/mcp`.
+- Signup: https://admin.aimee.shop/signup
+- Site, privacy and terms: https://aimee.shop, https://aimee.shop/privacy,
+  https://aimee.shop/terms
 
 ## Docs and support
 
 - Documentation: https://docs.aimee.shop
-- Support: support@aimee.shop
-- SoClean developer install: [docs/soclean-install.md](docs/soclean-install.md)
-- Internal dogfood script (contributors): [docs/dogfood-test.md](docs/dogfood-test.md)
+- Install the plugin: https://docs.aimee.shop/docs/ai-toolkit/installation
+- Use it with an existing store:
+  https://docs.aimee.shop/docs/ai-toolkit/existing-store
+- Build a new store:
+  https://docs.aimee.shop/docs/guides/build-a-store-with-ai
+- Support: support@aimee.shop (GitHub issues are disabled, and pull requests
+  are not merged here)
 
 ## What's in this repo
 
@@ -269,11 +240,10 @@ aimee-shop/                       -- SOURCE OF TRUTH for all packagings
   agents/                         -- review and audit agents
   assets/                         -- listing logo and composer icon
 scripts/build-packagings.mjs      -- generates dist/ + marketplace packs from aimee-shop/
-scripts/publish-github.sh         -- publish canonical main to the public GitHub repo
+scripts/publish-github.sh         -- maintainer publish script
 dist/agent-plugins/aimee-shop/    -- GENERATED Agent Plugins 1.0 package
 dist/grok/aimee-shop/             -- GENERATED Grok Build package
 dist/openai/                      -- GENERATED ChatGPT/Codex adapter
-docs/                             -- SoClean install, contributor dogfood
 ```
 
 Edit skills and agents only under `aimee-shop/`, then run
@@ -282,19 +252,3 @@ fails if the generated packagings are stale.
 
 There is no local runtime to install -- every packaging points at the hosted
 MCP server over HTTPS and the client handles OAuth.
-
-## Release
-
-Publish the public GitHub repository only from a clean checkout of canonical
-main, after that pipeline is green:
-
-```bash
-scripts/publish-github.sh
-```
-
-`scripts/publish-github.sh --check` runs the same checks and does not push.
-The script uses the existing GitHub SSH login. It refuses a dirty tree, a
-commit that is not `origin/main`, and a non-fast-forward update.
-
-This GitHub repository is the public publish target. Issues are disabled.
-Questions and bug reports: support@aimee.shop.
