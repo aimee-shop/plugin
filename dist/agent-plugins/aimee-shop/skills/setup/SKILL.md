@@ -73,8 +73,39 @@ Page `get_setup_checklist` until `nextCursor` is empty. Work through
 1. Store: name, default currency and locale (`stores.update`).
 2. Products: the `products` skill. A product needs a
    variant with a SKU and a price in a market before it can be sold.
-3. Shipping, for physical goods: a zone first (`shipping.zones.create`),
-   then rates in it (`shipping.rates.create`).
+3. Shipping, for physical goods: zone, then rate, then rule. Checkout
+   offers a rate only through a rule that links it, so a zone and rates
+   alone give no shipping at checkout.
+   - Zone: `shipping.zones.create` for the area.
+   - Rate: `shipping.rates.create` for each choice the buyer sees, with the
+     price in `baseRate` (cents) and the market's `currency`.
+   - Rule: `shipping.rules.create`, one for each area, with every rate for
+     that area in `shippingRateIds`. For example, standard shipping at
+     $5.99 in the US:
+
+     ```json
+     {
+       "name": "US shipping",
+       "ruleType": "zone",
+       "priority": 100,
+       "combinationMode": "additive",
+       "conditions": { "countries": ["US"] },
+       "rateCalculationType": "flat",
+       "baseRate": 599,
+       "currency": "USD",
+       "shippingRateIds": ["<id from shipping.rates.create>"]
+     }
+     ```
+
+   - The rule does not read the zone. Repeat the zone's `countries` in
+     `conditions`, plus `states` or `zipCodes` if the zone has them.
+   - Always set `combinationMode` to `additive`. The default, `exclusive`,
+     can hide the store's other shipping methods from the same address.
+   - A sandbox store starts with a free shipping rule (`isBootstrap: true`).
+     Additive rules leave it on offer. Ask whether to keep it; to turn it
+     off, `shipping.rules.update` with `isActive: false`.
+   - Confirm with `shipping.rules.list`: each rule lists its rates in
+     `shippingRates`.
    - A rate with `noPoBox: true` is not offered to PO box addresses. Ask
      whether the store ships to PO boxes. If it does, keep at least one
      rate without `noPoBox`.
@@ -107,9 +138,11 @@ the checklist does not:
   and say how many you checked.
 - Product pages: each product has a description, and a meta title and
   description for search engines.
-- Shipping: the zones cover every region the store sells to
-  (`shipping.zones.list`, `shipping.rates.list`), and PO box addresses
-  still get a rate if the store ships to them.
+- Shipping: for every enabled market, an active rule covers each region
+  sold to and links an active rate in the market's currency
+  (`shipping.rules.list`, `shipping.zones.list`, `shipping.rates.list`). A
+  market with rates but no rule is a fail: checkout shows no shipping. PO
+  box addresses still get a rate if the store ships to them.
 - Taxes: there is a rate for every region sold to (`taxes.rates.list`).
   For a US store, `taxes.starterRates.listUpdates` shows whether the
   starter set is behind. `isShippingTaxable` is what the merchant intends.
