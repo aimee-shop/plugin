@@ -186,6 +186,9 @@ for (const skill of skillDirs) {
 const GROK = join(DIST, "grok", "aimee-shop");
 const { $schema: _schema, ...grokManifest } = plugin;
 writeJson(join(GROK, ".grok-plugin", "plugin.json"), grokManifest);
+// The Grok manifest keeps `icon`, so the file it names ships with the pack.
+mkdirSync(join(GROK, "assets"), { recursive: true });
+copyFileSync(join(SRC, "assets", "logo.png"), join(GROK, "assets", "logo.png"));
 writeJson(join(GROK, ".mcp.json"), {
   mcpServers: { aimee: { type: "http", url: MCP_URL } },
 });
