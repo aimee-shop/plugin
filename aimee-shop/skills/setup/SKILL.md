@@ -72,42 +72,32 @@ Page `get_setup_checklist` until `nextCursor` is empty. Work through
 1. Store: name, default currency and locale (`stores.update`).
 2. Products: the `products` skill (`/aimee:products`). A product needs a
    variant with a SKU and a price in a market before it can be sold.
-3. Shipping, for physical goods: zone, then rate, then rule. Checkout
-   offers a rate only through a rule that links it, so a zone and rates
-   alone give no shipping at checkout.
-   - Zone: `shipping.zones.create` for the area.
-   - Rate: `shipping.rates.create` for each choice the buyer sees, with the
-     price in `baseRate` (cents) and the market's `currency`.
-   - Rule: `shipping.rules.create`, one for each area, with every rate for
-     that area in `shippingRateIds`. For example, standard shipping at
-     $5.99 in the US:
+3. Shipping, for physical goods: `shipping.methods.create`, one call for
+   each shipping option the buyer sees. It creates the flat price and the
+   rule that offers it at checkout together. For example, standard shipping
+   at $5.99 in the US:
 
-     ```json
-     {
-       "name": "US shipping",
-       "ruleType": "zone",
-       "priority": 100,
-       "combinationMode": "additive",
-       "conditions": { "countries": ["US"] },
-       "rateCalculationType": "flat",
-       "baseRate": 599,
-       "currency": "USD",
-       "shippingRateIds": ["<id from shipping.rates.create>"]
-     }
-     ```
+   ```json
+   {
+     "name": "US standard",
+     "price": 599,
+     "currency": "USD",
+     "countries": ["US"]
+   }
+   ```
 
-   - The rule does not read the zone. Repeat the zone's `countries` in
-     `conditions`, plus `states` or `zipCodes` if the zone has them.
-   - Always set `combinationMode` to `additive`. The default, `exclusive`,
-     can hide the store's other shipping methods from the same address.
-   - A sandbox store starts with a free shipping rule (`isBootstrap: true`).
-     Additive rules leave it on offer. Ask whether to keep it; to turn it
-     off, `shipping.rules.update` with `isActive: false`.
-   - Confirm with `shipping.rules.list`: each rule lists its rates in
-     `shippingRates`.
-   - A rate with `noPoBox: true` is not offered to PO box addresses. Ask
-     whether the store ships to PO boxes. If it does, keep at least one
-     rate without `noPoBox`.
+   - `price` is in cents, and 0 is free. `currency` is the market's currency.
+   - Add `states` to limit the option to some states or provinces. A method
+     cannot be limited to ZIP codes; tell the user if they need that.
+   - A free-over-an-amount option uses `freeShippingThreshold` (cents).
+   - A sandbox store starts with a free method (`isBootstrap: true`). New
+     methods leave it on offer. Ask whether to keep it; to turn it off,
+     `shipping.methods.update` with `isActive: false`.
+   - Confirm with `shipping.methods.list`.
+   - Ask whether the store ships to PO boxes. To keep an option off PO box
+     addresses, `shipping.rates.update` on the method's `rateId` with
+     `noPoBox: true`. If the store ships to PO boxes, keep at least one
+     option without it.
 4. Taxes.
    - US store: the starter rate set. `taxes.starterRates.getStatus`
      (`sdk_read`), then `taxes.starterRates.dryRunOptIn` (`sdk_write`) to
@@ -117,8 +107,11 @@ Page `get_setup_checklist` until `nextCursor` is empty. Work through
      user it is a starting point, not tax advice, and that they review the
      rates before taking real orders.
    - Other stores: `taxes.rates.create` for each region.
-   - Whether shipping is taxed is set on each rate (`isShippingTaxable`).
-     Ask; do not assume.
+   - Whether shipping is taxed is set on the state's tax jurisdiction
+     (`isShippingTaxable`), not on a rate. Ask; do not assume. Find the
+     state with `taxes.jurisdictions.list`, then
+     `taxes.jurisdictions.update` with `isShippingTaxable`. Only state
+     jurisdictions accept it.
 5. Page `get_setup_checklist` again and repeat for any `required` item that
    is still `missing`.
 
@@ -137,15 +130,27 @@ the checklist does not:
   and say how many you checked.
 - Product pages: each product has a description, and a meta title and
   description for search engines.
-- Shipping: for every enabled market, an active rule covers each region
-  sold to and links an active rate in the market's currency
-  (`shipping.rules.list`, `shipping.zones.list`, `shipping.rates.list`). A
-  market with rates but no rule is a fail: checkout shows no shipping. PO
-  box addresses still get a rate if the store ships to them.
+- Shipping, for physical goods: for every enabled market, an active rule
+  covers each region sold to and links an active rate in the market's
+  currency (`shipping.rules.list`, `shipping.rates.list`). If no rule can
+  price a checkout, that is a fail: checkout shows no shipping. Zones and
+  rates without a rule do not count. Fix it with `shipping.methods.create`.
+  PO box addresses still get a rate if the store ships to them.
 - Taxes: there is a rate for every region sold to (`taxes.rates.list`).
   For a US store, `taxes.starterRates.listUpdates` shows whether the
-  starter set is behind. `isShippingTaxable` is what the merchant intends.
-- Store: name, currency and locale are set (`stores.getDefault`).
+  starter set is behind. `isShippingTaxable` on each state jurisdiction
+  (`taxes.jurisdictions.list`) is what the merchant intends.
+- Store: name, currency and locale are set (`stores.get` with the pinned
+  store id).
+- Cache webhook: the storefront URL is the store's `primaryDomain`
+  (`stores.get`). If the store has one, `stores.configuration.get` must show
+  `cacheWebhookUrl` and `cacheWebhookSecretConfigured: true`; otherwise it is
+  a fail, and published changes may not reach the storefront. Fix: a person
+  sets both the URL and the secret in the admin under Store settings >
+  General, and sets the same secret as `AIMEE_CACHE_WEBHOOK_SECRET` in the
+  storefront environment. Do not ask for the secret in chat. A new sandbox
+  store has a generated domain (`<name>.sandbox...`) with no site behind it;
+  if the user has no storefront yet, report not checked.
 - Checkout: the only evidence is a finished test checkout in the
   storefront on a sandbox store. `CHECKOUT_NOT_PROBED` is not a pass. Do
   not call `checkout.preparePayment` or `checkout.complete` as a test.
