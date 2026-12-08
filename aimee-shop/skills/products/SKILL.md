@@ -69,7 +69,7 @@ each SKU. Option values go in `optionValueIds` on the variant; create them
 with `optionValues.create` (check its arguments with `get_sdk_method`).
 
 Stock, when the user gave quantities: read the location with
-`inventory.locations.list`, then one `inventory.stock.create` per variant
+`locations.list`, then one `inventory.stock.create` per variant
 with `locationId`, `variantId` and the quantity field `get_sdk_method`
 names.
 
