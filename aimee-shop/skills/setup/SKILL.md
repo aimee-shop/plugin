@@ -87,6 +87,7 @@ Page `get_setup_checklist` until `nextCursor` is empty. Work through
        "name": "US shipping",
        "ruleType": "zone",
        "priority": 100,
+       "combinationMode": "additive",
        "conditions": { "countries": ["US"] },
        "rateCalculationType": "flat",
        "baseRate": 599,
@@ -97,6 +98,11 @@ Page `get_setup_checklist` until `nextCursor` is empty. Work through
 
    - The rule does not read the zone. Repeat the zone's `countries` in
      `conditions`, plus `states` or `zipCodes` if the zone has them.
+   - Always set `combinationMode` to `additive`. The default, `exclusive`,
+     can hide the store's other shipping methods from the same address.
+   - A sandbox store starts with a free shipping rule (`isBootstrap: true`).
+     Additive rules leave it on offer. Ask whether to keep it; to turn it
+     off, `shipping.rules.update` with `isActive: false`.
    - Confirm with `shipping.rules.list`: each rule lists its rates in
      `shippingRates`.
    - A rate with `noPoBox: true` is not offered to PO box addresses. Ask
