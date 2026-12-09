@@ -73,23 +73,27 @@ Page `get_setup_checklist` until `nextCursor` is empty. Work through
 1. Store: name, default currency and locale (`stores.update`).
 2. Products: the `products` skill. A product needs a
    variant with a SKU and a price in a market before it can be sold.
-3. Shipping, for physical goods: `shipping.methods.create`, one call for
-   each shipping option the buyer sees. It creates the flat price and the
-   rule that offers it at checkout together. For example, standard shipping
-   at $5.99 in the US:
+3. Shipping, for physical goods: each option the buyer sees is a
+   `shipping.methods.create` call. It creates the flat price and the rule
+   that offers it at checkout together, and needs a `zoneId`: the shipping
+   zone it is offered in (admin: Store Shipping > Zones).
+   - `shipping.zones.list` first. If no zone covers the destination,
+     `shipping.zones.create` with `name`, `zoneType` (`domestic`,
+     `international`, `regional` or `local`), `countries`, and optionally
+     `statesProvinces` and `zipCodes` (ZIP codes or patterns such as
+     `900*`). Countries, states and ZIP limits all live on the zone.
+   - For example, standard shipping at $5.99 in a US zone:
 
    ```json
    {
      "name": "US standard",
      "price": 599,
      "currency": "USD",
-     "countries": ["US"]
+     "zoneId": "<zone id>"
    }
    ```
 
    - `price` is in cents, and 0 is free. `currency` is the market's currency.
-   - Add `states` to limit the option to some states or provinces. A method
-     cannot be limited to ZIP codes; tell the user if they need that.
    - A free-over-an-amount option uses `freeShippingThreshold` (cents).
    - A sandbox store starts with a free method (`isBootstrap: true`). New
      methods leave it on offer. Ask whether to keep it; to turn it off,
@@ -129,14 +133,17 @@ the checklist does not:
   `pricing.variantPrices.listByVariant`,
   `pricing.storeMarkets.listEnabled`). In a large catalog check a sample
   and say how many you checked.
-- Product pages: each product has a description, and a meta title and
+- Product pages: each product has a `descriptionHtml`, and a meta title and
   description for search engines.
-- Shipping, for physical goods: for every enabled market, an active rule
-  covers each region sold to and links an active rate in the market's
-  currency (`shipping.rules.list`, `shipping.rates.list`). If no rule can
-  price a checkout, that is a fail: checkout shows no shipping. Zones and
-  rates without a rule do not count. Fix it with `shipping.methods.create`.
-  PO box addresses still get a rate if the store ships to them.
+- Shipping, for physical goods: for every enabled market, each active rule
+  has a `zoneId` covering the regions sold to and links an active rate in
+  the market's currency (`shipping.rules.list`, `shipping.rates.list`,
+  `shipping.zones.list`). A rule with `zoneId: null` is never offered at
+  checkout; that is a fail. If no rule can price a checkout, checkout shows
+  no shipping. Zones and rates without a zoned rule do not count. Fix it
+  with `shipping.methods.create`. PO box addresses still get a rate if the
+  store ships to them. A zone cannot be deleted while a non-deleted rule
+  uses it; `zoneId: null` on `shipping.rules.update` clears a rule's zone.
 - Taxes: there is a rate for every region sold to (`taxes.rates.list`).
   For a US store, `taxes.starterRates.listUpdates` shows whether the
   starter set is behind. `isShippingTaxable` on each state jurisdiction

@@ -32,7 +32,7 @@ Take products as a list, table, CSV or one at a time. For each one:
 - SKU (required, unique; it goes on the variant, not the product)
 - price (required)
 - `productType`: `good`, `service` or `digital` (default `good`)
-- description (optional)
+- description (optional; sent as `descriptionHtml`, HTML, max 20000 characters)
 - currency for the price (the store default if the user does not say)
 - stock quantity (optional)
 
@@ -57,8 +57,9 @@ ask the user which to price in.
 
 ## 4. Create, three calls per product
 
-1. `products.create` with `name`, `slug`, and optional `description` and
-   `productType`. Do not send the price here.
+1. `products.create` with `name`, `slug`, and optional `descriptionHtml` and
+   `productType`. Do not send the price here. `description` is read-only
+   plain text derived from `descriptionHtml`; a write that sends it gets 400.
 2. `variants.createForProduct` with `productId` (the id just returned) and
    `data: { sku }`. The product starts with one default variant; this call
    gives it the SKU and returns the variant id.
