@@ -151,6 +151,9 @@ Each skill covers work the MCP tools do not do on their own.
 - `build-app` (`/aimee:build-app`) - an app that receives signed store
   events: manifest rules, publish, install, and endpoint code that verifies
   and answers deliveries
+- `content` (`/aimee:content`) - change what the site shows (pages,
+  sections, product pages, menus, footer, redirects, branding) in the
+  store's CMS, and name what the CMS cannot do yet
 
 ## Agent
 
@@ -158,5 +161,5 @@ Included in the Claude Code and Grok packagings (Agent Plugins 1.0 does not
 carry agents, and Claude chat does not run them). No skill depends on it.
 
 - `aimee-code-reviewer` - report-only review of code built on Aimee:
-  SDK and blocks usage, key handling and checkout in storefront code,
+  SDK and blocks usage, key handling, checkout and hardcoded CMS content in storefront code,
   WCAG 2.2 AA accessibility, and app manifests and event endpoints
