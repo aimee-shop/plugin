@@ -209,7 +209,7 @@ person does them in the Aimee admin.
 
 ## Status
 
-Current version is **0.0.18**. If a client still has a 0.5.x Aimee pack
+Current version is **0.0.19**. If a client still has a 0.5.x Aimee pack
 cached, reinstall; 0.0.x is not an older 0.5 release.
 
 This repository is a source install. It does not imply a listing in any
