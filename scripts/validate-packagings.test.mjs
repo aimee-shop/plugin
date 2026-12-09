@@ -140,3 +140,60 @@ test("cursor manifest rejects undocumented fields and a missing logo", () => {
   assert.ok(errors.some((e) => /logo/.test(e)));
   assert.ok(!errors.some((e) => /skills|mcpServers/.test(e)));
 });
+
+const SOURCE = join(REPO, "aimee-shop");
+const readSource = (...parts) => readFileSync(join(SOURCE, ...parts), "utf8");
+// Collapses wrapped Markdown lines so phrases can be matched.
+const flat = (text) => text.replace(/\s+/g, " ");
+const contentSkill = () => flat(readSource("skills", "content", "SKILL.md"));
+
+test("[CMSF-01] content skill description names what it triggers on", () => {
+  const description = contentSkill().split("---")[1];
+  for (const word of ["pages", "sections", "product pages", "menus", "footer", "titles", "redirects", "layout", "styling"]) {
+    assert.ok(description.includes(word), word);
+  }
+});
+
+test("[CMSF-02] content skill reads the CMS before it writes", () => {
+  const skill = contentSkill();
+  const propose = skill.indexOf("## 4. Make the CMS change");
+  assert.ok(propose > 0);
+  for (const read of ["cms.contentTypes.list", "cms.entries.get", "product-templates", "cms.navigation.getTree", "themeSettings"]) {
+    const at = skill.indexOf(read);
+    assert.ok(at > 0 && at < propose, read);
+  }
+});
+
+test("[CMSF-03] content skill names the gap as a platform request, not repo work", () => {
+  const skill = contentSkill();
+  assert.match(skill, /Name the missing block, field or option/);
+  assert.match(skill, /request for the Aimee team/);
+  assert.match(skill, /do not ask the user to connect or edit their storefront repo/);
+});
+
+test("[CMSF-04] content skill carries the CMS, code and platform gap list", () => {
+  const list = contentSkill().split("## 3. CMS vs code")[1].split("## 4.")[0];
+  const [cms, rest] = list.split("- Code (storefront repo):");
+  const [code, gap] = rest.split("- Platform gap:");
+  for (const item of ["product page templates", "footer entry", "promo bar", "redirects", "SEO titles", "branding"]) {
+    assert.ok(cms.includes(item), item);
+  }
+  for (const item of ["routes that are not CMS pages", "message files", "checkout and account flows", "analytics, consent and A/B testing"]) {
+    assert.ok(code.includes(item), item);
+  }
+  assert.ok(gap.includes("video lightbox"));
+});
+
+test("[CMSF-05] code reviewer flags hardcoded content and names the CMS place", () => {
+  const agent = flat(readSource("agents", "aimee-code-reviewer.md"));
+  assert.match(agent, /Content in code:.*name the CMS place it belongs/);
+  for (const place of ["CMS entry", "footer menu", "footer entry", "product page template"]) {
+    assert.ok(agent.includes(place), place);
+  }
+});
+
+test("[CMSF-07] setup, build-storefront and products point to the content skill", () => {
+  for (const skill of ["setup", "build-storefront", "products"]) {
+    assert.ok(readSource("skills", skill, "SKILL.md").includes("`/aimee:content`"), skill);
+  }
+});

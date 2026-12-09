@@ -120,7 +120,8 @@ Page `get_setup_checklist` until `nextCursor` is empty. Work through
    is still `missing`.
 
 For a storefront, the `build-storefront` skill
-runs in a code project.
+runs in a code project. To change pages, menus, product page layout or
+styling, use the `content` skill.
 
 ## 5. Launch check
 

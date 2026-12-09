@@ -11,6 +11,9 @@ A sellable product takes three writes in a fixed order: the product, its
 variant (which holds the SKU), and the variant's price in a market. The
 price call fails without a `marketId`, and amounts are integer cents.
 
+For product page layout, sections and other content changes, use the
+`content` skill (`/aimee:content`).
+
 ## Before you start
 
 Call `whoami`, then `set_scope` with no arguments to see the pinned

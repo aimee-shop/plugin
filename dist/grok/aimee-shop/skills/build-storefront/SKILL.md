@@ -19,6 +19,9 @@ separate step a person does.
 `path` (optional) is the project directory. Default: `./aimee-storefront`
 for a new project, the current directory for an existing app.
 
+To change content or layout on a storefront that already reads the CMS, use
+the `content` skill before editing code.
+
 ## Progress file
 
 Keep progress in `.aimee/build-storefront-progress.json` in the project so
