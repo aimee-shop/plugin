@@ -45,6 +45,29 @@ store has no product templates, menus or pages without having listed them.
 
 ## 3. CMS vs code
 
+For requests about blocks or page layout, decide in this order. Tell the
+user which step you chose and why, naming the block and destination when
+applicable.
+
+1. **Reuse a block.** Read `cms.blocks.catalog` with `sdk_read` for the
+   pinned store. Check the fields of built-in Aimee blocks and registered
+   custom blocks, including combinations of blocks. If the tool is
+   unavailable, check Content > Blocks in admin with the user; do not
+   treat an unread catalog as empty.
+2. **Choose where it goes.** Use a reusable section for content shared
+   across pages or products, a product template for a product page layout,
+   or a page for one page. If an existing block fits, place it there
+   (after approval under "Make the CMS change") and stop. For example:
+   "Reuse the accordion in a section because these same FAQs appear on
+   three product pages."
+3. **Define a custom block** only when no existing block can do it. Name
+   the missing behavior and use the `custom-block` skill.
+   The editor places the new block in the destination chosen above.
+4. **Use storefront page code** only for logic that cannot be a block,
+   such as a checkout flow. Explain why a block cannot handle it.
+
+For changes that are not blocks, use the matching CMS surface below.
+
 - CMS (store data, changed in admin or through the MCP):
   - pages, blog posts, support and legal articles: entry title, excerpt,
     featured image, blocks, page background and text color, visibility by
@@ -63,14 +86,13 @@ store has no product templates, menus or pages without having listed them.
   - branding (theme settings): colors, gradients, fonts, base text size,
     page width, corner radius, button styles, logos, store name, tagline,
     social links
-- Code (storefront repo): layout and spacing that blocks and branding do not
-  cover; routes that are not CMS pages; interface wording kept in the
-  storefront's message files (button labels, stock and subscription wording,
+- Code (storefront repo): routes that are not CMS pages; interface wording kept
+  in the storefront's message files (button labels, stock and subscription wording,
   consent and checkout lines, form labels); contact and other forms with
   their own handling; checkout and account flows; integrations such as
   analytics, consent and A/B testing.
-- Platform gap: something that belongs in the CMS but has no block type,
-  field or option yet (for example, a button that opens the video lightbox).
+- Platform gap: a missing CMS capability that a custom block cannot supply
+  (for example, an unsupported publishing workflow).
 
 ## 4. Make the CMS change
 
@@ -106,10 +128,9 @@ cleared (`stores.configuration.clearStorefrontCache`).
 
 ## 5. When the CMS cannot do it
 
-For a platform gap:
+For a platform gap that remains after step 3:
 
-- Name the missing block, field or option. Example: "The CTA button has a
-  text, a link and a style. It has no option to open the video lightbox."
+- Name the missing block, field or option, or the unsupported operation.
 - Say it is a request for the Aimee team (support@aimee.shop) and offer to
   write the request.
 - Offer the closest thing the CMS can do now.
