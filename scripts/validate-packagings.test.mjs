@@ -181,7 +181,7 @@ test("[CMSF-04] content skill carries the CMS, code and platform gap list", () =
   for (const item of ["routes that are not CMS pages", "message files", "checkout and account flows", "analytics, consent and A/B testing"]) {
     assert.ok(code.includes(item), item);
   }
-  assert.ok(gap.includes("video lightbox"));
+  assert.ok(gap.includes("CMS capability that a custom block cannot supply"));
 });
 
 test("[CMSF-05] code reviewer flags hardcoded content and names the CMS place", () => {
@@ -195,5 +195,43 @@ test("[CMSF-05] code reviewer flags hardcoded content and names the CMS place", 
 test("[CMSF-07] setup, build-storefront and products point to the content skill", () => {
   for (const skill of ["setup", "build-storefront", "products"]) {
     assert.ok(readSource("skills", skill, "SKILL.md").includes("`/aimee:content`"), skill);
+  }
+});
+
+function assertInOrder(text, phrases) {
+  let cursor = 0;
+  for (const phrase of phrases) {
+    const start = text.indexOf(phrase, cursor);
+    assert.notEqual(start, -1, `Missing or out of order: ${phrase}`);
+    cursor = start + phrase.length;
+  }
+}
+
+test("[CBLK-09] content chooses reuse and placement before a new block or page code", () => {
+  const skill = contentSkill().split("## 3. CMS vs code")[1].split("- CMS (store data")[0];
+  assert.match(skill, /Tell the user which step you chose and why/);
+  assertInOrder(skill, [
+    "cms.blocks.catalog", "built-in Aimee blocks and registered custom blocks",
+    "reusable section for content shared across pages or products",
+    "product template for a product page layout", "page for one page",
+    "If an existing block fits", "and stop", "only when no existing block can do it",
+    "/aimee:custom-block", "storefront page code** only for logic that cannot be a block",
+  ]);
+});
+
+test("[CBLK-10] custom-block checks for reuse before defining, deploying, uploading and placing", () => {
+  const skill = flat(readSource("skills", "custom-block", "SKILL.md")).split("---").at(-1);
+  assertInOrder(skill, [
+    "cms.blocks.catalog", "sdk_read", "If an existing block fits, stop here",
+    "definition and component together in the storefront repo", "defineCustomBlock",
+    "starting with `custom:`", "BlockRenderer", "keyed by the exact type",
+    "Deploy the storefront component before uploading", "cms.blocks.publish",
+    "Wait for the user's confirmation", "call `cms.blocks.publish` via `sdk_write`",
+    "Content > Blocks", "Upload definitions", "pick the new block",
+    "reusable section", "product template", "page for one page",
+  ]);
+  for (const kind of ["short_text", "long_text", "rich_text", "number", "boolean", "date",
+    "datetime", "url", "select", "asset_reference", "content_reference", "product_reference", "repeater"]) {
+    assert.ok(skill.includes(`\`${kind}\``), kind);
   }
 });

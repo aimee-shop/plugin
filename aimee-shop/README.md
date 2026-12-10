@@ -55,7 +55,8 @@ Runs on your machine:
   `npx tsc --noEmit`, `npm run build` and `npm run dev` (local preview). In
   an existing app it runs `npm install @aimee.shop/sdk`. For accessibility
   checks it can add Playwright and axe or run Lighthouse CI. `build-app`
-  writes a manifest and endpoint code in your project. `setup` gives you the
+  writes a manifest and endpoint code in your project. `custom-block` pairs
+  a definition with a component in your storefront project. `setup` gives you the
   Aimee signup link when the account has no organization.
   Packages come from the public npm registry; no npm token is used.
 - The review agent reads your project files and may run read-only checks
@@ -65,7 +66,7 @@ Sent to Aimee (`mcp.aimee.shop`, sign-in at `auth.aimee.shop`):
 
 - MCP tool calls: search text for `search_knowledge`, SDK method names and
   their arguments for `sdk_read`, `sdk_write` and `sdk_destructive` (for
-  example the product fields you ask the agent to create), and the scope
+  example product fields or the block definitions you approve for upload), and the scope
   from `set_scope`. The plugin sends no tenant or store headers and reads
   no environment variables.
 - Your OAuth access token, as a bearer token on each MCP request. Your
@@ -154,6 +155,8 @@ Each skill covers work the MCP tools do not do on their own.
 - `content` (`/aimee:content`) - change what the site shows (pages,
   sections, product pages, menus, footer, redirects, branding) in the
   store's CMS, and name what the CMS cannot do yet
+- `custom-block` (`/aimee:custom-block`) - reuse a catalog block or define,
+  render and register a new type for editors to place
 
 ## Agent
 

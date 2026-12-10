@@ -19,7 +19,7 @@ do not do on their own:
   `whoami`, knowledge search (`search_knowledge`), SDK method lookup, API
   introspection, and live store operations (`sdk_read`, `sdk_write`,
   `sdk_destructive` when enabled)
-- Five skills. Each one covers work the MCP tools do not do on their own:
+- Six skills. Each one covers work the MCP tools do not do on their own:
   - `setup`: sign in, pick the store, create store settings, shipping and
     taxes in the order that works, and a read-only launch check
   - `products`: add one product or a list (product, variant SKU, price in
@@ -30,6 +30,8 @@ do not do on their own:
   - `content`: change pages, sections, product pages, menus, footer,
     redirects and styling in the store's CMS, and name what the CMS cannot
     do yet
+  - `custom-block`: check the catalog, then define, render and register a
+    storefront block only if the store needs a new type
   - `build-app`: an app that receives signed store events, from manifest to
     verified endpoint
 - One agent, `aimee-code-reviewer`: a report-only review of storefront and
@@ -169,7 +171,8 @@ Runs on your machine:
   `npx tsc --noEmit`, `npm run build` and `npm run dev` (local preview). In
   an existing app it runs `npm install @aimee.shop/sdk`. For accessibility
   checks it can add Playwright and axe or run Lighthouse CI. `build-app`
-  writes a manifest and endpoint code in your project. `setup` gives you the
+  writes a manifest and endpoint code in your project. `custom-block` pairs
+  a definition with a component in your storefront project. `setup` gives you the
   Aimee signup link when the account has no organization.
   Packages come from the public npm registry; no npm token is used.
 - The review agent reads your project files and may run read-only checks
@@ -179,7 +182,7 @@ Sent to Aimee (`mcp.aimee.shop`, sign-in at `auth.aimee.shop`):
 
 - MCP tool calls: search text for `search_knowledge`, SDK method names and
   their arguments for `sdk_read`, `sdk_write` and `sdk_destructive` (for
-  example the product fields you ask the agent to create), and the scope
+  example product fields or the block definitions you approve for upload), and the scope
   from `set_scope`. The plugin sends no tenant or store headers and reads
   no environment variables.
 - Your OAuth access token, as a bearer token on each MCP request. Your
@@ -212,7 +215,7 @@ person does them in the Aimee admin.
 
 ## Status
 
-Current version is **0.0.20**. If a client still has a 0.5.x Aimee pack
+Current version is **0.0.21**. If a client still has a 0.5.x Aimee pack
 cached, reinstall; 0.0.x is not an older 0.5 release.
 
 This repository is a source install. It does not imply a listing in any
@@ -243,7 +246,7 @@ plugin directory (Anthropic, OpenAI, Cursor / Grok Bot).
 aimee-shop/                       -- SOURCE OF TRUTH for all packagings
   .claude-plugin/plugin.json      -- plugin manifest
   .mcp.json                       -- remote pointer to the hosted MCP server
-  skills/                         -- setup, products, build-storefront, build-app, content
+  skills/                         -- setup, products, build-storefront, build-app, content, custom-block
   agents/                         -- aimee-code-reviewer
   assets/                         -- listing logo and composer icon
 scripts/build-packagings.mjs      -- generates dist/ + marketplace packs from aimee-shop/

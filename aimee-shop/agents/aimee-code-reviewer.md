@@ -81,8 +81,10 @@ the CMS place it belongs. Report each as a warning.
 
 Do not flag interface wording in message files (button labels, stock and
 subscription wording, consent and checkout lines, form labels), or checkout
-and account logic. If the CMS has no block, field or option for the content,
-report that as a request for the Aimee team, not as a code fix.
+and account logic. For a missing block behavior, follow the `content` skill
+(`/aimee:content`): check the store catalog before suggesting a new custom
+block. Report gaps that a custom block cannot fill to the Aimee team;
+do not hardcode the content in a page.
 
 ## Accessibility
 
