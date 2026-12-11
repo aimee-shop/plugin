@@ -1,0 +1,98 @@
+# Style ladder
+
+Take the first step that fits. When Claude in Chrome is available, run
+`aimeeStyle.explain` on the element first (`references/target.md`): the origin
+of the current value tells you which step controls it.
+
+Names that exist are in `tokens.md` (Branding variables), `style-fields.md`
+(Style panel fields and token sets) and `block-parts.md` (inner classes of
+each block). The store's own catalog (`cms.blocks.catalog`) is the truth for
+what a given store has.
+
+## Cascade, weakest to strongest
+
+1. Block defaults.
+2. Branding tokens.
+3. Store stylesheet.
+4. Style fields.
+5. Block CSS.
+
+Storefront CSS outside these layers beats all of them. Branding overrides on
+a block are inline custom properties on that block's wrapper, so they beat any
+layer on the wrapper itself.
+
+## Steps
+
+1. **Branding token.** The value is site-wide: a color, a type scale step, a
+   button size or look, the corner radius, the page width. Change it in
+   `themeSettings`. Use `stores.configuration.patchTheme` when it is
+   available (after the MCP update), otherwise the whole-theme update in
+   `SKILL.md` step 4. Examples: "all buttons larger", "h2 is too small
+   everywhere".
+2. **Style field.** The change is on one block and the block has a field for
+   it: padding, margin, width, background, text color, font size, border,
+   shadow, alignment, and the phone twins under `style.mobile`. Heading
+   `size` and hero sizes are fields too. Write only that field with
+   `cms.entries.updateBlock`.
+3. **Branding override.** One block holds nested headings or buttons whose
+   look must differ from the store. Set the Branding variable on that block
+   under `settings.style.overrides`, for example a `--aimee-cta-primary-*`
+   size or color.
+4. **Block CSS** (after the MCP update). Fields and tokens cannot express it:
+   letter spacing, text transform, a hover effect, an inner part. Write rules
+   against the block root with `&`, for example
+   `& { letter-spacing: .02em }`. Limits: 4,000 characters per block. Every
+   selector starts at `&`. No fixed positioning. Not on payment blocks.
+   When you move a property into block CSS, clear the Style field that set
+   it, because block CSS wins.
+5. **Store stylesheet** (after the MCP update). A site-wide rule that is not
+   a token: a font-face, a rule for a class used across many blocks. It
+   publishes separately and applies to every page, so ask first.
+6. **Custom block.** The change needs new markup or behavior. Use
+   `/aimee:custom-block`. It needs a developer and a deploy.
+7. **Storefront code.** Routing, app behavior and layout mechanics outside
+   the editor's controls. Tell the user it is a developer change. Never
+   write storefront CSS for a brand value.
+
+If a step is marked "after the MCP update" and the method is not in
+`list_sdk_methods`, say it is not available yet and offer the closest earlier
+step.
+
+## Shared sections
+
+A block inside a section entry changes every page that places the section.
+Check `cms.entries.usage` on the section and tell the user the count. Ask
+"everywhere or only this page".
+- Everywhere: write to the block inside the section.
+- Only this page: write block CSS on that page's `module` block (the block
+  that places the section), reaching in with a selector such as
+  `& .aimee-heading { font-size: 28px }`. A Style field on the section's
+  block cannot do this.
+
+## Values that do not change
+
+If the draft preview still shows the old value and Claude in Chrome is
+available, run `aimeeStyle.explain`:
+- `storefront_unlayered`: storefront CSS outside the layers wins. Report the
+  file and selector. It is a storefront code change.
+- `block_css` while you wrote a Style field: block CSS wins. Move the change
+  into the block CSS or clear it.
+- `branding_override` while you changed the store token: the block overrides
+  it. Change the override.
+- `store_stylesheet` while you wrote a block default: use a Style field.
+
+## Features that are off
+
+A link or block tied to a store feature (reviews, subscriptions, loyalty,
+wishlist) is controlled by the store setting, not by deleting markup. If the
+feature is off and the page still shows the link, the link is in storefront
+code: say so. Blocks the read marks `inactive` (after the MCP update) are hidden from
+shoppers already. Offer to remove them and write
+only after approval.
+
+## Header
+
+A store's header is a section made of blocks. Restoring sign in and sign up
+is one block write: add an `account_menu` block to the header section, or set
+`showSignUp` on the existing one. If the catalog has no `account_menu`, say
+the header blocks are not on this store yet.

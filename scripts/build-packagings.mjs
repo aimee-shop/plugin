@@ -21,9 +21,11 @@
 
 import { readFileSync, readdirSync, rmSync, mkdirSync, writeFileSync, copyFileSync, existsSync } from "node:fs";
 import { execFileSync } from "node:child_process";
-import { join, dirname } from "node:path";
+import { join, dirname, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { validateGeneratedRepo, HOSTED_MCP_URL } from "./validate-packagings.mjs";
+import { writeReferences } from "./generate-references.mjs";
+import { writeBrowserScripts } from "./build-browser-scripts.mjs";
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const SRC = join(ROOT, "aimee-shop");
@@ -142,7 +144,31 @@ function toAgentSkillsFrontmatter(entries, skillName, path) {
   return out;
 }
 
+// Files that sit next to a SKILL.md (references/, scripts/) ship with it.
+// Markdown gets the same slash-reference stripping as the skill body.
+function copySkillExtras(skill, destSkillDir) {
+  const srcDir = join(SRC, "skills", skill);
+  const walk = (dir) => {
+    for (const ent of readdirSync(dir, { withFileTypes: true })) {
+      const p = join(dir, ent.name);
+      if (ent.isDirectory()) walk(p);
+      else if (p !== join(srcDir, "SKILL.md")) {
+        const dest = join(destSkillDir, relative(srcDir, p));
+        if (ent.name.endsWith(".md")) write(dest, stripSlashRefs(readFileSync(p, "utf8")));
+        else {
+          mkdirSync(dirname(dest), { recursive: true });
+          copyFileSync(p, dest);
+        }
+      }
+    }
+  };
+  walk(srcDir);
+}
+
 // --- build ----------------------------------------------------------------
+
+await writeReferences();
+writeBrowserScripts();
 
 const DIST = join(ROOT, "dist");
 rmSync(DIST, { recursive: true, force: true });
@@ -180,6 +206,7 @@ for (const skill of skillDirs) {
     join(AP, "skills", skill, "SKILL.md"),
     renderSkill(toAgentSkillsFrontmatter(entries, skill, path), stripSlashRefs(body)),
   );
+  copySkillExtras(skill, join(AP, "skills", skill));
 }
 
 // Grok Build package (Claude-compatible layout under .grok-plugin/)
@@ -199,6 +226,7 @@ for (const skill of skillDirs) {
     join(GROK, "skills", skill, "SKILL.md"),
     renderSkill(entries, stripSlashRefs(body)),
   );
+  copySkillExtras(skill, join(GROK, "skills", skill));
 }
 for (const agent of agentFiles) {
   write(join(GROK, "agents", agent), readFileSync(join(SRC, "agents", agent), "utf8"));
@@ -331,6 +359,7 @@ for (const skill of skillDirs) {
     join(OPENAI, "skills", skill, "SKILL.md"),
     renderSkill(toAgentSkillsFrontmatter(entries, skill, path), stripSlashRefs(body)),
   );
+  copySkillExtras(skill, join(OPENAI, "skills", skill));
 }
 write(
   join(OPENAI, "README.md"),
@@ -390,7 +419,7 @@ validateGeneratedRepo(ROOT);
 if (process.argv.includes("--check")) {
   const diff = execFileSync(
     "git",
-    ["status", "--porcelain", "--", "dist", ".grok-plugin", ".cursor-plugin", ".agents"],
+    ["status", "--porcelain", "--", "dist", ".grok-plugin", ".cursor-plugin", ".agents", "aimee-shop/skills"],
     { cwd: ROOT, encoding: "utf8" },
   ).trim();
   if (diff) {

@@ -5,7 +5,8 @@ description: >
   first and makes the change there when it can. Use for "change the
   homepage", "edit the About page", "add a section to the product page",
   "update the menu", "change the footer", "rename this page", "add a
-  redirect", "change the colors or font" and "add a button or banner".
+  redirect", "change the colors or font", "add a button or banner" and
+  "make this heading bigger".
 ---
 
 # Change what the site shows
@@ -19,6 +20,58 @@ have read the store's CMS and checked the list in step 3.
 Call `whoami`, then `set_scope` with no arguments. If more than one store is
 listed and none is pinned, ask which one and pin it. Sign-in steps are in
 the `setup` skill (`/aimee:setup`).
+
+## Decision tree
+
+Work through these in order. The detail is in `references/`: `target.md`, `style-mapping.md`, and the
+generated `tokens.md`, `style-fields.md` and `block-parts.md`.
+
+1. **Resolve the target.** When the user points at something ("the hero
+   button", "the heading on /about", a block id), find the one block before
+   you change it. The user can name it by block id, `htmlId`, entry slug or
+   title plus its text, block type, or a storefront URL plus its text. Match
+   it in the block tree, ask which one when more than one matches, and
+   check for a shared section (`cms.entries.usage`): ask "everywhere or only
+   this page" before you write. Everywhere is the block inside the section.
+   Only this page is block CSS on the page's `module` block (the block that
+   places the section), reaching into the section. Never swap in a copy of
+   the section. Steps: `references/target.md`.
+2. **Classify the change.**
+   - Content (text, image, link): block content.
+   - Structure or order: the block tree.
+   - Visibility driven by a store feature (a reviews link while reviews are
+     off): a store setting, not a block edit. Offer to remove blocks that are
+     inactive for the store.
+   - Header chrome (sign in, sign up, menu, search, cart, logo): blocks in
+     the store's header section. Restoring sign in and sign up is an
+     `account_menu` block there, or `showSignUp` on the one that exists.
+     The promo bar is a promo banner block: its color is that block's own
+     fields, not a Branding color.
+   - Style: the ladder below.
+3. **Style ladder.** Take the first step that fits. Detail, origins and
+   examples: `references/style-mapping.md`.
+   1. A site-wide brand value is a Branding token: a color, the heading
+      type scale, a button size or look.
+   2. A change to one block, where a Style field exists, is that Style field
+      (padding, width, background, text color, font size, heading `size`).
+   3. Nested headings or buttons inside one block are a branding override
+      on that block.
+   4. Anything fields and tokens cannot express is block CSS: letter
+      spacing, text transform, hover effects, inner parts.
+   5. A site-wide rule that is not a token is the store stylesheet.
+   6. New structure or behavior is a custom block, which needs a developer
+      (`/aimee:custom-block`).
+   7. Routing or app behavior is storefront code. Never write storefront CSS
+      for a brand value.
+4. **Show, approve, write, check.** Show before and after values and wait for
+   a yes. Write a draft, open the draft preview, publish with one
+   confirmation, then read the block back. If a value does not change on the
+   page and Claude in Chrome is available, run `aimeeStyle.explain` on the
+   element: it names the origin that wins (`references/target.md`).
+
+Tools marked "after the MCP update" in the references are not on every
+deployment yet. Check `list_sdk_methods`. If a method is missing, say so and
+use the admin page named in step 4; do not invent a substitute.
 
 ## 2. Read the CMS before you propose anything
 
@@ -146,7 +199,10 @@ approves. `get_sdk_method` names the tool for each method.
   change the live site at once. To prepare a change first, use
   `cms.entries.saveDraft`, then `cms.entries.publishDraft` after the user
   approves. A `blocks` list in a draft replaces all blocks, so send every
-  block.
+  block, and send each existing block's `id` back with it (after the MCP
+  update) so block ids stay stable. A block without an `id` is a new block.
+  Prefer the single-block writes (`updateBlock`, `addBlock`) when one block
+  changes.
 - A new page is `cms.entries.create` in the pages collection, then
   `cms.entries.publish`.
 - A reusable section changes every page and product that uses it. Check
@@ -156,8 +212,11 @@ approves. `get_sdk_method` names the tool for each method.
   list.
 - `cms.navigation.replaceTree` replaces the whole menu. Send every item you
   read, with your change.
-- `stores.configuration.update` replaces `themeSettings` as a whole. Send
-  back everything you read, with only the agreed fields changed.
+- `stores.configuration.update` replaces `themeSettings` as a whole. Until
+  `stores.configuration.patchTheme` is available (after the MCP update), send
+  back everything you read, with only the agreed fields changed. Once it is
+  available, use it with one `set` or `remove` op per changed path and never
+  send the whole object.
 
 Read the change back with `sdk_read`. If a write tool is not available, tell
 the user which Content or Store settings page of the admin to use.
