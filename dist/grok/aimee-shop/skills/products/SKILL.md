@@ -92,3 +92,19 @@ Show created against failed. Read the products back with `sdk_read`
 (`products.list`). Then page `get_setup_checklist` and read the
 `catalog-products` and `pricing` items: `EMPTY` means nothing was created,
 and `unknown` is not success.
+
+## Linking products
+
+A relation links one product to another. Pick the type by what it should do
+on the store. Check the method with `get_sdk_method` for
+`products.relations.create`.
+
+Type meanings:
+
+- `cross_sell`: "Suggested add-ons. Shown on this product's page and in the cart."
+- `upsell`: "A better or pricier version of this product. Shown as Upgrade on this product's page."
+- `accessory`: "Add-ons made for this product. Shown on this product's page only."
+- `compatible_with`: "Products this one fits or works with. Shown as Works with. Usually set on the add-on, pointing at the main product."
+
+`symmetric: true` also writes the link back from the target. It is refused
+for `upsell`.
