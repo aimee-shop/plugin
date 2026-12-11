@@ -16,16 +16,21 @@ packagings:
     - node scripts/build-packagings.mjs --check
 
 # Runs the aimee-shop/evals cases against the skills with `claude plugin eval`.
-# Each case is run 3 times and must pass 2 of 3. Needs ANTHROPIC_API_KEY as a
-# CI variable; without it the job is not created.
+# Each case is run 3 times and must pass 2 of 3. Runs automatically when a skill
+# or an eval changes, and can be started by hand on any other pipeline. Needs
+# ANTHROPIC_API_KEY as a CI variable; without it no rule matches and the job is
+# not created.
 content-evals:
   stage: verify
   image: node:22
   rules:
     - if: $ANTHROPIC_API_KEY
       changes:
-        - aimee-shop/**/*
-        - package.json
+        - aimee-shop/skills/**/*
+        - aimee-shop/evals/**/*
+    - if: $ANTHROPIC_API_KEY
+      when: manual
+      allow_failure: true
   script:
     - npm install -g @anthropic-ai/claude-code
     - cd aimee-shop
