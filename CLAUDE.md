@@ -20,6 +20,9 @@ the plugin, see `README.md`.
   from the pinned `@aimee.shop/blocks/definitions`. Commit the output with your
   change. To update the references, re-pin `@aimee.shop/blocks` in
   `package.json` and rebuild.
+- The build also bundles `aimee-shop/skills/content/scripts/aimee-inspect.js`
+  and `aimee-style.js` from the pinned `@aimee.shop/blocks` inspect IIFE and the
+  wrappers in `scripts/browser/`.
 - `node --test scripts/*.test.mjs` -- validator, browser script and content
   skill tests.
 - `cd aimee-shop && claude plugin eval . --runs 3 --threshold 0.6` -- run the

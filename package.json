@@ -9,7 +9,7 @@
     "test": "node --test scripts/*.test.mjs"
   },
   "devDependencies": {
-    "@aimee.shop/blocks": "0.11.0-dev.146",
+    "@aimee.shop/blocks": "0.11.0-dev.148",
     "jsdom": "^26.1.0"
   }
 }

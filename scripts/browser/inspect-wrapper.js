@@ -12,8 +12,11 @@
     return String(s).replace(/\s+/g, " ").trim().toLowerCase();
   };
 
+  // The block chain and source from the blocks module, plus the page URL.
   var lookup = function (element) {
-    return element ? blocks.inspectElement(element) : null;
+    if (!element) return null;
+    var found = blocks.inspectElement(element);
+    return { blocks: found.blocks, source: found.source, url: location.href };
   };
 
   // Shortest selector that finds the element again: an id, or a tag path.

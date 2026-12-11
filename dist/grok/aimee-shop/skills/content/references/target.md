@@ -61,7 +61,7 @@ Use these only when Claude in Chrome tools are available (`tabs_context_mcp`,
 add what reads cannot: the element the user means, and why a value renders as
 it does. Never ask the user to install a browser tool.
 
-Paste a script from `scripts/` into `javascript_tool` once per tab. Each
+Paste a script from `scripts/` (each is self-contained) into `javascript_tool` once per tab. Each
 defines one global.
 
 `aimee-inspect.js` defines `aimeeInspect`:
@@ -73,10 +73,13 @@ defines one global.
   click in `window.__aimeePick`. Ask the user to click the element they
   mean, then read `window.__aimeePick`.
 
-Each lookup returns, in one call, the innermost block and its ancestors as
-`[{ blockId, blockType, sectionId, htmlId }]`, the page root as `{ source,
-entryId, collection, slug }`, and the page URL. Feed the ids into step 5
-above.
+Each lookup returns, in one call, `{ blocks, source, url }`:
+- `blocks`: the block chain, innermost first, as `[{ blockId, blockType,
+  sectionId, htmlId }]` (`sectionId` and `htmlId` only when present);
+- `source`: `{ source, entryId, collection, slug }` for the page root, or
+  `null` outside a rendered root;
+- `url`: the page URL.
+Feed the ids into step 5 above.
 
 The scripts read `data-aimee-block-id`, `data-aimee-block-type`,
 `data-aimee-section-id`, `data-aimee-entry-id`, `data-aimee-source`,
@@ -84,11 +87,16 @@ The scripts read `data-aimee-block-id`, `data-aimee-block-type`,
 blocks version renders none of them. Say so and use the reads above.
 
 `aimee-style.js` defines `aimeeStyle`:
-- `aimeeStyle.snapshot(target, { depth: 2 })`: the element and up to 25
-  descendants (headings, text, buttons, links, images), with the values that
-  differ from browser defaults.
-- `aimeeStyle.explain(target)`: where each value comes from, one origin per
-  property:
+- `aimeeStyle.snapshot(target, { depth: 2 })` returns `{ root, count,
+  truncated }`: the element and its descendants (at most 25 nodes), each with
+  `tag`, `role`, `text`, `rect` and `styles` holding only the values that
+  differ from browser defaults. `truncated` is true when nodes were left out.
+- `aimeeStyle.explain(target)` returns `{ properties, unreadable }`. Each
+  property has `property`, `value` (the declared value), `computed`,
+  `origin`, `layer`, `important`, and `file` and `selector` for the winning
+  rule (absent for inline style), plus `variables` when the value went
+  through custom properties. `unreadable` lists stylesheets the browser would
+  not let the script read; their rules are not in the result. Origins:
   - `block_default`: the block's own CSS.
   - `branding_token`: a Branding value set for the store.
   - `store_stylesheet`: the store stylesheet.
