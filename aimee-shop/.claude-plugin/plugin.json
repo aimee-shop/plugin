@@ -4,7 +4,7 @@
   "displayName": "Aimee",
   "icon": "./assets/logo.png",
   "description": "Build and run an online store on Aimee from chat: catalog, pricing, shipping, taxes, and discounts over a hosted OAuth MCP (deletes and sensitive changes ask you to confirm), and six skills: store setup and launch check, products, storefront build, app build, content changes, and custom blocks.",
-  "version": "0.0.21",
+  "version": "0.0.22",
   "author": {
     "name": "Aimee",
     "email": "support@aimee.shop"
