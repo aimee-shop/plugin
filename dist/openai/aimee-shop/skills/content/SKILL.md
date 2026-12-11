@@ -198,7 +198,10 @@ approves. `get_sdk_method` names the tool for each method.
   change the live site at once. To prepare a change first, use
   `cms.entries.saveDraft`, then `cms.entries.publishDraft` after the user
   approves. A `blocks` list in a draft replaces all blocks, so send every
-  block.
+  block, and send each existing block's `id` back with it (after the MCP
+  update) so block ids stay stable. A block without an `id` is a new block.
+  Prefer the single-block writes (`updateBlock`, `addBlock`) when one block
+  changes.
 - A new page is `cms.entries.create` in the pages collection, then
   `cms.entries.publish`.
 - A reusable section changes every page and product that uses it. Check

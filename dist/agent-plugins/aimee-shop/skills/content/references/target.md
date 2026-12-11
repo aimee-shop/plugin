@@ -40,7 +40,8 @@ Methods marked "after the MCP update" are not on every deployment yet. Check
    - Block id or `htmlId`: exact match in the tree.
    - Text or heading: compare to `label`. If the tree has no match,
      `cms.content.search` (after the MCP update) across entries and
-     sections.
+     sections. Each hit carries `htmlId`, `isSection` and, for a section,
+     `sectionUsageCount`.
    - Block type: all blocks of that type on the entry.
 4. **Resolve ambiguity.** If more than one block matches, list the
    candidates (type, label, position, `htmlId`) and ask which one. Never
@@ -48,8 +49,9 @@ Methods marked "after the MCP update" are not on every deployment yet. Check
 5. **Read the one block.** `cms.blocks.get` (after the MCP update), or the
    block from `cms.entries.get`.
 6. **Check for a shared section.** A block with a `sectionId` sits in a
-   section that other pages place. Run `cms.entries.usage` on that section,
-   tell the user the count, and ask "everywhere or only this page" before
+   section that other pages place. Take the count from the search hit's
+   `sectionUsageCount`, or run `cms.entries.usage` on that section, tell the
+   user the count, and ask "everywhere or only this page" before
    writing (`references/style-mapping.md`, "Shared sections").
 
 ## Optional: browser scripts
