@@ -20,6 +20,10 @@ unavailable, use the full Content > Blocks catalog in admin, not just the
 picker. If neither gives you a complete catalog, say what you could not
 verify and stop. Do not treat a partial or unavailable catalog as empty.
 
+A button that adds a product to the cart is built in: the `cta` block with
+`action: add_to_cart`. Do not make a custom block for it; use the `content`
+skill (`/aimee:content`).
+
 Prefer a fitting built-in or clean composition, then a registered custom
 type with a deployed renderer. Check authorable fields, behavior and CMS
 placement, using the
