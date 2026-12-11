@@ -44,54 +44,81 @@ store has no product templates, menus or pages without having listed them.
 
 ## 3. CMS vs code
 
-For requests about blocks or page layout, decide in this order. Tell the
-user which step you chose and why, naming the block and destination when
-applicable.
+For block or page layout requests, read the catalog and then choose what
+fits. Tell the user which option you chose and why, including the block
+type and its destination: a reusable section for shared content, a product
+template for a product page layout, or a page for a one-off.
 
-1. **Reuse a block.** Read `cms.blocks.catalog` with `sdk_read` for the
-   pinned store. Check the fields of built-in Aimee blocks and registered
-   custom blocks, including combinations of blocks. If the tool is
-   unavailable, check Content > Blocks in admin with the user; do not
-   treat an unread catalog as empty.
-2. **Choose where it goes.** Use a reusable section for content shared
-   across pages or products, a product template for a product page layout,
-   or a page for one page. If an existing block fits, place it there
-   (after approval under "Make the CMS change") and stop. For example:
-   "Reuse the accordion in a section because these same FAQs appear on
-   three product pages."
-3. **Define a custom block** only when no existing block can do it. Name
-   the missing behavior and use the `custom-block` skill.
-   The editor places the new block in the destination chosen above.
-4. **Use storefront page code** only for logic that cannot be a block,
-   such as a checkout flow. Explain why a block cannot handle it.
+**Read the full catalog.** Inspect `cms.blocks.catalog` with
+`get_sdk_method`, then call `sdk_read` for the pinned store. Follow each
+returned `catalog_cursor` as a top-level `sdk_read` input (not in `args`)
+on the same store until there is no next cursor. For an oversized record,
+concatenate the decoded `fragment` strings for that record in order, then
+parse the combined JSON. If a read fails, is incomplete, or the tool is
+unavailable, use the full Content > Blocks catalog in admin for that store
+(not just the picker). If you cannot verify the catalog, say so. An unread
+or partial catalog is not empty: do not conclude there is no match or
+propose a new type on that basis.
 
-For changes that are not blocks, use the matching CMS surface below.
+1. **Prefer a built-in or a clean composition of built-ins.** Check that
+   the authorable fields, behavior, CMS placement and deployed storefront
+   renderer fit. Do not force a poor fit or write delivery-only fields.
+   Use the [Content Blocks reference](https://docs.aimee.shop/docs/sdk/content/blocks)
+   for fields and usage, not as proof of what's available on this store.
+2. **Reuse a registered custom type** if built-ins do not fit and the
+   existing schema and deployed renderer do. A hidden match is not
+   selectable: if it is the right fit, discuss whether to show it in the
+   picker and get approval first; do not create a duplicate. If a matching
+   registered type lacks a renderer, ask a developer to map and deploy
+   that type rather than registering a copy.
+3. **Propose a new custom type** only when an editor-placeable component
+   is needed and none of the above fits. Name the missing behavior or data
+   shape and who will build and deploy it. Use the `custom-block` skill. Code owns the component, definition source and
+   renderer mapping; editors own the instance values and placement.
+
+Use the matching owner for requests beyond a block:
 
 - CMS (store data, changed in admin or through the MCP):
   - pages, blog posts, support and legal articles: entry title, excerpt,
     featured image, blocks, page background and text color, visibility by
     country, drafts and scheduling
-  - blocks: text, heading, image, gallery, video, video lightbox, embed,
-    hero, CTA button, promo banner, card grid, comparison table, accordion,
-    tabs, quote, code, divider, spacer, columns, container (background,
-    padding, height, width), product card, product grid, hosted form embed,
-    custom, reusable section; each block can be limited by device or country
   - product pages: product page templates (gallery, buy box notes, details
     panels and their titles, relation bands, sections), per-product
     sections, and which template a product or the store uses
-  - menus (header and footer), the footer entry, the promo bar
+  - menus (header and footer) and the footer entry; promo bar messages are
+    Promo Banner blocks in an optional section assigned above navigation
+    where the storefront supports that placement. If assignment is not
+    supported, check which CMS entry the current storefront reads before
+    proposing edits. Do not create a section by guessing its slug.
   - redirects, SEO titles and descriptions, media assets
   - product and category names, descriptions and images
   - branding (theme settings): colors, gradients, fonts, base text size,
     page width, corner radius, button styles, logos, store name, tagline,
     social links
-- Code (storefront repo): routes that are not CMS pages; interface wording kept
+- Code (storefront repo): layout or spacing beyond CMS and Branding controls;
+  routes that are not CMS pages; interface wording kept
   in the storefront's message files (button labels, stock and subscription wording,
   consent and checkout lines, form labels); contact and other forms with
   their own handling; checkout and account flows; integrations such as
   analytics, consent and A/B testing.
 - Platform gap: a missing CMS capability that a custom block cannot supply
   (for example, an unsupported publishing workflow).
+
+Examples (check the target store before acting):
+
+- "Show the same FAQ on three product pages": use an `accordion` in a
+  reusable section so editors maintain one copy.
+- "Make the landing page button open a video": use a `cta` with
+  `action: video` on that page when the deployed renderer supports the
+  video URL. This is not a platform gap.
+- "Let editors set the end time on a sale countdown": reuse a fitting
+  registered and rendered `custom:countdown` in the sale page or shared
+  section. If no suitable type fits, a developer builds and deploys a
+  component that counts down to an editor-supplied datetime.
+- "Change what happens when a shopper submits checkout": storefront code,
+  not a CMS block; hand off the checkout behavior to the developer.
+- "Add a publishing approval step the CMS does not support": platform
+  gap; ask Aimee for the missing workflow rather than building a block.
 
 ## 4. Make the CMS change
 

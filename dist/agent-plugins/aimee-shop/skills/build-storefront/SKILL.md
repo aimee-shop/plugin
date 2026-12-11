@@ -22,7 +22,11 @@ separate step a person does.
 for a new project, the current directory for an existing app.
 
 To change content or layout on a storefront that already reads the CMS, use
-the `content` skill before editing code.
+the `content` skill before editing code. Prefer a
+fitting built-in or clean composition from the target store's catalog.
+Keep merchant content in the CMS and checkout and other storefront behavior
+in code. For a new editor-placeable component that cannot reuse an existing
+type, follow the `custom-block` skill.
 
 ## Progress file
 
@@ -201,7 +205,10 @@ store.
 - CMS content renders through `BlockRenderer` from `@aimee.shop/blocks`,
   with the blocks stylesheet imported once in the root layout.
   `product_card` and `product_grid` blocks need the resolved `products` map
-  passed in.
+  passed in. Check the installed renderer against the
+  [Content Blocks reference](https://docs.aimee.shop/docs/sdk/content/blocks).
+  Do not reimplement a fitting built-in. For a registered custom type, map
+  its exact `custom:...` key in `BlockRenderer.components`.
 
 ## Accessibility
 

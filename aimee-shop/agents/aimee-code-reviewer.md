@@ -52,8 +52,9 @@ Keys and project:
 
 Blocks:
 
-- CMS content renders through `BlockRenderer`; no re-implemented block
-  components.
+- Render CMS content through `BlockRenderer`; do not reimplement a fitting
+  built-in. A registered custom block uses its exact `custom:...` type in
+  `BlockRenderer.components`, with the mapping deployed before schema upload.
 - `product_card` and `product_grid` blocks receive the resolved `products`
   map.
 - Props match the block content types; no `as any` to force a shape.
@@ -67,10 +68,13 @@ the CMS place it belongs. Report each as a warning.
 - A heading, subtitle or body copy on a route: the CMS entry for that page
   (title, excerpt, blocks). For example, an `/about` route with a hard-coded
   "About Us" H1 and subtitle should render the CMS entry.
-- A button or link inside page content: a CTA, hero or card grid block.
+- A button or link inside page content: a fitting block in the store's
+  catalog (for example, a supported CTA video action).
 - Header or footer links: the header or footer menu.
 - Footer text, phone numbers, address or logo: the footer entry.
-- A promo strip message or link: the promo bar entry.
+- A promo strip message or link: a Promo Banner block in the optional
+  section assigned above navigation where supported. Otherwise name the
+  existing CMS source after checking how the storefront reads the strip.
 - Product page copy, panels or sections, including text added or moved by a
   script, DOM edits or a slug or SKU check: the product page template or the
   product's sections.
@@ -79,12 +83,13 @@ the CMS place it belongs. Report each as a warning.
 - Colors, fonts, base text size, page width or logos: Branding.
 - A copy of CMS content kept as a fallback or seed file.
 
-Do not flag interface wording in message files (button labels, stock and
-subscription wording, consent and checkout lines, form labels), or checkout
-and account logic. For a missing block behavior, follow the `content` skill
-(`/aimee:content`): check the store catalog before suggesting a new custom
-block. Report gaps that a custom block cannot fill to the Aimee team;
-do not hardcode the content in a page.
+Do not flag interface wording in message files, checkout and account
+logic, or layout mechanics the CMS and Branding cannot control. Follow the
+`content` skill (`/aimee:content`) for the full catalog check and placement:
+prefer a fitting built-in or clean composition, then a registered and
+rendered custom type. A missing editor-placeable component is developer
+work, with its values in CMS. Report missing platform capabilities (such
+as unsupported publishing) to Aimee; do not hardcode content in a page.
 
 ## Accessibility
 

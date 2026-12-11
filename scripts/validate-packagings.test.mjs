@@ -146,6 +146,7 @@ const readSource = (...parts) => readFileSync(join(SOURCE, ...parts), "utf8");
 // Collapses wrapped Markdown lines so phrases can be matched.
 const flat = (text) => text.replace(/\s+/g, " ");
 const contentSkill = () => flat(readSource("skills", "content", "SKILL.md"));
+const customBlockSkill = () => flat(readSource("skills", "custom-block", "SKILL.md"));
 
 test("[CMSF-01] content skill description names what it triggers on", () => {
   const description = contentSkill().split("---")[1];
@@ -164,8 +165,10 @@ test("[CMSF-02] content skill reads the CMS before it writes", () => {
   }
 });
 
-test("[CMSF-03] content skill names the gap as a platform request, not repo work", () => {
+test("[CMSF-03] content skill distinguishes a custom component, code work and a platform request", () => {
   const skill = contentSkill();
+  assert.match(skill, /Propose a new custom type.*editor-placeable component.*who will build and deploy it/);
+  assert.match(skill, /Code \(storefront repo\): layout or spacing beyond CMS and Branding controls/);
   assert.match(skill, /Name the missing block, field or option/);
   assert.match(skill, /request for the Aimee team/);
   assert.match(skill, /do not ask the user to connect or edit their storefront repo/);
@@ -178,6 +181,8 @@ test("[CMSF-04] content skill carries the CMS, code and platform gap list", () =
   for (const item of ["product page templates", "footer entry", "promo bar", "redirects", "SEO titles", "branding"]) {
     assert.ok(cms.includes(item), item);
   }
+  assert.match(cms, /Promo Banner blocks in an optional section assigned above navigation where the storefront supports that placement/);
+  assert.match(cms, /If assignment is not supported, check which CMS entry the current storefront reads/);
   for (const item of ["routes that are not CMS pages", "message files", "checkout and account flows", "analytics, consent and A/B testing"]) {
     assert.ok(code.includes(item), item);
   }
@@ -190,6 +195,7 @@ test("[CMSF-05] code reviewer flags hardcoded content and names the CMS place", 
   for (const place of ["CMS entry", "footer menu", "footer entry", "product page template"]) {
     assert.ok(agent.includes(place), place);
   }
+  assert.match(agent, /Promo Banner block in the optional section assigned above navigation where supported/);
 });
 
 test("[CMSF-07] setup, build-storefront and products point to the content skill", () => {
@@ -209,29 +215,107 @@ function assertInOrder(text, phrases) {
 
 test("[CBLK-09] content chooses reuse and placement before a new block or page code", () => {
   const skill = contentSkill().split("## 3. CMS vs code")[1].split("- CMS (store data")[0];
-  assert.match(skill, /Tell the user which step you chose and why/);
+  assert.match(skill, /Tell the user which option you chose and why, including the block type and its destination/);
   assertInOrder(skill, [
-    "cms.blocks.catalog", "built-in Aimee blocks and registered custom blocks",
-    "reusable section for content shared across pages or products",
-    "product template for a product page layout", "page for one page",
-    "If an existing block fits", "and stop", "only when no existing block can do it",
-    "/aimee:custom-block", "storefront page code** only for logic that cannot be a block",
+    "reusable section for shared content",
+    "product template for a product page layout", "page for a one-off",
+    "cms.blocks.catalog", "Prefer a built-in or a clean composition",
+    "Reuse a registered custom type", "Propose a new custom type",
+    "none of the above fits", "/aimee:custom-block",
   ]);
 });
 
 test("[CBLK-10] custom-block checks for reuse before defining, deploying, uploading and placing", () => {
-  const skill = flat(readSource("skills", "custom-block", "SKILL.md")).split("---").at(-1);
+  const skill = customBlockSkill().split("---").at(-1);
   assertInOrder(skill, [
     "cms.blocks.catalog", "sdk_read", "If an existing block fits, stop here",
     "definition and component together in the storefront repo", "defineCustomBlock",
-    "starting with `custom:`", "BlockRenderer", "keyed by the exact type",
-    "Deploy the storefront component before uploading", "cms.blocks.publish",
+    "starting with `custom:`", "BlockRenderer.components", "keyed by the exact type",
+    "before uploading the definition", "cms.blocks.publish",
     "Wait for the user's confirmation", "call `cms.blocks.publish` via `sdk_write`",
-    "Content > Blocks", "Upload definitions", "pick the new block",
-    "reusable section", "product template", "page for one page",
+    "Content > Blocks", "Upload definitions", "pick the block",
+    "reusable section", "product template", "page for a one-off",
   ]);
   for (const kind of ["short_text", "long_text", "rich_text", "number", "boolean", "date",
     "datetime", "url", "select", "asset_reference", "content_reference", "product_reference", "repeater"]) {
     assert.ok(skill.includes(`\`${kind}\``), kind);
   }
+});
+
+test("[CBG-01] both skills exhaust the scoped catalog and handle hidden or unavailable matches", () => {
+  const content = contentSkill();
+  const custom = customBlockSkill();
+  for (const skill of [content, custom]) {
+    assertInOrder(skill.toLowerCase(), [
+      "cms.blocks.catalog", "catalog_cursor", "top-level", "on the same store until there is no next cursor",
+      "concatenate the decoded `fragment` strings", "in order", "parse the combined JSON",
+      "full Content > Blocks catalog",
+    ].map((phrase) => phrase.toLowerCase()));
+    assert.match(skill, /(?:partial catalog is not empty|Do not treat a partial or unavailable catalog as empty)/);
+    assert.match(skill, /hidden match is not selectable/);
+    assert.match(skill, /(?:not create a duplicate|not a duplicate)/);
+    assert.match(skill, /https:\/\/docs\.aimee\.shop\/docs\/sdk\/content\/blocks/);
+  }
+  assert.match(content, /Check that the authorable fields, behavior, CMS placement and deployed storefront renderer fit/);
+  assert.match(content, /do not conclude there is no match or propose a new type on that basis/);
+  assert.match(custom, /If neither gives you a complete catalog, say what you could not verify and stop/);
+});
+
+const blockChoiceFixtures = [
+  {
+    request: "Show the same FAQ on three product pages",
+    guidance: ["`accordion`", "reusable section", "maintain one copy"],
+  },
+  {
+    request: "Make the landing page button open a video",
+    guidance: ["`cta`", "`action: video`", "on that page", "deployed renderer supports"],
+  },
+  {
+    request: "Let editors set the end time on a sale countdown",
+    guidance: ["registered and rendered `custom:countdown`", "sale page or shared section",
+      "If no suitable type fits", "developer builds and deploys", "editor-supplied datetime"],
+  },
+  {
+    request: "Change what happens when a shopper submits checkout",
+    guidance: ["storefront code", "not a CMS block", "to the developer"],
+  },
+  {
+    request: "Add a publishing approval step the CMS does not support",
+    guidance: ["platform gap", "ask Aimee for the missing workflow", "rather than building a block"],
+  },
+];
+
+test("[CBG-02] storefront examples route five requests to the right type, placement or owner", () => {
+  const examples = contentSkill().split("Examples (check the target store before acting): ")[1].split(" ## 4.")[0];
+  for (const { request, guidance } of blockChoiceFixtures) {
+    const example = examples.split(" - ").find((line) => line.includes(`"${request}"`));
+    assert.ok(example, request);
+    assertInOrder(example, guidance);
+  }
+  assertInOrder(contentSkill(), [
+    "Reuse a registered custom type", "built-ins do not fit", "existing schema and deployed renderer do",
+    "map and deploy that type rather than registering a copy", "Propose a new custom type",
+    "Name the missing behavior or data shape", "who will build and deploy it",
+  ]);
+});
+
+test("[CBG-03] custom block guidance separates deployment, schema, visibility and placement", () => {
+  const skill = customBlockSkill();
+  assertInOrder(skill, [
+    "If you lack access", "hand off the proposed type", "Do not upload a definition or place an instance",
+    "https://docs.aimee.shop/docs/guides/custom-blocks", "@aimee.shop/blocks/definitions",
+    "stable name starting with `custom:` and a nonempty suffix",
+    "BlockRenderer.components", "[countdownDefinition.type]: Countdown",
+    "Deploy the storefront component and mapping before uploading the definition",
+    "## 3. Upload definitions, not code", "Once the storefront deploy is live",
+    "Wait for the user's confirmation", "cms.blocks.publish` via `sdk_write",
+    "Upload only the schema, never the component source or scripts",
+    "## 4. Change picker visibility only if needed",
+    "does not remove or stop rendering existing instances or create a schema version",
+    "get explicit approval before changing visibility",
+    "cms.blocks.setHidden", "`hidden: false` to show it", "`hidden: true` to hide it",
+    "Show in picker or Hide from picker", "## 5. Place the registered type",
+    "separate approval for placement and publishing", "not approval to add an instance",
+    "Preview the authored content and verify it renders on the storefront",
+  ]);
 });

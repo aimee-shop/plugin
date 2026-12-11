@@ -11,24 +11,45 @@ description: >
 ## 1. Check the store's catalog first
 
 Confirm the store with `whoami` and `set_scope` as in the `setup` skill. Look up `cms.blocks.catalog` with `get_sdk_method` and
-call it with `sdk_read`. Check both built-in and registered custom blocks:
-compare their fields with what editors need to change, including what a
-combination of blocks can do. If SDK reads are unavailable, have the user
-check Content > Blocks in admin before proceeding.
+call it with `sdk_read`. Follow each returned `catalog_cursor` as a
+top-level `sdk_read` input on the same store until there is no next cursor.
+Concatenate the decoded `fragment` strings for each split record in order,
+then parse the combined JSON. If the SDK read fails, is incomplete, or is
+unavailable, use the full Content > Blocks catalog in admin, not just the
+picker. If neither gives you a complete catalog, say what you could not
+verify and stop. Do not treat a partial or unavailable catalog as empty.
 
-If an existing block fits, stop here. Name the type, explain why it fits,
-and use the `content` skill for placement. If it is
-hidden, point that out instead of creating a duplicate. Only continue if
-you can name the behavior the catalog cannot supply.
+Prefer a fitting built-in or clean composition, then a registered custom
+type with a deployed renderer. Check authorable fields, behavior and CMS
+placement, using the
+[Content Blocks reference](https://docs.aimee.shop/docs/sdk/content/blocks)
+and the storefront's installed version. If an existing block fits, stop
+here: name the type and destination and use the `content` skill for placement. A hidden match is not selectable; discuss
+visibility (step 4), not a duplicate. If the matching custom type has no
+deployed renderer, ask a developer to map and deploy that exact type.
+
+Only continue for a new editor-placeable component. Name the behavior or
+data shape the catalog cannot supply. For checkout or other code-owned
+behavior, or a platform gap such as unsupported publishing, use the
+`content` skill to route the request instead.
+
+If you lack access to the storefront repo or a developer who can deploy,
+hand off the proposed type, fields, behavior and placement to the storefront
+developer. Do not upload a definition or place an instance; offer an
+existing CMS option only if it meets the merchant's needs.
 
 ## 2. Keep the definition and component together in the storefront repo
 
 Follow the storefront's component layout. For example, keep the definition
 for `custom:countdown` and its React component under `blocks/countdown/`.
-Use `defineCustomBlock` from the storefront's version of the Aimee blocks
-package. Give the type a stable name starting with `custom:`. Define only
-what editors set; the component implements the behavior. For a countdown,
-the editor supplies the end time and the component counts down to it.
+Follow the runnable
+[countdown example](https://docs.aimee.shop/docs/guides/custom-blocks) for the
+definition, component, renderer map and upload JSON. Check that the
+storefront's version supports `defineCustomBlock` from
+`@aimee.shop/blocks/definitions`. Give the type a stable name starting with
+`custom:` and a nonempty suffix. A namespaced type is not the legacy
+bare `custom` block. Define only what editors set in `block.content`;
+display settings are separate and the component implements the behavior.
 
 The definition has a type, label, description and fields. Use merchant
 field kinds: `short_text`, `long_text`, `rich_text`, `number`, `boolean`,
@@ -36,9 +57,50 @@ field kinds: `short_text`, `long_text`, `rich_text`, `number`, `boolean`,
 `product_reference` and `repeater`. For example, a countdown field can be
 `{"key":"endsAt","label":"Ends at","type":"datetime","required":true}`.
 
-Pass the storefront component to `BlockRenderer` keyed by the exact type
-name from the definition. Without a matching component the block renders
-nothing. Deploy the storefront component before uploading the definition.
+Use the server-side `BlockRenderer.components` map keyed by the exact type
+from the definition, for example `components={{ ...components, [countdownDefinition.type]: Countdown }}`.
+Preserve existing renderer props and mappings. Without a matching component
+the block renders nothing. Deploy the storefront component and mapping
+before uploading the definition.
+
+If the guide is unavailable, this minimal countdown works in a React
+storefront with custom block support. Put the definition beside the client
+component, then import both at the server-side renderer:
+
+```ts
+import { defineCustomBlock } from '@aimee.shop/blocks/definitions';
+
+export const countdownDefinition = defineCustomBlock({
+  type: 'custom:countdown',
+  label: 'Countdown',
+  description: 'Counts down to an editor-set end time.',
+  fields: [{ key: 'endsAt', label: 'Ends at', type: 'datetime', required: true }],
+});
+```
+
+```tsx
+'use client';
+
+import { useEffect, useState } from 'react';
+import type { BlockComponentProps } from '@aimee.shop/blocks';
+
+export function Countdown({ content }: BlockComponentProps) {
+  const end = typeof content.endsAt === 'string' ? Date.parse(content.endsAt) : NaN;
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => {
+    const tick = () => setNow(Date.now());
+    tick();
+    const timer = window.setInterval(tick, 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+  if (!Number.isFinite(end) || now === null) return null;
+  const seconds = Math.ceil((end - now) / 1000);
+  return <p>{seconds > 0 ? `Ends in ${seconds} seconds` : 'Ended'}</p>;
+}
+```
+
+Map the component using the exact key above. For upload, serialize
+`{ definitions: [countdownDefinition] }` to JSON, not component code.
 
 ## 3. Upload definitions, not code
 
@@ -57,10 +119,28 @@ Upload only the schema, never the component source or scripts. Check the
 returned types and versions or verify them in Content > Blocks. If the
 upload is refused, report the definition errors; do not place the block.
 
-## 4. Place the registered type
+## 4. Change picker visibility only if needed
 
-In the builder, pick the new block, fill in its fields and preview it. Use
-a reusable section for content shared across pages or products, a product
-template for a product page layout, or a page for one page. Follow the
-`content` skill for usage checks, drafts and approval:
-uploading a definition is not approval to change live content.
+Hidden custom types are not selectable for new placements. Hiding a
+registered custom type does not remove or stop rendering existing
+instances or create a schema version. Explain the store, type and effect
+and get explicit approval before changing visibility.
+
+- MCP: look up `cms.blocks.setHidden` with `get_sdk_method`, then call
+  `sdk_write` with `{ type, hidden }` for the same store. Use `hidden: false`
+  to show it, or `hidden: true` to hide it. The write is immediate.
+- Admin: use Show in picker or Hide from picker in Content > Blocks.
+
+Read back the catalog or check the admin status. Do not reupload a schema
+just to change visibility.
+
+## 5. Place the registered type
+
+Follow the `content` skill for usage checks and separate
+approval for placement and publishing. Approval to register a schema or
+change picker visibility is not approval to add an instance or change live
+content. After placement is approved, pick the block in the builder and
+fill in its fields: use a reusable section for shared content, a product
+template for a product page layout, or a page for a one-off. Preview the
+authored content and verify it renders on the storefront; a registry
+receipt does not prove rendering works.
