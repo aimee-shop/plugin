@@ -77,6 +77,19 @@ propose a new type on that basis.
    shape and who will build and deploy it. Use the `custom-block` skill. Code owns the component, definition source and
    renderer mapping; editors own the instance values and placement.
 
+**Add to cart.** A button that adds a product to the cart is the built-in
+`cta` block, not a custom block. Its content is `text` plus
+`"action": "add_to_cart"` and
+`"addToCart": { "variantId": "<variant uuid>", "quantity": 1 }`, with no
+`url` or `newTab`. Quantity is 1 to 99. Hero buttons cannot add to the cart.
+The button renders only when the storefront runs `@aimee.shop/blocks` 0.10.0
+or later and passes `ctaAddToCart` to `BlockRenderer`. Check this before
+placing it; if it is missing, a developer has to add it.
+
+For a link in an email or ad, use
+`/cart/add?items=<variant uuid>:<qty>` on the store's domain (admin: Content >
+Collections > Build cart link). The storefront needs the `/cart/add` route.
+
 Use the matching owner for requests beyond a block:
 
 - CMS (store data, changed in admin or through the MCP):
