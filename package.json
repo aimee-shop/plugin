@@ -6,7 +6,8 @@
   "scripts": {
     "build": "node scripts/build-packagings.mjs",
     "check": "node scripts/build-packagings.mjs --check",
-    "test": "node --test scripts/*.test.mjs"
+    "test": "node --test scripts/*.test.mjs",
+    "evals": "cd aimee-shop && claude plugin eval . --runs 3 -j 4 --trust-plugin --no-publish --ablation none --threshold 0.6"
   },
   "devDependencies": {
     "@aimee.shop/blocks": "0.11.0-dev.148",

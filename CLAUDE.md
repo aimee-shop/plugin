@@ -25,9 +25,9 @@ the plugin, see `README.md`.
   wrappers in `scripts/browser/`.
 - `node --test scripts/*.test.mjs` -- validator, browser script and content
   skill tests.
-- `cd aimee-shop && claude plugin eval . --runs 3 --threshold 0.6` -- run the
-  decision evals in `aimee-shop/evals` (calls the model; CI runs it when
-  `ANTHROPIC_API_KEY` is set).
+- `npm run evals` -- run the decision evals in `aimee-shop/evals` with
+  `claude plugin eval` (3 runs per case, pass at 0.6). Calls the model, so it
+  runs locally, not in CI. Run it after changing a skill or an eval.
 - `node scripts/build-packagings.mjs --check` -- fail if the committed output
   is stale.
 - `node --test scripts/validate-packagings.test.mjs` -- validator tests.
