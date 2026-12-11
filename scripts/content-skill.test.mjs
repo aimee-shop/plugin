@@ -1,0 +1,91 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync, existsSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { renderReferences, staleReferences, REFERENCES_DIR } from "./generate-references.mjs";
+
+const ROOT = fileURLToPath(new URL("..", import.meta.url));
+const SKILL_DIR = join(ROOT, "aimee-shop", "skills", "content");
+const skill = readFileSync(join(SKILL_DIR, "SKILL.md"), "utf8");
+
+test("[PLGA-36] SKILL.md carries the decision tree and the seven-step style ladder", () => {
+  assert.match(skill, /## Decision tree/);
+  for (const heading of ["Resolve the target", "Classify the change", "Style ladder", "Show, approve, write, check"]) {
+    assert.ok(skill.includes(`**${heading}.**`), `missing: ${heading}`);
+  }
+  const ladder = skill.slice(skill.indexOf("**Style ladder.**"), skill.indexOf("4. **Show, approve"));
+  assert.equal((ladder.match(/^ {3}\d\. /gm) ?? []).length, 7);
+});
+
+test("[PLGA-36] SKILL.md points at reference files that exist", () => {
+  const refs = [...skill.matchAll(/`references\/([\w-]+\.md)`/g)].map((m) => m[1]);
+  assert.ok(refs.includes("target.md") && refs.includes("style-mapping.md"));
+  for (const ref of new Set(refs)) assert.ok(existsSync(join(SKILL_DIR, "references", ref)), ref);
+});
+
+test("[PLGA-36] SKILL.md states the theme patch is pending and keeps no Chrome dependency in the main path", () => {
+  assert.match(skill, /patchTheme/);
+  assert.match(skill, /after the MCP update/);
+  const target = readFileSync(join(SKILL_DIR, "references", "target.md"), "utf8");
+  assert.ok(target.indexOf("## Resolve with reads") < target.indexOf("## Optional: browser scripts"));
+});
+
+test("[PLGA-38] generated references match the pinned @aimee.shop/blocks definitions", async () => {
+  assert.deepEqual(await staleReferences(), []);
+  const files = await renderReferences();
+  assert.deepEqual(Object.keys(files).sort(), ["block-parts.md", "style-fields.md", "tokens.md"]);
+  assert.match(files["tokens.md"], /--aimee-color-primary/);
+  assert.match(files["style-fields.md"], /settings\.style\.fontSize/);
+  assert.match(files["style-fields.md"], /`fontSize` \(tokenOrLength\)/);
+});
+
+test("[PLGA-38] an edited generated reference is reported as drift", async () => {
+  const path = join(REFERENCES_DIR, "tokens.md");
+  const original = readFileSync(path, "utf8");
+  try {
+    writeFileSync(path, original + "\n- `--aimee-hand-edit`\n");
+    assert.deepEqual(await staleReferences(), ["tokens.md"]);
+  } finally {
+    writeFileSync(path, original);
+  }
+});
+
+test("[PLGA-38] the packagings carry the references", () => {
+  for (const dist of ["agent-plugins", "grok", "openai"]) {
+    const dir = join(ROOT, "dist", dist, "aimee-shop", "skills", "content", "references");
+    assert.deepEqual(readdirSync(dir).sort(), readdirSync(REFERENCES_DIR).sort(), dist);
+  }
+});
+
+const REQUIRED_EVALS = [
+  "hero-button-size",
+  "heading-sizes",
+  "header-account-links",
+  "reviews-link",
+  "promo-bar-color",
+  "heading-letter-spacing",
+  "shared-section-one-page",
+];
+
+test("[PLGA-39] evals cover the seven requests, each with a prompt and an expected decision", () => {
+  const evals = join(ROOT, "aimee-shop", "evals");
+  for (const name of REQUIRED_EVALS) {
+    assert.ok(existsSync(join(evals, name, "prompt.md")), `${name}: prompt.md`);
+    const grader = readFileSync(join(evals, name, "graders", "criteria.md"), "utf8");
+    assert.match(grader, /^---\ntype: llm\n/, `${name}: llm grader`);
+    assert.ok(grader.length > 200, `${name}: expected decision`);
+  }
+  const dirs = readdirSync(evals, { withFileTypes: true }).filter((d) => d.isDirectory() && d.name !== "results");
+  assert.deepEqual(dirs.map((d) => d.name).sort(), [...REQUIRED_EVALS].sort());
+});
+
+test("[PLGA-39] eval fixtures name no client", () => {
+  const walk = (dir) =>
+    readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+      e.isDirectory() ? (e.name === "results" ? [] : walk(join(dir, e.name))) : [join(dir, e.name)],
+    );
+  for (const file of walk(join(ROOT, "aimee-shop", "evals"))) {
+    assert.doesNotMatch(readFileSync(file, "utf8"), /soclean|affirm/i, file);
+  }
+});

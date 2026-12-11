@@ -2,11 +2,31 @@ stages:
   - verify
 
 # Regenerates Agent Plugins 1.0, Grok, Cursor, and OpenAI packagings from
-# aimee-shop/ and fails if committed outputs are stale. Also runs schema,
-# missing-source, duplicate-skill, and private-content fixture tests.
+# aimee-shop/ and fails if committed outputs are stale. The build also
+# regenerates the content skill's style references from the pinned
+# @aimee.shop/blocks/definitions, so stale references fail the same check. Also
+# runs schema, missing-source, duplicate-skill, and private-content fixture
+# tests, the browser script tests and the content skill tests.
 packagings:
   stage: verify
   image: node:22
   script:
-    - node --test scripts/validate-packagings.test.mjs
+    - npm ci
+    - node --test scripts/*.test.mjs
     - node scripts/build-packagings.mjs --check
+
+# Runs the aimee-shop/evals cases against the skills with `claude plugin eval`.
+# Each case is run 3 times and must pass 2 of 3. Needs ANTHROPIC_API_KEY as a
+# CI variable; without it the job is not created.
+content-evals:
+  stage: verify
+  image: node:22
+  rules:
+    - if: $ANTHROPIC_API_KEY
+      changes:
+        - aimee-shop/**/*
+        - package.json
+  script:
+    - npm install -g @anthropic-ai/claude-code
+    - cd aimee-shop
+    - claude plugin eval . --runs 3 -j 4 --trust-plugin --no-publish --ablation none --threshold 0.6

@@ -1,0 +1,15 @@
+{
+  "name": "aimee-plugin-tools",
+  "private": true,
+  "type": "module",
+  "description": "Build and test tooling for the aimee plugin. Not published.",
+  "scripts": {
+    "build": "node scripts/build-packagings.mjs",
+    "check": "node scripts/build-packagings.mjs --check",
+    "test": "node --test scripts/*.test.mjs"
+  },
+  "devDependencies": {
+    "@aimee.shop/blocks": "0.11.0-dev.146",
+    "jsdom": "^26.1.0"
+  }
+}
