@@ -14,7 +14,7 @@ description: >
 
 Most of what a store's site shows is CMS data, changed with the Aimee tools
 or in the Aimee admin. Do not say a change has to be done in code until you
-have read the store's CMS and checked the list in step 3.
+have read the store's CMS and worked through the decision tree in step 4.
 
 ## 1. Pick the store
 
@@ -22,62 +22,20 @@ Call `whoami`, then `set_scope` with no arguments. If more than one store is
 listed and none is pinned, ask which one and pin it. Sign-in steps are in
 the `setup` skill.
 
-## Decision tree
+## 2. Resolve the target
 
-Work through these in order. The detail is in `references/`: `target.md`, `style-mapping.md`, and the
-generated `tokens.md`, `style-fields.md` and `block-parts.md`. A theme or
-CSS file to bring in is `theme-import.md`.
+When the user points at something ("the hero button", "the heading on
+/about", a block id), find the one block before you change it. The user can
+name it by block id, `htmlId`, entry slug or title plus its text, block type,
+or a storefront URL plus its text. Match it in the block tree, ask which one
+when more than one matches, and check for a shared section
+(`cms.entries.usage`): ask "everywhere or only this page" before you write.
+Everywhere is the block inside the section. Only this page is block CSS on
+the page's `module` block (the block that places the section), reaching into
+the section. Never swap in a copy of the section. Steps:
+`references/target.md`.
 
-1. **Resolve the target.** When the user points at something ("the hero
-   button", "the heading on /about", a block id), find the one block before
-   you change it. The user can name it by block id, `htmlId`, entry slug or
-   title plus its text, block type, or a storefront URL plus its text. Match
-   it in the block tree, ask which one when more than one matches, and
-   check for a shared section (`cms.entries.usage`): ask "everywhere or only
-   this page" before you write. Everywhere is the block inside the section.
-   Only this page is block CSS on the page's `module` block (the block that
-   places the section), reaching into the section. Never swap in a copy of
-   the section. Steps: `references/target.md`.
-2. **Classify the change.**
-   - Content (text, image, link): block content.
-   - Structure or order: the block tree.
-   - Visibility driven by a store feature (a reviews link while reviews are
-     off): a store setting, not a block edit. Offer to remove blocks that are
-     inactive for the store.
-   - Header chrome (sign in, sign up, menu, search, cart, logo): blocks in
-     the store's header section. Restoring sign in and sign up is an
-     `account_menu` block there, or `showSignUp` on the one that exists.
-     The promo bar is a promo banner block: its color is that block's own
-     fields, not a Branding color.
-   - Style: the ladder below.
-3. **Style ladder.** Take the first step that fits. Detail, origins and
-   examples: `references/style-mapping.md`.
-   1. A site-wide brand value is a Branding token: a color, the heading
-      type scale, a button size or look.
-   2. A change to one block, where a Style field exists, is that Style field
-      (padding, width, background, text color, font size, heading `size`).
-   3. Nested headings or buttons inside one block are a branding override
-      on that block.
-   4. Anything fields and tokens cannot express is block CSS: letter
-      spacing, text transform, hover effects, inner parts.
-   5. A site-wide rule that is not a token is the store stylesheet: read the
-      draft, `stores.stylesheet.saveDraft`, then publish with a confirmation.
-      Imported CSS or SCSS goes through `stores.stylesheet.import` first
-      (`references/theme-import.md`); never upload a whole theme.
-   6. New structure or behavior is a custom block, which needs a developer.
-   7. Routing or app behavior is storefront code. Never write storefront CSS
-      for a brand value.
-4. **Show, approve, write, check.** Show before and after values and wait for
-   a yes. Write a draft, open the draft preview, run `cms.entries.check`
-   ("Checks before every publish" in section 4), publish with one confirmation, then read the block back. If a value does not change on the
-   page and Claude in Chrome is available, run `aimeeStyle.explain` on the
-   element: it names the origin that wins (`references/target.md`).
-
-Tools marked "after the MCP update" in the references are not on every
-deployment yet. Check `list_sdk_methods`. If a method is missing, say so and
-use the admin page named in step 4; do not invent a substitute.
-
-## 2. Read the CMS before you propose anything
+## 3. Read the CMS before you propose anything
 
 Find methods with `list_sdk_methods` (`cms.`) and check each one with
 `get_sdk_method` before the first call. Read the parts the request touches
@@ -99,13 +57,6 @@ with `sdk_read`:
 Tell the user where the thing they are asking about lives now. Do not say a
 store has no product templates, menus or pages without having listed them.
 
-## 3. CMS vs code
-
-For block or page layout requests, read the catalog and then choose what
-fits. Tell the user which option you chose and why, including the block
-type and its destination: a reusable section for shared content, a product
-template for a product page layout, or a page for a one-off.
-
 **Read the full catalog.** Inspect `cms.blocks.catalog` with
 `get_sdk_method`, then call `sdk_read` for the pinned store. Follow each
 returned `catalog_cursor` as a top-level `sdk_read` input (not in `args`)
@@ -117,83 +68,132 @@ unavailable, use the full Content > Blocks catalog in admin for that store
 or partial catalog is not empty: do not conclude there is no match or
 propose a new type on that basis.
 
-1. **Prefer a built-in or a clean composition of built-ins.** Check that
-   the authorable fields, behavior, CMS placement and deployed storefront
+## 4. Decision tree
+
+Take the first step that fits. Do not say a change has to be done in code
+until steps 1 to 3 have been ruled out. Tell the user which step you chose
+and why. Detail is in `references/`: `style-mapping.md`, `theme-import.md`,
+and the generated `tokens.md`, `style-fields.md` and `block-parts.md`.
+
+1. **Existing content.** The change is text, an image, a link, the order or
+   structure of blocks, or a new block built from built-in blocks, in a
+   page, a reusable section, a product or collection template, or a menu.
+   Prefer a built-in block or a clean composition of them. Check that the
+   authorable fields, behavior, CMS placement and deployed storefront
    renderer fit. Do not force a poor fit or write delivery-only fields.
    Use the [Content Blocks reference](https://docs.aimee.shop/docs/sdk/content/blocks)
-   for fields and usage, not as proof of what's available on this store.
-2. **Reuse a registered custom type** if built-ins do not fit and the
-   existing schema and deployed renderer do. A hidden match is not
-   selectable: if it is the right fit, discuss whether to show it in the
-   picker and get approval first; do not create a duplicate. If a matching
-   registered type lacks a renderer, ask a developer to map and deploy
-   that type rather than registering a copy.
-3. **Propose a new custom type** only when an editor-placeable component
-   is needed and none of the above fits. Name the missing behavior or data
-   shape and who will build and deploy it. Use the `custom-block` skill. Code owns the component, definition source and
-   renderer mapping; editors own the instance values and placement.
+   for fields and usage, not as proof of what is available on this store.
+   Say where it goes: a reusable section for shared content, a product
+   template for a product page layout, a page for a one-off.
+   - Header chrome (sign in, sign up, menu, search, cart, logo) is blocks in
+     the store's header section. Restoring sign in and sign up is an
+     `account_menu` block there, or `showSignUp` on the one that exists. The
+     promo bar is a promo banner block: its color is that block's own
+     fields, not a Branding color.
+   - Visibility driven by a store feature (a reviews link while reviews are
+     off) is a store setting, not a block edit. Offer to remove blocks that
+     are inactive for the store.
+   - Add to cart: a button that adds a product to the cart is the built-in
+     `cta` block, not a custom block. Its content is `text` plus
+     `"action": "add_to_cart"` and
+     `"addToCart": { "variantId": "<variant uuid>", "quantity": 1 }`, with
+     no `url` or `newTab`. Quantity is 1 to 99. Hero buttons cannot add to
+     the cart. The button renders only when the storefront runs
+     `@aimee.shop/blocks` 0.10.0 or later and passes `ctaAddToCart` to
+     `BlockRenderer`. Check this before placing it; if it is missing, a
+     developer has to add it. For a link in an email or ad, use
+     `/cart/add?items=<variant uuid>:<qty>` on the store's domain (admin:
+     Content > Collections > Build cart link). The storefront needs the
+     `/cart/add` route.
+   - Example: "Show the same FAQ on three product pages": use an
+     `accordion` in a reusable section so editors maintain one copy.
+   - Example: "Make the landing page button open a video": use a `cta` with
+     `action: video` on that page when the deployed renderer supports the
+     video URL. This is not a platform gap.
+2. **Branding or the store stylesheet.** The change is site-wide.
+   - A brand value is a Branding token: a color, the heading type scale, a
+     button size or look, the corner radius, the page width. Example: "all
+     buttons larger".
+   - A site-wide rule that is not a token is the store stylesheet: read the
+     draft, `stores.stylesheet.saveDraft`, then publish with a confirmation.
+     Imported CSS or SCSS goes through `stores.stylesheet.import` first
+     (`references/theme-import.md`); never upload a whole theme.
+3. **One block's look.** The change is to one block. Take the first that
+   fits: the block's Style field (padding, width, background, text color,
+   font size, heading `size`); then a branding override on that block for
+   nested headings or buttons; then block CSS against `&` for what fields
+   and tokens cannot express (letter spacing, text transform, hover
+   effects, inner parts). Detail and limits: `references/style-mapping.md`.
+4. **Custom block.** An editor-placeable component that the catalog cannot
+   provide: new markup or behavior, with editors owning the values and
+   placement. Reuse a registered custom type first if its schema and
+   deployed renderer fit. A hidden match is not selectable: discuss showing
+   it in the picker and get approval; do not create a duplicate. If a
+   matching registered type lacks a renderer, ask a developer to map and
+   deploy that type rather than registering a copy. Otherwise hand off to
+   `/aimee:custom-block`: a developer builds the component in the storefront
+   repo and uploads the definition to the CMS. Name the missing behavior or
+   data shape and who will build and deploy it.
+   - Example: "Let editors set the end time on a sale countdown": reuse a
+     fitting registered and rendered `custom:countdown` in the sale page or
+     shared section. If no suitable type fits, a developer builds and
+     deploys a component that counts down to an editor-supplied datetime.
+5. **Full custom storefront code.** Routing and app behavior, for the
+   store's developer: routes that are not CMS pages; layout or spacing
+   beyond CMS and Branding controls; interface wording kept in the
+   storefront's message files (button labels, stock and subscription
+   wording, consent and checkout lines, form labels); forms with their own
+   handling; checkout and account flows; integrations such as analytics,
+   consent and A/B testing. Tell the user it is a storefront code change
+   for their developer. Never write storefront CSS for a brand value.
+   - Example: "Change what happens when a shopper submits checkout":
+     storefront code, not a CMS block; hand off the checkout behavior to the
+     developer.
+6. **Platform gap.** Nothing above fits and every store would need it. Name the
+   missing block, field or option, or the unsupported operation. Say it is
+   a request for the Aimee team (support@aimee.shop) and offer to write the
+   request. When the `report_gap` tool is listed by `list_sdk_methods` or
+   the MCP tools, use it instead. Offer the closest thing the CMS can do
+   now. Do not offer storefront code as the fix, and do not ask the user to
+   connect or edit their storefront repo for content the CMS should hold.
+   - Example: "Add a publishing approval step the CMS does not support":
+     platform gap; ask Aimee for the missing workflow rather than building a
+     block.
 
-**Add to cart.** A button that adds a product to the cart is the built-in
-`cta` block, not a custom block. Its content is `text` plus
-`"action": "add_to_cart"` and
-`"addToCart": { "variantId": "<variant uuid>", "quantity": 1 }`, with no
-`url` or `newTab`. Quantity is 1 to 99. Hero buttons cannot add to the cart.
-The button renders only when the storefront runs `@aimee.shop/blocks` 0.10.0
-or later and passes `ctaAddToCart` to `BlockRenderer`. Check this before
-placing it; if it is missing, a developer has to add it.
+What the CMS holds (steps 1 to 3):
 
-For a link in an email or ad, use
-`/cart/add?items=<variant uuid>:<qty>` on the store's domain (admin: Content >
-Collections > Build cart link). The storefront needs the `/cart/add` route.
+- pages, blog posts, support and legal articles: entry title, excerpt,
+  featured image, blocks, page background and text color, visibility by
+  country, drafts and scheduling
+- product pages: product page templates (gallery, buy box notes, details
+  panels and their titles, relation bands, sections), per-product sections,
+  and which template a product or the store uses
+- menus (header and footer) and the footer entry; promo bar messages are
+  Promo Banner blocks in an optional section assigned above navigation where
+  the storefront supports that placement. If assignment is not supported,
+  check which CMS entry the current storefront reads before proposing edits.
+  Do not create a section by guessing its slug.
+- redirects, SEO titles and descriptions, media assets
+- product and category names, descriptions and images
+- branding (theme settings): colors, gradients, fonts, base text size, page
+  width, corner radius, button styles, logos, store name, tagline, social
+  links
 
-Use the matching owner for requests beyond a block:
+Tools marked "after the MCP update" in the references are not on every
+deployment yet. Check `list_sdk_methods`. If a method is missing, say so and
+use the admin page named in step 5; do not invent a substitute.
 
-- CMS (store data, changed in admin or through the MCP):
-  - pages, blog posts, support and legal articles: entry title, excerpt,
-    featured image, blocks, page background and text color, visibility by
-    country, drafts and scheduling
-  - product pages: product page templates (gallery, buy box notes, details
-    panels and their titles, relation bands, sections), per-product
-    sections, and which template a product or the store uses
-  - menus (header and footer) and the footer entry; promo bar messages are
-    Promo Banner blocks in an optional section assigned above navigation
-    where the storefront supports that placement. If assignment is not
-    supported, check which CMS entry the current storefront reads before
-    proposing edits. Do not create a section by guessing its slug.
-  - redirects, SEO titles and descriptions, media assets
-  - product and category names, descriptions and images
-  - branding (theme settings): colors, gradients, fonts, base text size,
-    page width, corner radius, button styles, logos, store name, tagline,
-    social links
-- Code (storefront repo): layout or spacing beyond CMS and Branding controls;
-  routes that are not CMS pages; interface wording kept
-  in the storefront's message files (button labels, stock and subscription wording,
-  consent and checkout lines, form labels); contact and other forms with
-  their own handling; checkout and account flows; integrations such as
-  analytics, consent and A/B testing.
-- Platform gap: a missing CMS capability that a custom block cannot supply
-  (for example, an unsupported publishing workflow).
+## 5. Show, approve, write, check
 
-Examples (check the target store before acting):
+Write a draft, open the draft preview, run `cms.entries.check` ("Checks
+before every publish" below), publish with one confirmation, then read the
+block back. If a value does not change on the page and Claude in Chrome is
+available, run `aimeeStyle.explain` on the element: it names the origin that
+wins (`references/target.md`).
 
-- "Show the same FAQ on three product pages": use an `accordion` in a
-  reusable section so editors maintain one copy.
-- "Make the landing page button open a video": use a `cta` with
-  `action: video` on that page when the deployed renderer supports the
-  video URL. This is not a platform gap.
-- "Let editors set the end time on a sale countdown": reuse a fitting
-  registered and rendered `custom:countdown` in the sale page or shared
-  section. If no suitable type fits, a developer builds and deploys a
-  component that counts down to an editor-supplied datetime.
-- "Change what happens when a shopper submits checkout": storefront code,
-  not a CMS block; hand off the checkout behavior to the developer.
-- "Add a publishing approval step the CMS does not support": platform
-  gap; ask Aimee for the missing workflow rather than building a block.
-
-## 4. Make the CMS change
-
-Tell the user what you will write: the entry, menu or setting, what it says
-now, what it will say, and whether it goes live at once. Wait for a yes.
+Show the before and after values and tell the user what you will write: the
+entry, menu or setting, what it says now, what it will say, and whether it
+goes live at once. Wait for a yes.
 `sdk_write` makes the change on the first call. `sdk_destructive` takes two
 calls: show the summary from the first, then confirm after the user
 approves. `get_sdk_method` names the tool for each method.
@@ -277,17 +277,3 @@ rules yourself.
 If the site still shows the old content, check that the entry is published,
 that no country or device limit hides it, and that the storefront cache is
 cleared (`stores.configuration.clearStorefrontCache`).
-
-## 5. When the CMS cannot do it
-
-For a platform gap that remains after step 3:
-
-- Name the missing block, field or option, or the unsupported operation.
-- Say it is a request for the Aimee team (support@aimee.shop) and offer to
-  write the request.
-- Offer the closest thing the CMS can do now.
-- Do not offer storefront code as the fix, and do not ask the user to
-  connect or edit their storefront repo for content the CMS should hold.
-
-For something on the Code line in step 3, say it is a storefront code change
-for their developer.

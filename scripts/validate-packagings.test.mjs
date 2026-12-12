@@ -162,7 +162,7 @@ test("[CMSF-01] content skill description names what it triggers on", () => {
 
 test("[CMSF-02] content skill reads the CMS before it writes", () => {
   const skill = contentSkill();
-  const propose = skill.indexOf("## 4. Make the CMS change");
+  const propose = skill.indexOf("## 5. Show, approve, write, check");
   assert.ok(propose > 0);
   for (const read of ["cms.contentTypes.list", "cms.entries.get", "product-templates", "cms.navigation.getTree", "themeSettings"]) {
     const at = skill.indexOf(read);
@@ -172,17 +172,18 @@ test("[CMSF-02] content skill reads the CMS before it writes", () => {
 
 test("[CMSF-03] content skill distinguishes a custom component, code work and a platform request", () => {
   const skill = contentSkill();
-  assert.match(skill, /Propose a new custom type.*editor-placeable component.*who will build and deploy it/);
-  assert.match(skill, /Code \(storefront repo\): layout or spacing beyond CMS and Branding controls/);
+  assert.match(skill, /Custom block\.\*\* An editor-placeable component.*who will build and deploy it/);
+  assert.match(skill, /Full custom storefront code\.\*\* Routing and app behavior.*layout or spacing beyond CMS and Branding controls/);
   assert.match(skill, /Name the missing block, field or option/);
   assert.match(skill, /request for the Aimee team/);
   assert.match(skill, /do not ask the user to connect or edit their storefront repo/);
 });
 
 test("[CMSF-04] content skill carries the CMS, code and platform gap list", () => {
-  const list = contentSkill().split("## 3. CMS vs code")[1].split("## 4.")[0];
-  const [cms, rest] = list.split("- Code (storefront repo):");
-  const [code, gap] = rest.split("- Platform gap:");
+  const list = contentSkill().split("## 4. Decision tree")[1].split("## 5.")[0];
+  const [, rest] = list.split("5. **Full custom storefront code.**");
+  const [code, gap] = rest.split("6. **Platform gap.**");
+  const cms = list.split("What the CMS holds")[1];
   for (const item of ["product page templates", "footer entry", "promo bar", "redirects", "SEO titles", "branding"]) {
     assert.ok(cms.includes(item), item);
   }
@@ -191,7 +192,8 @@ test("[CMSF-04] content skill carries the CMS, code and platform gap list", () =
   for (const item of ["routes that are not CMS pages", "message files", "checkout and account flows", "analytics, consent and A/B testing"]) {
     assert.ok(code.includes(item), item);
   }
-  assert.ok(gap.includes("CMS capability that a custom block cannot supply"));
+  assert.ok(gap.includes("Nothing above fits and every store would need it"));
+  assert.ok(gap.includes("`report_gap`"));
 });
 
 test("[CMSF-05] code reviewer flags hardcoded content and names the CMS place", () => {
@@ -219,14 +221,13 @@ function assertInOrder(text, phrases) {
 }
 
 test("[CBLK-09] content chooses reuse and placement before a new block or page code", () => {
-  const skill = contentSkill().split("## 3. CMS vs code")[1].split("- CMS (store data")[0];
-  assert.match(skill, /Tell the user which option you chose and why, including the block type and its destination/);
+  const skill = contentSkill();
+  assert.match(skill, /Tell the user which step you chose and why/);
   assertInOrder(skill, [
+    "cms.blocks.catalog", "## 4. Decision tree", "Prefer a built-in block or a clean composition",
     "reusable section for shared content",
     "product template for a product page layout", "page for a one-off",
-    "cms.blocks.catalog", "Prefer a built-in or a clean composition",
-    "Reuse a registered custom type", "Propose a new custom type",
-    "none of the above fits", "/aimee:custom-block",
+    "Reuse a registered custom type first", "/aimee:custom-block",
   ]);
 });
 
@@ -291,15 +292,15 @@ const blockChoiceFixtures = [
 ];
 
 test("[CBG-02] storefront examples route five requests to the right type, placement or owner", () => {
-  const examples = contentSkill().split("Examples (check the target store before acting): ")[1].split(" ## 4.")[0];
+  const examples = contentSkill().split("## 4. Decision tree")[1].split("What the CMS holds")[0];
   for (const { request, guidance } of blockChoiceFixtures) {
     const example = examples.split(" - ").find((line) => line.includes(`"${request}"`));
     assert.ok(example, request);
     assertInOrder(example, guidance);
   }
   assertInOrder(contentSkill(), [
-    "Reuse a registered custom type", "built-ins do not fit", "existing schema and deployed renderer do",
-    "map and deploy that type rather than registering a copy", "Propose a new custom type",
+    "Reuse a registered custom type first", "its schema and deployed renderer fit",
+    "map and deploy that type rather than registering a copy", "hand off to `/aimee:custom-block`",
     "Name the missing behavior or data shape", "who will build and deploy it",
   ]);
 });

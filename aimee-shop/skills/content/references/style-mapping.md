@@ -1,7 +1,9 @@
 # Style ladder
 
-Take the first step that fits. When Claude in Chrome is available, run
-`aimeeStyle.explain` on the element first (`references/target.md`): the origin
+The detail for steps 2 and 3 of the decision tree in `SKILL.md`. Take the
+first step that fits. Steps 1 and 5 below are tree step 2 (site-wide) and
+steps 2 to 4 are tree step 3 (one block). When Claude in Chrome is available,
+run `aimeeStyle.explain` on the element first (`references/target.md`): the origin
 of the current value tells you which step controls it.
 
 Names that exist are in `tokens.md` (Branding variables), `style-fields.md`
@@ -53,11 +55,9 @@ layer on the wrapper itself.
    properties only. Font loading is Branding (`typography.fontSources`), not
    `@font-face`. A developer project publishes a repo file with
    `aimee-stylesheet publish <file>`.
-6. **Custom block.** The change needs new markup or behavior. Use
-   `/aimee:custom-block`. It needs a developer and a deploy.
-7. **Storefront code.** Routing, app behavior and layout mechanics outside
-   the editor's controls. Tell the user it is a developer change. Never
-   write storefront CSS for a brand value.
+A change that needs new markup or behavior is a custom block, and routing or
+app behavior is storefront code: steps 4 and 5 of the decision tree in
+`SKILL.md`. Never write storefront CSS for a brand value.
 
 If a step is marked "after the MCP update" and the method is not in
 `list_sdk_methods`, say it is not available yet and offer the closest earlier
