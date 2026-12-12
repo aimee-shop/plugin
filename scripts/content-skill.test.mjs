@@ -73,6 +73,7 @@ const REQUIRED_EVALS = [
   "plga-26-theme-import",
   "csea-50-publish-checks",
   "csea-51-slug-redirect",
+  "gap-report-approval",
 ];
 
 test("[PLGA-39] evals cover the requests, each with a prompt and an expected decision", () => {

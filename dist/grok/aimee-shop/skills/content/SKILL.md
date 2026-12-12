@@ -123,6 +123,11 @@ and the generated `tokens.md`, `style-fields.md` and `block-parts.md`.
    nested headings or buttons; then block CSS against `&` for what fields
    and tokens cannot express (letter spacing, text transform, hover
    effects, inner parts). Detail and limits: `references/style-mapping.md`.
+   - Payment pages (the cart and saved payment methods templates) and
+     payment blocks refuse block CSS and the store stylesheet for payment
+     security (PCI DSS). Do not try; tell the merchant why and offer Branding
+     and the block's Style fields. If a write is refused with
+     `PAYMENT_PAGE_CSS_REFUSED`, pass on the API's message.
 4. **Custom block.** An editor-placeable component that the catalog cannot
    provide: new markup or behavior, with editors owning the values and
    placement. Reuse a registered custom type first if its schema and
@@ -149,15 +154,28 @@ and the generated `tokens.md`, `style-fields.md` and `block-parts.md`.
      storefront code, not a CMS block; hand off the checkout behavior to the
      developer.
 6. **Platform gap.** Nothing above fits and every store would need it. Name the
-   missing block, field or option, or the unsupported operation. Say it is
-   a request for the Aimee team (support@aimee.shop) and offer to write the
-   request. When the `report_gap` tool is listed by `list_sdk_methods` or
-   the MCP tools, use it instead. Offer the closest thing the CMS can do
-   now. Do not offer storefront code as the fix, and do not ask the user to
-   connect or edit their storefront repo for content the CMS should hold.
+   missing block, field or option, or the unsupported operation, then log it
+   with the `submit_feedback` tool, `kind` `missing_capability`, once for each
+   distinct gap:
+   - `wanted`: what the merchant asked for, in their words. No name, email
+     or other personal detail.
+   - `triedSteps`: up to 5 entries of `{ step, tried, whyNotFit }`, one for
+     each of steps 1 to 5 you checked and why it did not fit.
+   - `blockTypes` and `fields`: the block types and fields involved, when
+     there are any.
+
+   Call it only after steps 1 to 5 are checked and the reason each failed is
+   written down. The tool returns a report id. Tell the merchant: "I logged
+   this as a platform gap (id ...) so Aimee can look at it." Then offer the
+   closest thing the CMS can do now and carry on with the workaround the
+   merchant agrees to. If the tool is not listed, a store is not pinned, or
+   the call fails (a 429 rate limit, for example), say the gap was not
+   logged, still explain it, and do not retry. Do not offer storefront code
+   as the fix, and do not ask the user to connect or edit their storefront
+   repo for content the CMS should hold.
    - Example: "Add a publishing approval step the CMS does not support":
-     platform gap; ask Aimee for the missing workflow rather than building a
-     block.
+     platform gap; call `submit_feedback`, tell the merchant it was logged, and
+     do not build a block for it.
 
 What the CMS holds (steps 1 to 3):
 

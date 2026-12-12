@@ -175,7 +175,7 @@ test("[CMSF-03] content skill distinguishes a custom component, code work and a 
   assert.match(skill, /Custom block\.\*\* An editor-placeable component.*who will build and deploy it/);
   assert.match(skill, /Full custom storefront code\.\*\* Routing and app behavior.*layout or spacing beyond CMS and Branding controls/);
   assert.match(skill, /Name the missing block, field or option/);
-  assert.match(skill, /request for the Aimee team/);
+  assert.match(skill, /log it\s+with the `submit_feedback` tool/);
   assert.match(skill, /do not ask the user to connect or edit their storefront repo/);
 });
 
@@ -193,7 +193,7 @@ test("[CMSF-04] content skill carries the CMS, code and platform gap list", () =
     assert.ok(code.includes(item), item);
   }
   assert.ok(gap.includes("Nothing above fits and every store would need it"));
-  assert.ok(gap.includes("`report_gap`"));
+  assert.ok(gap.includes("`submit_feedback`"));
 });
 
 test("[CMSF-05] code reviewer flags hardcoded content and names the CMS place", () => {
@@ -287,7 +287,7 @@ const blockChoiceFixtures = [
   },
   {
     request: "Add a publishing approval step the CMS does not support",
-    guidance: ["platform gap", "ask Aimee for the missing workflow", "rather than building a block"],
+    guidance: ["platform gap", "call `submit_feedback`", "do not build a block for it"],
   },
 ];
 
@@ -407,5 +407,16 @@ test("[PLGD-03] the dev folder is gitignored, ignored by --check and the validat
     assert.deepEqual(scanTrackedDevHost(tmp), [`notes.md: dev-mcp-host (the dev pack is local-only)`]);
   } finally {
     rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test("[GAPR-07] content and custom-block skills call submit_feedback and tell the merchant the report id", () => {
+  for (const skill of [contentSkill(), customBlockSkill()]) {
+    const text = flat(skill);
+    assert.match(text, /`submit_feedback`/);
+    assert.match(text, /`kind` `missing_capability`/);
+    assert.match(text, /`wanted`.*`triedSteps`/);
+    assert.match(text, /I logged this as a platform gap \(id \.\.\.\) so Aimee can look at it/);
+    assert.match(text, /do not retry/);
   }
 });
