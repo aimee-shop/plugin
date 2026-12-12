@@ -34,8 +34,17 @@ deployed renderer, ask a developer to map and deploy that exact type.
 
 Only continue for a new editor-placeable component. Name the behavior or
 data shape the catalog cannot supply. For checkout or other code-owned
-behavior, or a platform gap such as unsupported publishing, use the
-`content` skill to route the request instead.
+behavior, use the `content` skill to route the request
+instead.
+
+If the request needs something the platform cannot do for any store, such as
+unsupported publishing, and a custom block cannot supply it, call `report_gap`
+once for that gap. Send `wanted` in the merchant's words with no name or
+email, `triedSteps` (up to 5 `{ step, tried, whyNotFit }` entries for the
+decision-tree steps you checked) and `blockTypes` and `fields` when they
+apply. Tell the merchant: "I logged this as a platform gap (id ...) so Aimee
+can look at it." If the tool is missing or fails, say it was not logged, still
+explain the gap, and do not retry.
 
 If you lack access to the storefront repo or a developer who can deploy,
 hand off the proposed type, fields, behavior and placement to the storefront

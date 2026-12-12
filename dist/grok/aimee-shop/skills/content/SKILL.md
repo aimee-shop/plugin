@@ -149,15 +149,27 @@ and the generated `tokens.md`, `style-fields.md` and `block-parts.md`.
      storefront code, not a CMS block; hand off the checkout behavior to the
      developer.
 6. **Platform gap.** Nothing above fits and every store would need it. Name the
-   missing block, field or option, or the unsupported operation. Say it is
-   a request for the Aimee team (support@aimee.shop) and offer to write the
-   request. When the `report_gap` tool is listed by `list_sdk_methods` or
-   the MCP tools, use it instead. Offer the closest thing the CMS can do
-   now. Do not offer storefront code as the fix, and do not ask the user to
-   connect or edit their storefront repo for content the CMS should hold.
+   missing block, field or option, or the unsupported operation, then log it
+   with the `report_gap` tool once for each distinct gap:
+   - `wanted`: what the merchant asked for, in their words. No name, email
+     or other personal detail.
+   - `triedSteps`: up to 5 entries of `{ step, tried, whyNotFit }`, one for
+     each of steps 1 to 5 you checked and why it did not fit.
+   - `blockTypes` and `fields`: the block types and fields involved, when
+     there are any.
+
+   Call it only after steps 1 to 5 are checked and the reason each failed is
+   written down. The tool returns a report id. Tell the merchant: "I logged
+   this as a platform gap (id ...) so Aimee can look at it." Then offer the
+   closest thing the CMS can do now and carry on with the workaround the
+   merchant agrees to. If the tool is not listed, a store is not pinned, or
+   the call fails (a 429 rate limit, for example), say the gap was not
+   logged, still explain it, and do not retry. Do not offer storefront code
+   as the fix, and do not ask the user to connect or edit their storefront
+   repo for content the CMS should hold.
    - Example: "Add a publishing approval step the CMS does not support":
-     platform gap; ask Aimee for the missing workflow rather than building a
-     block.
+     platform gap; call `report_gap`, tell the merchant it was logged, and
+     do not build a block for it.
 
 What the CMS holds (steps 1 to 3):
 
