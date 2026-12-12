@@ -26,9 +26,8 @@ layer on the wrapper itself.
 1. **Branding token.** The value is site-wide: a color, a type scale step, a
    button size or look, the corner radius, the page width. Change it in
    `themeSettings`. Use `stores.configuration.patchTheme` when it is
-   available (after the MCP update), otherwise the whole-theme update in
-   `SKILL.md` step 4. Examples: "all buttons larger", "h2 is too small
-   everywhere".
+   available, otherwise the whole-theme update in `SKILL.md` step 4.
+   Examples: "all buttons larger", "h2 is too small everywhere".
 2. **Style field.** The change is on one block and the block has a field for
    it: padding, margin, width, background, text color, font size, border,
    shadow, alignment, and the phone twins under `style.mobile`. Heading
@@ -45,9 +44,16 @@ layer on the wrapper itself.
    selector starts at `&`. No fixed positioning. Not on payment blocks.
    When you move a property into block CSS, clear the Style field that set
    it, because block CSS wins.
-5. **Store stylesheet** (after the MCP update). A site-wide rule that is not
-   a token: a font-face, a rule for a class used across many blocks. It
-   publishes separately and applies to every page, so ask first.
+5. **Store stylesheet.** A site-wide rule that is not a token: a rule for a
+   class used across many blocks, or rules brought in from another theme
+   (`references/theme-import.md`). Read the draft with
+   `stores.stylesheet.get`, write the whole new source with
+   `stores.stylesheet.saveDraft`, preview, then `stores.stylesheet.publish`
+   (a confirmation). It applies to every page, so ask first. Compiled size is
+   capped at 200 KB and `html`, `body` and `:root` rules may set custom
+   properties only. Font loading is Branding (`typography.fontSources`), not
+   `@font-face`. A developer project publishes a repo file with
+   `aimee-stylesheet publish <file>`.
 6. **Custom block.** The change needs new markup or behavior. Use
    `/aimee:custom-block`. It needs a developer and a deploy.
 7. **Storefront code.** Routing, app behavior and layout mechanics outside

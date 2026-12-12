@@ -207,6 +207,9 @@ store.
   [Content Blocks reference](https://docs.aimee.shop/docs/sdk/content/blocks).
   Do not reimplement a fitting built-in. For a registered custom type, map
   its exact `custom:...` key in `BlockRenderer.components`.
+- Site-wide CSS kept in the repo goes to the store stylesheet with
+  `aimee-stylesheet publish <file> [--publish]` (from `@aimee.shop/sdk`), not
+  bundled into the app.
 
 ## Accessibility
 
