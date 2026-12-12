@@ -7,7 +7,7 @@ description: >
   homepage", "edit the About page", "add a section to the product page",
   "update the menu", "change the footer", "rename this page", "add a
   redirect", "change the colors or font", "add a button or banner" and
-  "make this heading bigger".
+  "make this heading bigger" and "import this theme or CSS".
 ---
 
 # Change what the site shows
@@ -25,7 +25,8 @@ the `setup` skill.
 ## Decision tree
 
 Work through these in order. The detail is in `references/`: `target.md`, `style-mapping.md`, and the
-generated `tokens.md`, `style-fields.md` and `block-parts.md`.
+generated `tokens.md`, `style-fields.md` and `block-parts.md`. A theme or
+CSS file to bring in is `theme-import.md`.
 
 1. **Resolve the target.** When the user points at something ("the hero
    button", "the heading on /about", a block id), find the one block before
@@ -59,7 +60,10 @@ generated `tokens.md`, `style-fields.md` and `block-parts.md`.
       on that block.
    4. Anything fields and tokens cannot express is block CSS: letter
       spacing, text transform, hover effects, inner parts.
-   5. A site-wide rule that is not a token is the store stylesheet.
+   5. A site-wide rule that is not a token is the store stylesheet: read the
+      draft, `stores.stylesheet.saveDraft`, then publish with a confirmation.
+      Imported CSS or SCSS goes through `stores.stylesheet.import` first
+      (`references/theme-import.md`); never upload a whole theme.
    6. New structure or behavior is a custom block, which needs a developer.
    7. Routing or app behavior is storefront code. Never write storefront CSS
       for a brand value.
@@ -211,11 +215,16 @@ approves. `get_sdk_method` names the tool for each method.
   list.
 - `cms.navigation.replaceTree` replaces the whole menu. Send every item you
   read, with your change.
-- `stores.configuration.update` replaces `themeSettings` as a whole. Until
-  `stores.configuration.patchTheme` is available (after the MCP update), send
-  back everything you read, with only the agreed fields changed. Once it is
-  available, use it with one `set` or `remove` op per changed path and never
-  send the whole object.
+- `stores.configuration.patchTheme` changes Branding: one `set` or `remove`
+  op per changed path, at most 50 ops per call, `ifRevision` from the last
+  read (`themeRevision`); on a 409 re-read and ask again. Never send the
+  whole theme with `stores.configuration.update`, which replaces it. If
+  `patchTheme` is not in `list_sdk_methods`, send back everything you read
+  with only the agreed fields changed.
+- `stores.stylesheet.saveDraft` replaces the stylesheet draft, so read it with
+  `stores.stylesheet.get` first and send the whole new source. Nothing goes
+  live. `stores.stylesheet.publish` is `sdk_destructive`: show the summary
+  (size, rule count, the live version it replaces) and confirm after a yes.
 
 Read the change back with `sdk_read`. If a write tool is not available, tell
 the user which Content or Store settings page of the admin to use.
