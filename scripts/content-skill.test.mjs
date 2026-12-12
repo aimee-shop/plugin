@@ -9,13 +9,17 @@ const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const SKILL_DIR = join(ROOT, "aimee-shop", "skills", "content");
 const skill = readFileSync(join(SKILL_DIR, "SKILL.md"), "utf8");
 
-test("[PLGA-36] SKILL.md carries the decision tree and the seven-step style ladder", () => {
-  assert.match(skill, /## Decision tree/);
-  for (const heading of ["Resolve the target", "Classify the change", "Style ladder", "Show, approve, write, check"]) {
-    assert.ok(skill.includes(`**${heading}.**`), `missing: ${heading}`);
+test("[PLGA-36] SKILL.md carries one ordered decision tree of six steps", () => {
+  for (const heading of ["## 2. Resolve the target", "## 4. Decision tree", "## 5. Show, approve, write, check"]) {
+    assert.ok(skill.includes(heading), `missing: ${heading}`);
   }
-  const ladder = skill.slice(skill.indexOf("**Style ladder.**"), skill.indexOf("4. **Show, approve"));
-  assert.equal((ladder.match(/^ {3}\d\. /gm) ?? []).length, 7);
+  const tree = skill.slice(skill.indexOf("## 4. Decision tree"), skill.indexOf("## 5."));
+  const steps = [...tree.matchAll(/^(\d)\. \*\*(.+?)\.\*\*/gm)].map((m) => `${m[1]} ${m[2]}`);
+  assert.deepEqual(steps, [
+    "1 Existing content", "2 Branding or the store stylesheet", "3 One block's look",
+    "4 Custom block", "5 Full custom storefront code", "6 Platform gap",
+  ]);
+  assert.ok(!/^## .*(CMS vs code|When the CMS cannot do it)/m.test(skill));
 });
 
 test("[PLGA-36] SKILL.md points at reference files that exist", () => {
