@@ -110,6 +110,15 @@ test("[PLGA-26] theme import reads the report first, then patches tokens, saves 
   assert.match(skill, /references\/theme-import\.md/);
 });
 
+test("[PLGA-31] the theme has one write path: patchTheme, no whole-theme fallback", () => {
+  const mapping = readFileSync(join(SKILL_DIR, "references", "style-mapping.md"), "utf8");
+  assert.match(skill, /Never send the\s+whole theme with `stores\.configuration\.update`/);
+  assert.match(skill, /cannot change Branding yet and stop/);
+  assert.doesNotMatch(skill, /send back everything you read/i);
+  assert.doesNotMatch(mapping, /whole-theme/i);
+  assert.doesNotMatch(mapping, /otherwise/i);
+});
+
 test("[CSEA-50] the content skill reads cms.entries.check before every publish and never retries a refused publish unchanged", () => {
   const section = skill.slice(skill.indexOf("### Checks before every publish"));
   assert.ok(section.length > 0 && skill.includes("### Checks before every publish"));
