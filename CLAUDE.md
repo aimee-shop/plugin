@@ -28,6 +28,13 @@ the plugin, see `README.md`.
 - `npm run evals` -- run the decision evals in `aimee-shop/evals` with
   `claude plugin eval` (3 runs per case, pass at 0.6). Calls the model, so it
   runs locally, not in CI. Run it after changing a skill or an eval.
+- `node scripts/build-packagings.mjs --dev` -- write the local-only dev pack
+  (marketplace and plugin `aimee-dev`, MCP at the dev gateway) to `.dev-pack/`,
+  which is gitignored. Install it with `claude plugin marketplace add
+  <abs path>/.dev-pack` and `claude plugin install aimee-dev@aimee-dev`. The
+  validator fails when a tracked file names the dev gateway host, so the host
+  is built from parts in `scripts/validate-packagings.mjs`. Never commit the
+  folder or publish it.
 - `node scripts/build-packagings.mjs --check` -- fail if the committed output
   is stale.
 - `node --test scripts/validate-packagings.test.mjs` -- validator tests.

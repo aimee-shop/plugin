@@ -7,3 +7,4 @@ node_modules/
 .aimee/
 .worktrees/
 aimee-shop/evals/results/
+.dev-pack/

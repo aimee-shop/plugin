@@ -6,6 +6,7 @@
 //   node --test scripts/validate-packagings.test.mjs
 
 import { readFileSync, readdirSync, existsSync, statSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import { dirname, join, relative, extname } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -37,6 +38,11 @@ export const OPENAI_CATEGORIES = new Set([
 
 export const HOSTED_MCP_URL = "https://mcp.aimee.shop/mcp";
 
+// The dev gateway is for the local-only dev pack. The host is built from parts
+// so no tracked file (this one included) contains it literally.
+export const DEV_MCP_HOST = ["mcp-dev", "aimee", "shop"].join(".");
+export const DEV_MCP_URL = `https://${DEV_MCP_HOST}/mcp`;
+
 const TEXT_EXT = new Set([
   ".md",
   ".json",
@@ -51,8 +57,8 @@ const TEXT_EXT = new Set([
   ".csv",
 ]);
 
-// .aimee and .worktrees are local-only and git-ignored.
-const SKIP_DIR_NAMES = new Set([".git", "node_modules", "fixtures", ".aimee", ".worktrees"]);
+// .aimee, .worktrees and .dev-pack are local-only and git-ignored.
+const SKIP_DIR_NAMES = new Set([".git", "node_modules", "fixtures", ".aimee", ".worktrees", ".dev-pack"]);
 
 const oldBrand = "Z-i-f-t-r".replace(/-/g, "");
 const oldPrefix = "z-s-2".replace(/-/g, "");
@@ -384,6 +390,26 @@ export function scanTreePrivateContent(root, extraSkip = []) {
   return errors;
 }
 
+// Fails when a tracked file names the dev MCP host: the dev pack is local-only
+// and must never reach the public repository. Fixtures are exempt.
+export function scanTrackedDevHost(root) {
+  const files = execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8" })
+    .split("\0")
+    .filter(Boolean);
+  const errors = [];
+  for (const rel of files) {
+    if (rel.startsWith("scripts/fixtures/")) continue;
+    const abs = join(root, rel);
+    if (!existsSync(abs)) continue;
+    const ext = extname(rel).toLowerCase();
+    if (!TEXT_EXT.has(ext) && !rel.endsWith(".sh")) continue;
+    if (readFileSync(abs, "utf8").includes(DEV_MCP_HOST)) {
+      errors.push(`${rel}: dev-mcp-host (the dev pack is local-only)`);
+    }
+  }
+  return errors;
+}
+
 function readJson(path) {
   return JSON.parse(readFileSync(path, "utf8"));
 }
@@ -499,6 +525,7 @@ export function validateGeneratedRepo(root = DEFAULT_ROOT) {
 
   errors.push(
     ...scanTreePrivateContent(root, ["scripts"]),
+    ...scanTrackedDevHost(root),
   );
 
   if (errors.length) fail(errors);
