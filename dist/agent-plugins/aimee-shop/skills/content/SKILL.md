@@ -151,7 +151,8 @@ and the generated `tokens.md`, `style-fields.md` and `block-parts.md`.
      developer.
 6. **Platform gap.** Nothing above fits and every store would need it. Name the
    missing block, field or option, or the unsupported operation, then log it
-   with the `report_gap` tool once for each distinct gap:
+   with the `submit_feedback` tool, `kind` `missing_capability`, once for each
+   distinct gap:
    - `wanted`: what the merchant asked for, in their words. No name, email
      or other personal detail.
    - `triedSteps`: up to 5 entries of `{ step, tried, whyNotFit }`, one for
@@ -169,7 +170,7 @@ and the generated `tokens.md`, `style-fields.md` and `block-parts.md`.
    as the fix, and do not ask the user to connect or edit their storefront
    repo for content the CMS should hold.
    - Example: "Add a publishing approval step the CMS does not support":
-     platform gap; call `report_gap`, tell the merchant it was logged, and
+     platform gap; call `submit_feedback`, tell the merchant it was logged, and
      do not build a block for it.
 
 What the CMS holds (steps 1 to 3):

@@ -40,8 +40,9 @@ behavior, use the `content` skill (`/aimee:content`) to route the request
 instead.
 
 If the request needs something the platform cannot do for any store, such as
-unsupported publishing, and a custom block cannot supply it, call `report_gap`
-once for that gap. Send `wanted` in the merchant's words with no name or
+unsupported publishing, and a custom block cannot supply it, call `submit_feedback`
+with `kind` `missing_capability`, once for that gap, only after you have checked
+the decision-tree steps and written down why each did not fit. Send `wanted` in the merchant's words with no name or
 email, `triedSteps` (up to 5 `{ step, tried, whyNotFit }` entries for the
 decision-tree steps you checked) and `blockTypes` and `fields` when they
 apply. Tell the merchant: "I logged this as a platform gap (id ...) so Aimee
