@@ -59,6 +59,16 @@ Blocks:
   map.
 - Props match the block content types; no `as any` to force a shape.
 - The blocks stylesheet is imported once, in the root layout.
+- Every template that renders a CMS entry (catch-all pages, the homepage,
+  blog and news articles, static routes over an entry) renders the entry
+  title as the h1 only when `entryHasOwnH1(blocks)` from
+  `@aimee.shop/blocks/checks` is false. Flag a template that always renders
+  a title h1, never renders one, or decides on its own test (such as "the
+  first block is a hero"): the page gets zero or two h1s (1.3.1, 2.4.6).
+- JSON-LD for articles, FAQ accordions, breadcrumbs and products comes from
+  `articleJsonLd`, `faqJsonLd`, `breadcrumbJsonLd` and `productJsonLd` in
+  `@aimee.shop/blocks/seo`, written into the script tag with
+  `serializeJsonLd`. Flag JSON-LD built by hand or in a local helper.
 
 Content in code:
 

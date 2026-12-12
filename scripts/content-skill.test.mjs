@@ -67,6 +67,8 @@ const REQUIRED_EVALS = [
   "heading-letter-spacing",
   "shared-section-one-page",
   "plga-26-theme-import",
+  "csea-50-publish-checks",
+  "csea-51-slug-redirect",
 ];
 
 test("[PLGA-39] evals cover the requests, each with a prompt and an expected decision", () => {
@@ -106,4 +108,27 @@ test("[PLGA-26] theme import reads the report first, then patches tokens, saves 
   assert.match(ref, /sdk_destructive/);
   const skill = readFileSync(join(ROOT, "aimee-shop", "skills", "content", "SKILL.md"), "utf8");
   assert.match(skill, /references\/theme-import\.md/);
+});
+
+test("[CSEA-50] the content skill reads cms.entries.check before every publish and never retries a refused publish unchanged", () => {
+  const section = skill.slice(skill.indexOf("### Checks before every publish"));
+  assert.ok(section.length > 0 && skill.includes("### Checks before every publish"));
+  for (const m of ["cms.entries.publish", "publishDraft", "approve", "revertToVersion", "cms.entries.check"]) {
+    assert.ok(section.includes(m), m);
+  }
+  for (const rule of ["img-alt", "name-empty", "form-label"]) assert.ok(section.includes(`\`${rule}\``), rule);
+  assert.match(section, /ask the user/);
+  assert.match(section, /only for pure ornament/);
+  assert.match(section, /plain words/);
+  assert.match(section, /CONTENT_CHECKS_FAILED/);
+  assert.match(section, /Never resend a refused publish unchanged/);
+});
+
+test("[CSEA-51] slug change offers a redirect through redirectOldPath; the reviewer checks entryHasOwnH1 and the blocks JSON-LD builders", () => {
+  assert.match(skill, /slug of a published entry[\s\S]{0,200}redirect the old path/);
+  assert.match(skill, /`redirectOldPath: true`[\s\S]{0,80}`cms\.entries\.update`/);
+  const reviewer = readFileSync(join(ROOT, "aimee-shop", "agents", "aimee-code-reviewer.md"), "utf8");
+  for (const name of ["entryHasOwnH1", "@aimee.shop/blocks/checks", "articleJsonLd", "faqJsonLd", "breadcrumbJsonLd", "productJsonLd", "@aimee.shop/blocks/seo"]) {
+    assert.ok(reviewer.includes(name), name);
+  }
 });

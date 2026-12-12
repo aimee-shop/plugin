@@ -68,8 +68,8 @@ CSS file to bring in is `theme-import.md`.
    7. Routing or app behavior is storefront code. Never write storefront CSS
       for a brand value.
 4. **Show, approve, write, check.** Show before and after values and wait for
-   a yes. Write a draft, open the draft preview, publish with one
-   confirmation, then read the block back. If a value does not change on the
+   a yes. Write a draft, open the draft preview, run `cms.entries.check`
+   ("Checks before every publish" in section 4), publish with one confirmation, then read the block back. If a value does not change on the
    page and Claude in Chrome is available, run `aimeeStyle.explain` on the
    element: it names the origin that wins (`references/target.md`).
 
@@ -209,6 +209,12 @@ approves. `get_sdk_method` names the tool for each method.
   changes.
 - A new page is `cms.entries.create` in the pages collection, then
   `cms.entries.publish`.
+- Changing the slug of a published entry moves its URL. Ask whether to
+  redirect the old path to the new one, so links and search results keep
+  working. On yes, send `redirectOldPath: true` with the new `slug` in the
+  same `cms.entries.update` (it needs `redirects:create`), and tell the user
+  the redirect from `slugRedirect` in the response. On no, leave the flag
+  out. Do not create the redirect separately.
 - A reusable section changes every page and product that uses it. Check
   `cms.entries.usage` first.
 - A product template changes every product that uses it. To change one
@@ -229,6 +235,45 @@ approves. `get_sdk_method` names the tool for each method.
 
 Read the change back with `sdk_read`. If a write tool is not available, tell
 the user which Content or Store settings page of the admin to use.
+
+### Checks before every publish
+
+Before anything that makes an entry live (`cms.entries.publish`,
+`publishDraft`, `approve`, a bulk publish-draft, or `revertToVersion` on a
+published entry), save the draft and read `cms.entries.check` with
+`sdk_read` for each entry (`query.version: "draft"`). It returns `issues`,
+each with `rule`, `severity`, `path` (the block path or entry field) and
+`message`. The platform owns the rules: act on the result, do not check the
+rules yourself.
+
+- Errors block publish. Fix each one in the draft, then read the check
+  again. Show what you wrote in the approval for the change.
+  - `img-alt`: write alt text from what the image shows and what the page
+    says around it (the block's text, the entry title, the product name).
+    A short phrase; no "image of" and no file names. When you cannot tell
+    what the image is for, ask the user. Set the image's decorative flag
+    only for pure ornament (a divider, a texture, a pattern that carries no
+    information), never to clear the error.
+  - `name-empty`: put back a name that says what the control does, such as
+    "Open menu" or "Search".
+  - `form-label`: write the label the field asks for.
+- Warnings do not block publish. Before the publish confirmation, tell the
+  user each one in plain words: what is wrong, which block or field (not the
+  raw path), and the fix you suggest. For example: two main headings on the
+  page, a heading that jumps from level 2 to level 4, a link that only says
+  "read more", an SEO title or description that is too short or too long,
+  no share image, text too light on its background. Fix a warning only when
+  the user agrees; they decide whether to publish with it.
+- A refused publish (400 `CONTENT_CHECKS_FAILED`) lists each error's block
+  path and rule. Fix those and read the check again before you publish
+  again. Never resend a refused publish unchanged.
+- A publish that succeeds can return `checks.warnings`. Tell the user any
+  you have not already reported.
+- `update`, `addBlock` and `updateBlock` on a published entry go live
+  without a publish. After one, read the check with `query.version:
+  "live"` and report what it finds the same way.
+- If `cms.entries.check` is not in `list_sdk_methods`, say so, publish with
+  the confirmation, and report any refusal or warnings from the publish.
 
 If the site still shows the old content, check that the entry is published,
 that no country or device limit hides it, and that the storefront cache is

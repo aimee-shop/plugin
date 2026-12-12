@@ -237,8 +237,14 @@ this order:
 
 Fix findings in the storefront's own components. If markup that comes from
 `@aimee.shop/blocks` fails, report it to support@aimee.shop; do not patch
-`node_modules`. Image alt text and heading levels in CMS content are fixed
-in the admin.
+`node_modules`. Alt text, heading levels, link text and SEO fields in CMS
+content are found by the platform checks: `cms.entries.check` lists them for
+an entry, the admin shows them in the entry's SEO and accessibility panel,
+and publish is refused while an image alt, control name or form label is
+missing. Fix them in the CMS (the admin, or the `content` skill,
+`/aimee:content`), not in storefront code. Page templates render the entry
+title as the h1 only when `entryHasOwnH1` from `@aimee.shop/blocks/checks`
+is false, and build JSON-LD with the `@aimee.shop/blocks/seo` builders.
 
 ## Review
 
