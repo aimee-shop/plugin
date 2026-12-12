@@ -25,8 +25,7 @@ layer on the wrapper itself.
 
 1. **Branding token.** The value is site-wide: a color, a type scale step, a
    button size or look, the corner radius, the page width. Change it in
-   `themeSettings`. Use `stores.configuration.patchTheme` when it is
-   available, otherwise the whole-theme update in `SKILL.md` step 4.
+   `themeSettings`. Use `stores.configuration.patchTheme`.
    Examples: "all buttons larger", "h2 is too small everywhere".
 2. **Style field.** The change is on one block and the block has a field for
    it: padding, margin, width, background, text color, font size, border,

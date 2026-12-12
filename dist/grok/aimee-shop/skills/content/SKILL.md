@@ -224,8 +224,8 @@ approves. `get_sdk_method` names the tool for each method.
   op per changed path, at most 50 ops per call, `ifRevision` from the last
   read (`themeRevision`); on a 409 re-read and ask again. Never send the
   whole theme with `stores.configuration.update`, which replaces it. If
-  `patchTheme` is not in `list_sdk_methods`, send back everything you read
-  with only the agreed fields changed.
+  `patchTheme` is not in `list_sdk_methods`, tell the user the connector
+  cannot change Branding yet and stop; write nothing.
 - `stores.stylesheet.saveDraft` replaces the stylesheet draft, so read it with
   `stores.stylesheet.get` first and send the whole new source. Nothing goes
   live. `stores.stylesheet.publish` is `sdk_destructive`: show the summary
