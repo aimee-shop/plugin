@@ -156,3 +156,20 @@ test("[HDRG-01] the content skill previews a section draft on the page from gene
   assert.match(step, /Do not build `\/<section slug>`/);
   assert.match(step, /`cms\.entries\.revokePreviewToken`/);
 });
+
+test("[PCEQ-01] the content skill checks Style and content fields before block CSS and names the ladder step", () => {
+  const mapping = readFileSync(join(SKILL_DIR, "references", "style-mapping.md"), "utf8");
+  assert.match(skill, /Before block CSS, read the block[\s\S]{0,200}Style field and content\s+field, sizes included/);
+  assert.match(skill, /Say which step you used and, for each earlier step, why it did not\s+fit/);
+  assert.match(mapping, /## Say which step/);
+  assert.match(mapping, /Read the block's Style and content\s+fields first, sizes included/);
+});
+
+test("[PCEQ-02] the content skill requires before/after screenshots, site-wide header and footer, and explains drawer layouts", () => {
+  const section = skill.slice(skill.indexOf("### Visual changes"));
+  assert.match(section, /Screenshot the region before the first write and again after/);
+  assert.match(section, /List every visible difference that remains/);
+  assert.match(section, /Never report a match while a difference remains/);
+  assert.match(section, /Header and footer sections render on every page, whatever\s+`cms\.entries\.usage` reports/);
+  assert.match(section, /drawer layout shows a menu button at every width/);
+});

@@ -420,3 +420,11 @@ test("[GAPR-07] content and custom-block skills call submit_feedback and tell th
     assert.match(text, /do not retry/);
   }
 });
+
+test("[PCEQ-09] content skill checks the storefront folder or asks before using the CSS classes setting", () => {
+  const text = flat(contentSkill());
+  assert.match(text, /Before putting class names in a block's CSS classes setting \(`cssClass`\)/);
+  assert.match(text, /running in the storefront's code folder/);
+  assert.match(text, /ask the user which class names the storefront supports/);
+  assert.match(text, /use block fields and block CSS/);
+});

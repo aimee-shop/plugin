@@ -38,7 +38,9 @@ layer on the wrapper itself.
    look must differ from the store. Set the Branding variable on that block
    under `settings.style.overrides`, for example a `--aimee-cta-primary-*`
    size or color.
-4. **Block CSS** (after the MCP update). Fields and tokens cannot express it:
+4. **Block CSS** (after the MCP update). Read the block's Style and content
+   fields first, sizes included (`style-fields.md`, `block-parts.md`).
+   Fields and tokens cannot express it:
    letter spacing, text transform, a hover effect, an inner part. Write rules
    against the block root with `&`, for example
    `& { letter-spacing: .02em }`. Limits: 4,000 characters per block. Every
@@ -62,6 +64,12 @@ app behavior is storefront code: steps 4 and 5 of the decision tree in
 If a step is marked "after the MCP update" and the method is not in
 `list_sdk_methods`, say it is not available yet and offer the closest earlier
 step.
+
+## Say which step
+
+State the step you used and why each earlier step did not fit, for example
+"Branding has no token for it, the block has no letter spacing field, so
+block CSS." Do this before the first write.
 
 ## Shared sections
 
@@ -96,6 +104,10 @@ shoppers already. Offer to remove them and write
 only after approval.
 
 ## Header
+
+A header or footer section renders on every page, whatever
+`cms.entries.usage` reports. A drawer-layout `nav_menu` shows a menu button
+at every width, desktop included.
 
 A store's header is a section made of blocks. Restoring sign in and sign up
 is one block write: add an `account_menu` block to the header section, or set

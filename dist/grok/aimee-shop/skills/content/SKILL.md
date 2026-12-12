@@ -123,6 +123,19 @@ and the generated `tokens.md`, `style-fields.md` and `block-parts.md`.
    nested headings or buttons; then block CSS against `&` for what fields
    and tokens cannot express (letter spacing, text transform, hover
    effects, inner parts). Detail and limits: `references/style-mapping.md`.
+   - Before block CSS, read the block (`cms.blocks.get`) and its entry in
+     `references/style-fields.md`. Check every Style field and content
+     field, sizes included: a logo has a maximum height, a heading has a
+     `size`, a hero has its own sizes. "No hard-coded sizes" does not mean
+     leave sizes alone. Block CSS is for what no field expresses.
+   - Say which step you used and, for each earlier step, why it did not
+     fit: "No Style field for letter spacing, so block CSS", not "used
+     block CSS".
+   - Before putting class names in a block's CSS classes setting (`cssClass`),
+     check whether you are running in the storefront's code folder and read
+     which CSS library and class names it uses. If you are not in that folder,
+     ask the user which class names the storefront supports; if they do not
+     know, use block fields and block CSS.
    - Payment pages (the cart and saved payment methods templates) and
      payment blocks refuse block CSS and the store stylesheet for payment
      security (PCI DSS). Do not try; tell the merchant why and offer Branding
@@ -265,6 +278,32 @@ approves. `get_sdk_method` names the tool for each method.
 
 Read the change back with `sdk_read`. If a write tool is not available, tell
 the user which Content or Store settings page of the admin to use.
+
+### Visual changes: check the screen, not the numbers
+
+When the change is to how something looks and Claude in Chrome is
+available:
+
+- Screenshot the region before the first write and again after, at desktop
+  and phone width, in the draft preview.
+- List every visible difference that remains between the result and what
+  the user asked for (or the page they want it to match): size, spacing,
+  alignment, color, what shows and what is hidden. Computed styles and
+  matching numbers do not count as a match if the screenshots still differ.
+- Never report a match while a difference remains. Say what is left and
+  what would change it, or ask.
+- Without browser tools, say the result was not checked on screen.
+
+Header and footer sections render on every page, whatever
+`cms.entries.usage` reports: a usage of "no page" does not mean the section
+is unused. Treat a header or footer change as site-wide and ask before you
+write.
+
+A block's layout setting decides what shows at each width. A `nav_menu` with
+the drawer layout shows a menu button at every width, desktop included, and
+a hamburger on a desktop page comes from that layout, not from CSS. Read the
+block (`cms.blocks.get`) and check its layout setting before you explain or
+change how a block appears.
 
 ### Checks before every publish
 
