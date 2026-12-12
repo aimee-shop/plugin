@@ -4,6 +4,11 @@
 //
 //   node scripts/build-packagings.mjs          regenerate dist/ + marketplace packs
 //   node scripts/build-packagings.mjs --check  exit 1 if outputs are stale
+//   node scripts/build-packagings.mjs --dev    write the local-only dev pack to
+//                                  .dev-pack/ (gitignored): the same skills,
+//                                  agents and assets, plugin and marketplace
+//                                  named aimee-dev, MCP at the dev gateway.
+//                                  Touches nothing else.
 //
 // Outputs (committed to the repo so git-based installs work from main):
 //   dist/agent-plugins/aimee-shop/ Agent Plugins 1.0 (Cursor, Codex, VS Code,
@@ -23,7 +28,7 @@ import { readFileSync, readdirSync, rmSync, mkdirSync, writeFileSync, copyFileSy
 import { execFileSync } from "node:child_process";
 import { join, dirname, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { validateGeneratedRepo, HOSTED_MCP_URL } from "./validate-packagings.mjs";
+import { validateGeneratedRepo, HOSTED_MCP_URL, DEV_MCP_URL } from "./validate-packagings.mjs";
 import { writeReferences } from "./generate-references.mjs";
 import { writeBrowserScripts } from "./build-browser-scripts.mjs";
 
@@ -163,6 +168,76 @@ function copySkillExtras(skill, destSkillDir) {
     }
   };
   walk(srcDir);
+}
+
+// --- dev pack --------------------------------------------------------------
+
+// Claude Code marketplace + plugin named aimee-dev, so it installs next to the
+// public aimee@aimee plugin. Skills, agents and references are the source
+// files; only the plugin name (in /aimee:<skill> references and the README
+// install line) and the MCP URL change. The skills name no MCP tool ids, so
+// the plugin name prefix does not affect them.
+const DEV_NAME = "aimee-dev";
+const DEV_ROOT = join(ROOT, ".dev-pack");
+
+const toDev = (text) =>
+  text
+    .replaceAll("/aimee:", `/${DEV_NAME}:`)
+    .replaceAll("aimee@aimee", `${DEV_NAME}@${DEV_NAME}`)
+    .replaceAll(HOSTED_MCP_URL, DEV_MCP_URL);
+
+function copyDevTree(srcDir, destDir) {
+  for (const ent of readdirSync(srcDir, { withFileTypes: true })) {
+    const src = join(srcDir, ent.name);
+    const dest = join(destDir, ent.name);
+    if (ent.isDirectory()) {
+      copyDevTree(src, dest);
+    } else if (/\.(md|json|js|mjs|txt)$/.test(ent.name)) {
+      write(dest, toDev(readFileSync(src, "utf8")));
+    } else {
+      mkdirSync(dirname(dest), { recursive: true });
+      copyFileSync(src, dest);
+    }
+  }
+}
+
+function buildDevPack() {
+  rmSync(DEV_ROOT, { recursive: true, force: true });
+  const pluginDir = join(DEV_ROOT, DEV_NAME);
+  for (const dir of ["skills", "agents", "assets"]) {
+    copyDevTree(join(SRC, dir), join(pluginDir, dir));
+  }
+  copyFileSync(join(SRC, "LICENSE"), join(pluginDir, "LICENSE"));
+  writeJson(join(pluginDir, ".claude-plugin", "plugin.json"), {
+    ...plugin,
+    name: DEV_NAME,
+    displayName: "Aimee Dev",
+    description: `${plugin.description} Dev pack: MCP at ${DEV_MCP_URL}. Local only.`,
+  });
+  writeJson(join(pluginDir, ".mcp.json"), {
+    mcpServers: { aimee: { type: "http", url: DEV_MCP_URL } },
+  });
+  const { name: _n, displayName: _d, description: _desc, ...entry } = marketplace.plugins[0];
+  writeJson(join(DEV_ROOT, ".claude-plugin", "marketplace.json"), {
+    ...marketplace,
+    name: DEV_NAME,
+    metadata: { description: "Local dev pack of the Aimee plugin, pointed at the dev MCP gateway." },
+    plugins: [
+      {
+        ...entry,
+        name: DEV_NAME,
+        displayName: "Aimee Dev",
+        description: `Dev pack of the Aimee plugin. MCP at ${DEV_MCP_URL}. Local only.`,
+        source: `./${DEV_NAME}`,
+      },
+    ],
+  });
+  console.log(`built dev pack ${DEV_NAME} ${plugin.version} in ${DEV_ROOT}`);
+}
+
+if (process.argv.includes("--dev")) {
+  buildDevPack();
+  process.exit(0);
 }
 
 // --- build ----------------------------------------------------------------

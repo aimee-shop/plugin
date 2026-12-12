@@ -1,7 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { readFileSync, readdirSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { tmpdir } from "node:os";
+import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   PLUGIN_SCHEMA,
@@ -18,6 +20,9 @@ import {
   scanSourceSkillSafety,
   validateCursorManifest,
   HOSTED_MCP_URL,
+  DEV_MCP_URL,
+  scanTrackedDevHost,
+  validateGeneratedRepo,
 } from "./validate-packagings.mjs";
 
 const FIX = join(dirname(fileURLToPath(import.meta.url)), "fixtures", "packagings");
@@ -318,4 +323,88 @@ test("[CBG-03] custom block guidance separates deployment, schema, visibility an
     "separate approval for placement and publishing", "not approval to add an instance",
     "Preview the authored content and verify it renders on the storefront",
   ]);
+});
+
+// --- dev pack (PLGD) --------------------------------------------------------
+
+const DEV_PACK = join(REPO, ".dev-pack");
+const DEV_PLUGIN = join(DEV_PACK, "aimee-dev");
+
+function buildDev() {
+  execFileSync("node", [join(REPO, "scripts", "build-packagings.mjs"), "--dev"], { cwd: REPO });
+}
+
+function listFiles(dir, base = dir, acc = []) {
+  for (const ent of readdirSync(dir, { withFileTypes: true })) {
+    const p = join(dir, ent.name);
+    if (ent.isDirectory()) listFiles(p, base, acc);
+    else acc.push(relative(base, p));
+  }
+  return acc.sort();
+}
+
+test("[PLGD-01] --dev writes an aimee-dev marketplace and plugin with every MCP url on the dev gateway", () => {
+  buildDev();
+  const market = JSON.parse(readFileSync(join(DEV_PACK, ".claude-plugin", "marketplace.json"), "utf8"));
+  const plugin = JSON.parse(readFileSync(join(DEV_PLUGIN, ".claude-plugin", "plugin.json"), "utf8"));
+  assert.equal(market.name, "aimee-dev");
+  assert.equal(market.plugins.length, 1);
+  assert.equal(market.plugins[0].name, "aimee-dev");
+  assert.equal(market.plugins[0].source, "./aimee-dev");
+  assert.equal(plugin.name, "aimee-dev");
+  const mcp = JSON.parse(readFileSync(join(DEV_PLUGIN, ".mcp.json"), "utf8"));
+  const urls = Object.values(mcp.mcpServers).map((s) => s.url);
+  assert.ok(urls.length > 0);
+  for (const url of urls) assert.equal(url, DEV_MCP_URL);
+  // No file of the pack points at the public gateway.
+  for (const f of listFiles(DEV_PACK)) {
+    if (!/\.(md|json)$/.test(f)) continue;
+    assert.ok(!readFileSync(join(DEV_PACK, f), "utf8").includes(HOSTED_MCP_URL), f);
+  }
+});
+
+test("[PLGD-02] dev pack skills, agents and references equal the public pack apart from names and the MCP url", () => {
+  buildDev();
+  const rename = (text) =>
+    text
+      .replaceAll("/aimee:", "/aimee-dev:")
+      .replaceAll("aimee@aimee", "aimee-dev@aimee-dev")
+      .replaceAll(HOSTED_MCP_URL, DEV_MCP_URL);
+  for (const dir of ["skills", "agents", "assets"]) {
+    const src = join(REPO, "aimee-shop", dir);
+    const dev = join(DEV_PLUGIN, dir);
+    const files = listFiles(src);
+    assert.deepEqual(listFiles(dev), files);
+    for (const f of files) {
+      const a = readFileSync(join(src, f));
+      const b = readFileSync(join(dev, f));
+      if (/\.(md|json|js|mjs|txt)$/.test(f)) assert.equal(b.toString("utf8"), rename(a.toString("utf8")), f);
+      else assert.ok(a.equals(b), f);
+    }
+  }
+});
+
+test("[PLGD-03] the dev folder is gitignored, ignored by --check and the validator, and a tracked dev host fails validation", () => {
+  buildDev();
+  // check-ignore exits 1, and execFileSync throws, when the path is not ignored.
+  execFileSync("git", ["check-ignore", "-q", ".dev-pack/aimee-dev/.mcp.json"], { cwd: REPO });
+  const status = execFileSync("git", ["status", "--porcelain", "--", ".dev-pack"], { cwd: REPO, encoding: "utf8" });
+  assert.equal(status.trim(), "");
+  // validateGeneratedRepo walks the tree: the dev pack's dev host must not trip it.
+  assert.ok(validateGeneratedRepo(REPO).ok);
+
+  // A tracked file naming the dev host is reported; fixtures are exempt.
+  const tmp = mkdtempSync(join(tmpdir(), "plgd03-"));
+  try {
+    const git = (...args) => execFileSync("git", args, { cwd: tmp, stdio: "pipe" });
+    git("init", "-q");
+    mkdirSync(join(tmp, "scripts", "fixtures"), { recursive: true });
+    writeFileSync(join(tmp, "notes.md"), `use ${DEV_MCP_URL}\n`);
+    writeFileSync(join(tmp, "scripts", "fixtures", "ok.md"), `${DEV_MCP_URL}\n`);
+    writeFileSync(join(tmp, "clean.md"), "nothing here\n");
+    git("add", "-A");
+    assert.deepEqual(scanTrackedDevHost(tmp), [`notes.md: dev-mcp-host (the dev pack is local-only)`]);
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
 });
