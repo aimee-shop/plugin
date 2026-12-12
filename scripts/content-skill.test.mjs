@@ -66,9 +66,10 @@ const REQUIRED_EVALS = [
   "promo-bar-color",
   "heading-letter-spacing",
   "shared-section-one-page",
+  "plga-26-theme-import",
 ];
 
-test("[PLGA-39] evals cover the seven requests, each with a prompt and an expected decision", () => {
+test("[PLGA-39] evals cover the requests, each with a prompt and an expected decision", () => {
   const evals = join(ROOT, "aimee-shop", "evals");
   for (const name of REQUIRED_EVALS) {
     assert.ok(existsSync(join(evals, name, "prompt.md")), `${name}: prompt.md`);
@@ -88,4 +89,21 @@ test("[PLGA-39] eval fixtures name no client", () => {
   for (const file of walk(join(ROOT, "aimee-shop", "evals"))) {
     assert.doesNotMatch(readFileSync(file, "utf8"), /soclean|affirm/i, file);
   }
+});
+
+test("[PLGA-26] theme import reads the report first, then patches tokens, saves kept rules to the draft and confirms publish", () => {
+  const ref = readFileSync(join(ROOT, "aimee-shop", "skills", "content", "references", "theme-import.md"), "utf8");
+  const order = [
+    "stores.stylesheet.import",
+    "stores.configuration.patchTheme",
+    "stores.stylesheet.get",
+    "stores.stylesheet.saveDraft",
+    "stores.stylesheet.publish",
+  ].map((m) => ref.indexOf(m));
+  assert.ok(order.every((i) => i >= 0), "every step names its method");
+  assert.deepEqual([...order].sort((a, b) => a - b), order, "steps are in order");
+  assert.match(ref, /at most 50 ops per call/i);
+  assert.match(ref, /sdk_destructive/);
+  const skill = readFileSync(join(ROOT, "aimee-shop", "skills", "content", "SKILL.md"), "utf8");
+  assert.match(skill, /references\/theme-import\.md/);
 });
