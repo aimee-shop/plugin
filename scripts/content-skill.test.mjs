@@ -146,3 +146,13 @@ test("[CSEA-51] slug change offers a redirect through redirectOldPath; the revie
     assert.ok(reviewer.includes(name), name);
   }
 });
+
+test("[HDRG-01] the content skill previews a section draft on the page from generatePreviewToken, never at the section slug", () => {
+  const start = skill.indexOf("## 5. Show, approve, write, check");
+  const next = skill.indexOf("\n## ", start + 1);
+  const step = skill.slice(start, next === -1 ? undefined : next);
+  assert.match(step, /`cms\.entries\.generatePreviewToken`[\s\S]{0,200}`storefrontPath`/);
+  assert.match(step, /shared section[\s\S]{0,300}home page[\s\S]{0,200}first published page that places it/);
+  assert.match(step, /Do not build `\/<section slug>`/);
+  assert.match(step, /`cms\.entries\.revokePreviewToken`/);
+});

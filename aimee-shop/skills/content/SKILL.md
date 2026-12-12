@@ -208,6 +208,20 @@ block back. If a value does not change on the page and Claude in Chrome is
 available, run `aimeeStyle.explain` on the element: it names the origin that
 wins (`references/target.md`).
 
+Draft preview: call `cms.entries.generatePreviewToken` with the id of the
+entry you drafted and open the store's domain plus the `storefrontPath` it
+returns. Give the user that link. For a page it is the page itself. For a
+shared section (the header, the footer, or a section in `sections` placed on
+pages) it is a page that shows the section: the home page for the header,
+the footer and sections the storefront shows on every page, otherwise the
+first published page that places it. Do not build `/<section slug>`: that is
+not a page. The link works for 24 hours and shows the held draft of every
+published entry in the store, so draft the section, open the link and check
+it before you publish. Nothing goes live until the publish. Product, cart and
+checkout pages have no preview; if a section shows only there, tell the user
+it cannot be previewed before you publish. When the user is done, turn the
+link off with `cms.entries.revokePreviewToken`.
+
 Show the before and after values and tell the user what you will write: the
 entry, menu or setting, what it says now, what it will say, and whether it
 goes live at once. Wait for a yes.
