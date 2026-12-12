@@ -124,6 +124,11 @@ and the generated `tokens.md`, `style-fields.md` and `block-parts.md`.
    nested headings or buttons; then block CSS against `&` for what fields
    and tokens cannot express (letter spacing, text transform, hover
    effects, inner parts). Detail and limits: `references/style-mapping.md`.
+   - Payment pages (the cart and saved payment methods templates) and
+     payment blocks refuse block CSS and the store stylesheet for payment
+     security (PCI DSS). Do not try; tell the merchant why and offer Branding
+     and the block's Style fields. If a write is refused with
+     `PAYMENT_PAGE_CSS_REFUSED`, pass on the API's message.
 4. **Custom block.** An editor-placeable component that the catalog cannot
    provide: new markup or behavior, with editors owning the values and
    placement. Reuse a registered custom type first if its schema and
