@@ -178,10 +178,17 @@ test("[PCEQ-17] the content skill reads block fields, tries CSS live, compares b
   const flat = skill.replace(/\s+/g, " ");
   assert.match(flat, /Read the fields of every block you will change before the first write/);
   assert.match(flat, /use a field over block CSS when one fits/);
-  assert.match(flat, /Try block CSS live first[\s\S]{0,200}then write it to the CMS/);
+  assert.match(flat, /Try block CSS live first[\s\S]{0,250}then write it to the CMS/);
   assert.match(flat, /compare behavior as well as looks before the first write: hover, click, what opens and where each link goes, on both sites/);
   assert.match(flat, /narrow lookup, not by listing a whole collection: `cms\.content\.search`[\s\S]{0,120}`cms\.entries\.outline`/);
-  assert.match(flat, /Without browser tools, write it to the draft, give the user the draft preview link and what to check[\s\S]{0,120}wait for their answer before publishing/);
+  assert.match(flat, /Without a browser tool, write it to the draft, give the user the draft preview link and what to check[\s\S]{0,120}wait for their answer before publishing/);
   assert.match(flat, /post a one-line progress update/);
   assert.match(flat, /If a confirmation token expires before the user answers, request a new one/);
+});
+
+test("[PBT-02] the content skill names no single browser product and tells the user once when no browser tool is available", () => {
+  const flat = skill.replace(/\s+/g, " ");
+  assert.doesNotMatch(flat, /with Claude in Chrome,|and Claude in Chrome is available/);
+  assert.match(flat, /browser tool \(Claude in Chrome, Playwright MCP or similar\)/);
+  assert.match(flat, /tell the user once that a browser tool[\s\S]{0,120}check the result yourself, then carry on with the draft preview link/);
 });

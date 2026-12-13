@@ -140,9 +140,10 @@ and the generated `tokens.md`, `style-fields.md` and `block-parts.md`.
      Example: `nav_menu` `hideChevron` hides the submenu arrows and opens
      submenus on hover; CSS that stretches the submenu button over the link
      stops the link going to its page.
-   - Try block CSS live first: with Claude in Chrome, add the rule in the
-     browser on the storefront page, check how it looks and that links and
-     menus still work, then write it to the CMS. Without browser tools,
+   - Try block CSS live first: with a browser tool (Claude in Chrome,
+     Playwright MCP or similar), add the rule in the browser on the
+     storefront page, check how it looks and that links and menus still
+     work, then write it to the CMS. Without a browser tool,
      write it to the draft, give the user the draft preview link and what to
      check (arrows hidden, menu opens on hover, top-level link goes to its
      page), and wait for their answer before publishing.
@@ -235,8 +236,8 @@ use the admin page named in step 5; do not invent a substitute.
 
 Write a draft, open the draft preview, run `cms.entries.check` ("Checks
 before every publish" below), publish with one confirmation, then read the
-block back. If a value does not change on the page and Claude in Chrome is
-available, run `aimeeStyle.explain` on the element: it names the origin that
+block back. If a value does not change on the page and a browser tool that can run
+page scripts is available, run `aimeeStyle.explain` on the element: it names the origin that
 wins (`references/target.md`).
 
 Draft preview: call `cms.entries.generatePreviewToken` with the id of the
@@ -305,8 +306,8 @@ the user which Content or Store settings page of the admin to use.
 
 ### Visual changes: check the screen, not the numbers
 
-When the change is to how something looks and Claude in Chrome is
-available:
+When the change is to how something looks and a browser tool (Claude in
+Chrome, Playwright MCP or similar) is available:
 
 - Screenshot the region before the first write and again after, at desktop
   and phone width, in the draft preview.
@@ -316,12 +317,16 @@ available:
   matching numbers do not count as a match if the screenshots still differ.
 - Never report a match while a difference remains. Say what is left and
   what would change it, or ask.
-- Without browser tools, say the result was not checked on screen.
+- Without a browser tool, say the result was not checked on screen. The
+  first time a visual change comes up in the session, also tell the user
+  once that a browser tool (Claude in Chrome or Playwright MCP) would let
+  you check the result yourself, then carry on with the draft preview link.
+  Do not repeat this later in the session.
 
 When the change is to match another site, compare behavior as well as
 looks before the first write: hover, click, what opens and where each link
 goes, on both sites. A match that looks right but opens or links somewhere
-else is not a match. Without browser tools, say the behavior was not
+else is not a match. Without a browser tool, say the behavior was not
 compared, give the user the draft preview link and what to check on both
 sites, and wait for their answer before publishing.
 

@@ -2,7 +2,7 @@
 
 The detail for steps 2 and 3 of the decision tree in `SKILL.md`. Take the
 first step that fits. Steps 1 and 5 below are tree step 2 (site-wide) and
-steps 2 to 4 are tree step 3 (one block). When Claude in Chrome is available,
+steps 2 to 4 are tree step 3 (one block). When a browser tool that can run page scripts is available,
 run `aimeeStyle.explain` on the element first (`references/target.md`): the origin
 of the current value tells you which step controls it.
 
@@ -84,8 +84,8 @@ Check `cms.entries.usage` on the section and tell the user the count. Ask
 
 ## Values that do not change
 
-If the draft preview still shows the old value and Claude in Chrome is
-available, run `aimeeStyle.explain`:
+If the draft preview still shows the old value and a browser tool that can run page
+scripts is available, run `aimeeStyle.explain`:
 - `storefront_unlayered`: storefront CSS outside the layers wins. Report the
   file and selector. It is a storefront code change.
 - `block_css` while you wrote a Style field: block CSS wins. Move the change
