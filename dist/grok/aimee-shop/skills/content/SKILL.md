@@ -39,9 +39,8 @@ base, plan a type, collection, entries and data-driven list and detail pages.
 For guarantees on all products, check one reusable section covers default
 and assigned templates.
 
-Style owner, in order. A Branding token, the store
-stylesheet, a block's Style and content fields, a block branding override,
-then block CSS last.
+Style owner: check native Style and content fields first for one block.
+For a shared change, trace the rule or token that owns it.
 
 <!-- BEGIN generated blocks -->
 ### Block map (@aimee.shop/blocks 0.11.0-dev.252)
@@ -73,35 +72,23 @@ For styling order see `references/style-mapping.md`.
   Without section reads use scoped fields or
   `search_knowledge` with docType `guide` for the exact type and field or selector.
 
-Find methods with `list_sdk_methods`, check each with `get_sdk_method` before
-first use and read with `sdk_read`. Reuse signatures and reads for the same
-store and revision. Confirm the owner in the scoped CMS
-before any block lookup. For templates check defaults with
-`cms.pageTemplates.listDefaults()`. For menu-only edits use
+For SDK reads, verify methods as in `references/target.md`.
+For an existing block, prefer `inspect_cms` after identifying the content
+owner or narrowing the search (`references/target.md`). Reuse its evidence
+and fill only gaps. If absent, use the scoped SDK path there. The selected
+store's definition wins over packaged references. Use `cms.blocks.catalog`
+directly only to choose a block type to add. For templates check defaults
+with `cms.pageTemplates.listDefaults()`. For menu-only edits use
 `cms.navigation.list` and `cms.navigation.getTree`, with no block lookup.
-
-Existing blocks (`references/target.md`).
-Use narrow lookups (`cms.content.search`, `cms.entries.outline`).
-For a truncated outline, reopen the affected branch with
-`rootBlockId`. Before proposing controls or CSS, read each implicated existing
-block with `cms.blocks.get`, which returns its type fields.
-The selected store's definition wins over packaged references.
-Ask which match if ambiguous. Read `cms.blocks.catalog` only to choose a block
-type to add. Follow all pages for the pinned store (`references/cms-reads.md`).
-Partial reads cannot prove absence. Check the store, never infer from the map.
-Check placement, visibility, rendering and shared uses (`cms.entries.usage`).
-Ask "everywhere or only this page" for shared sections.
+Check placement, visibility, rendering and shared uses. Ask "everywhere
+or only this page" for shared sections.
 For one page, style its `module` placement. Check its fields
 and overrides first, then scope any needed block CSS to that module. Never
 copy the section for a style change. Headers and footers are site-wide.
 
 For styling, apply `references/style-mapping.md` to the target and controlling
-containers. Read Branding via `stores.configuration.get` and read
-`stores.stylesheet.get` before choosing the change. Compare pending and live
-versions.
-Reuse a shared rule only when its scope matches. Keep one-offs on the block.
-Preserve unrelated declarations and drafts. Remove only a confirmed in-scope
-conflict.
+containers. Compare pending and live evidence. Preserve unrelated
+declarations and drafts. Remove only a confirmed in-scope conflict.
 `saveDraft` replaces the complete pending stylesheet. Preserve
 unrelated changes. Nothing goes live until a separately approved publish,
 which publishes the entire draft. Never save a cut or reconstructed sheet.
@@ -110,7 +97,7 @@ Get a complete supported read or explain the blocker.
 
 ## 4. Decision tree
 
-Use the first fit. Tell the user which step you chose and why.
+Use the first fit for the confirmed scope. Tell the user which step you chose and why.
 Rule out steps 1-3 before code. Publish approval is separate.
 Steps 1, 4, 5 and 6: `references/decision-steps.md`. Steps 2 and 3:
 `references/style-mapping.md` and `references/theme-import.md`.
