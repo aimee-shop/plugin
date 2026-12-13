@@ -1,9 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync, existsSync, writeFileSync } from "node:fs";
+import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { renderReferences, staleReferences, REFERENCES_DIR } from "./generate-references.mjs";
+import { BLOCK_DEFINITIONS } from "@aimee.shop/blocks/definitions";
+import { renderParts, renderReferences, staleReferences, REFERENCES_DIR } from "./generate-references.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const SKILL_DIR = join(ROOT, "aimee-shop", "skills", "content");
@@ -30,7 +31,7 @@ test("[PLGA-36] SKILL.md points at reference files that exist", () => {
   for (const ref of new Set(refs)) assert.ok(existsSync(join(SKILL_DIR, "references", ref)), ref);
 });
 
-test("[PLGA-36] SKILL.md states the theme patch is pending and keeps no Chrome dependency in the main path", () => {
+test("[PLGA-36] SKILL.md names the theme patch and keeps no Chrome dependency in the main path", () => {
   assert.match(refText("write-and-publish.md"), /patchTheme/);
   assert.match(refText("decision-steps.md"), /after the MCP update/);
 });
@@ -53,21 +54,12 @@ test("[PBT-03] the skill tree ships no browser scripts and no pointers to them; 
 test("[PLGA-38] generated references match the pinned @aimee.shop/blocks definitions", async () => {
   assert.deepEqual(await staleReferences(), []);
   const files = await renderReferences();
-  assert.deepEqual(Object.keys(files).sort(), ["block-parts.md", "style-fields.md", "tokens.md"]);
-  assert.match(files["tokens.md"], /--aimee-color-primary/);
-  assert.match(files["style-fields.md"], /settings\.style\.fontSize/);
-  assert.match(files["style-fields.md"], /`fontSize` \(tokenOrLength\)/);
-});
-
-test("[PLGA-38] an edited generated reference is reported as drift", async () => {
-  const path = join(REFERENCES_DIR, "tokens.md");
-  const original = readFileSync(path, "utf8");
-  try {
-    writeFileSync(path, original + "\n- `--aimee-hand-edit`\n");
-    assert.deepEqual(await staleReferences(), ["tokens.md"]);
-  } finally {
-    writeFileSync(path, original);
-  }
+  assert.deepEqual(Object.keys(files).sort(), [
+    "SKILL.md", "references/block-parts.md", "references/style-fields.md", "references/tokens.md",
+  ]);
+  assert.match(files["references/tokens.md"], /--aimee-color-primary/);
+  assert.match(files["references/style-fields.md"], /settings\.style\.fontSize/);
+  assert.match(files["references/style-fields.md"], /`fontSize` \(tokenOrLength\)/);
 });
 
 test("[PLGA-38] the packagings carry the references", () => {
@@ -89,6 +81,12 @@ const REQUIRED_EVALS = [
   "csea-50-publish-checks",
   "csea-51-slug-redirect",
   "gap-report-approval",
+  "menu-only",
+  "scoped-heading",
+  "css-conflict",
+  "header-match",
+  "knowledge-base",
+  "product-guarantee",
 ];
 
 test("[PLGA-39] evals cover the requests, each with a prompt and an expected decision", () => {
@@ -117,8 +115,8 @@ test("[PLGA-26] theme import reads the report first, then patches tokens, saves 
   const ref = readFileSync(join(ROOT, "aimee-shop", "skills", "content", "references", "theme-import.md"), "utf8");
   const order = [
     "stores.stylesheet.import",
-    "stores.configuration.patchTheme",
     "stores.stylesheet.get",
+    "stores.configuration.patchTheme",
     "stores.stylesheet.saveDraft",
     "stores.stylesheet.publish",
   ].map((m) => ref.indexOf(m));
@@ -206,7 +204,7 @@ test("[PCEQ-18] the content skill shows the confirmation summary and waits for a
 
 test("[PCEQ-32] visual work is bounded: one measure per width, one change set, one correction, each block saved once", () => {
   const flat = flatten(skill);
-  assert.match(flat, /reference and the preview open in two tabs\. Measure both once per agreed width, make one change\s+set, allow one correction, save each block once, then report what still differs/);
+  assert.match(flat, /one browser and two tabs.*once per agreed width.*one change set and at most one correction in the browser before saving each changed block once/);
   assert.doesNotMatch(flat, /until it does what was asked/);
   assert.doesNotMatch(flatten(refText("visual-changes.md")), /until it does what was asked/);
 });
@@ -233,9 +231,9 @@ test("[PCEQ-30] the content skill makes the content owner and style owner choice
 
 test("[PCEQ-31] a styling request reads stores.stylesheet.get before the first write and clears block CSS that overrides the change", () => {
   const flat = flatten(skill);
-  assert.match(flat, /read `stores\.stylesheet\.get` before the first write/);
-  assert.match(flat, /edited there only when its scope matches the request; a one-off stays on the block/);
-  assert.match(flat, /clear any block CSS that would override the change/);
+  assert.match(flat, /read `stores\.stylesheet\.get` before choosing the change/);
+  assert.match(flat, /Reuse a shared rule only when its scope matches. Keep one-offs on the block/);
+  assert.match(flatten(refText("style-mapping.md")), /if block CSS sets both color and padding.*remove just the color declaration/);
 });
 
 test("[PCEQ-33] the content skill reads template defaults with cms.pageTemplates.listDefaults() and names no defaultProductTemplateId", () => {
@@ -258,4 +256,65 @@ test("[PBT-02] the content skill names no single browser product and tells the u
   assert.doesNotMatch(flat, /with Claude in Chrome,|and Claude in Chrome is available/);
   assert.match(flat, /browser tool \(Claude in Chrome, Playwright MCP or similar\)/);
   assert.match(flatten(refText("visual-changes.md")), /tell the user\s+once that a browser tool[\s\S]{0,120}check the result yourself, then carry on with the draft preview link/);
+});
+
+test("[PCEQ-38] maps every pinned block once by category across shipped skills", () => {
+  const map = skill.split("<!-- BEGIN generated blocks -->")[1].split("<!-- END generated blocks -->")[0];
+  const types = [];
+  for (const [, category, list] of map.matchAll(/^- (\w+): (.+)$/gm)) {
+    for (const item of list.split(" ")) {
+      const type = item.split("[")[0];
+      assert.equal(BLOCK_DEFINITIONS[type].category, category, type);
+      types.push(type);
+    }
+  }
+  assert.deepEqual(types.sort(), Object.keys(BLOCK_DEFINITIONS).sort());
+  for (const marker of ["custom[reserved]", "chat_widget[renderer-only]", "cart_icon[H]", "nav_menu[ESH]"]) {
+    assert.ok(map.includes(marker), marker);
+  }
+  assert.match(flatten(map), /collections, entries, menus, sections and templates.*styling order/);
+  for (const dist of ["agent-plugins", "grok", "openai"]) {
+    const dir = join(ROOT, "dist", dist, "aimee-shop", "skills", "content");
+    assert.ok(readFileSync(join(dir, "SKILL.md"), "utf8").includes(map), dist);
+    assert.equal(readFileSync(join(dir, "references/block-parts.md"), "utf8"), refText("block-parts.md"));
+  }
+});
+
+test("[PCEQ-39] routes workflow, field and known edits to scoped sources", () => {
+  const flat = flatten(skill);
+  assert.match(flat, /Known edit.*straight to scoped store reads/);
+  assert.match(flat, /Unfamiliar workflow.*search_knowledge.*domain `content` and docType `playbook`/);
+  assert.match(flat, /only the matching heading or range.*tokens.md.*token family.*style-fields.md.*block-parts.md.*package version.*exact type and field or selector/);
+  const parts = refText("block-parts.md");
+  assert.equal(parts.match(/^## /gm).length, Object.keys(BLOCK_DEFINITIONS).length);
+  for (const [type, d] of Object.entries(BLOCK_DEFINITIONS)) {
+    const section = parts.split(`\n## ${type}\n`)[1].split("\n## ")[0];
+    assert.ok(section.includes(`- Contexts: ${d.contexts.join(", ") || "none"}\n`), type);
+    for (const [label, fields] of [["Content", d.contentFields], ["Settings", d.settingsFields]]) {
+      assert.ok(section.includes(`- ${label}: ${fields.map((f) => f.key).join(", ") || "none"}\n`), type);
+    }
+  }
+  const noParts = { ...BLOCK_DEFINITIONS.nav_menu, parts: undefined };
+  const sample = renderParts({ BLOCK_DEFINITIONS: { nav_menu: noParts } }, "test");
+  assert.match(flatten(sample), /## nav_menu.*hideChevron.*linkPaddingX.*No documented CSS parts/);
+});
+
+test("[PCEQ-40] confirms the owner before block reads and skips them for menus", () => {
+  assert.match(flatten(skill), /Confirm the owner in the scoped CMS before any block lookup.*menu-only edits.*cms.navigation.getTree.*no block lookup.*cms.content.search.*cms.entries.outline.*cms.blocks.get.*state the confirmed destination, scope and reasoning once/);
+  assert.doesNotMatch(flatten(skill), /then find the one block/i);
+});
+
+test("[PCEQ-41] protects stylesheet drafts and limits conflict removal", () => {
+  const flat = flatten(skill);
+  assert.match(flat, /Compare pending and live versions.*Preserve unrelated declarations and drafts.*Remove only a confirmed in-scope conflict/);
+  assert.match(flat, /replaces the full source.*Never save a cut or reconstructed sheet.*complete supported read.*patchTheme` goes live immediately/);
+  assert.match(flatten(refText("style-mapping.md")), /complete pending source, or live source if there is no draft/);
+});
+
+test("[PCEQ-43] reuses bounded private captures and compares behavior before saving", () => {
+  const visual = flatten(refText("visual-changes.md"));
+  assert.match(visual, /once per agreed width.*1440 and 390.*needed state.*same extraction.*page, region, viewport and state/);
+  assert.match(visual, /25 relevant descendants per region.*role, short label.*destination.*geometry.*computed styles.*interaction behavior.*keyboard/);
+  assert.match(visual, /Exclude credentials, personal data, signed URLs and preview tokens.*session-local artifact only if the browser tool can store it directly.*discard it.*reduced summary/);
+  assert.match(visual, /Reuse the capture.*CMS owner and control.*one correction.*before saving.*draft preview with the retained reference.*short list/);
 });

@@ -38,3 +38,25 @@ test("[PCEQ-26] invoking either content skill suppresses the reminder", (t) => {
     assert.equal(run(name, "mcp__aimee-dev__sdk_read", { method: "cms.blocks.get" }), "");
   }
 });
+
+test("[PCEQ-42] stylesheet reads and saves remind once unless content is loaded", (t) => {
+  const run = hook(t);
+  const read = "mcp__aimee__sdk_read";
+  const write = "mcp__aimee__sdk_write";
+  const get = { method: "stores.stylesheet.get" };
+  const save = { method: "stores.stylesheet.saveDraft" };
+  assert.equal(run("read", read, { method: "products.list" }), "");
+  assert.equal(run("read", read, { method: "products.list", args: { ...get, text: JSON.stringify(save) } }), "");
+  assert.match(run("read", read, get).additionalContext, /aimee:content/);
+  assert.equal(run("read", write, save), "");
+  assert.match(run("save", write, save).additionalContext, /aimee:content/);
+  assert.equal(run("save", read, get), "");
+  assert.equal(run("loaded", "Skill", { skill: "aimee:content" }), "");
+  assert.equal(run("loaded", write, save), "");
+
+  const ps = readFileSync("aimee-shop/hooks/content.ps1", "utf8");
+  const sh = readFileSync("aimee-shop/hooks/content.sh", "utf8");
+  const pattern = ps.match(/tool_input\.method -notmatch '([^']+)'/)[1];
+  assert.equal(pattern, sh.match(/method ~ \/([^/]+)\//)[1]);
+  assert.match(ps, /catch \{ exit 0 \}/);
+});

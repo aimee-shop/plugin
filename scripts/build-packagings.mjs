@@ -29,7 +29,7 @@ import { execFileSync } from "node:child_process";
 import { join, dirname, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { validateGeneratedRepo, HOSTED_MCP_URL, DEV_MCP_URL } from "./validate-packagings.mjs";
-import { writeReferences } from "./generate-references.mjs";
+import { staleReferences, writeReferences } from "./generate-references.mjs";
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const SRC = join(ROOT, "aimee-shop");
@@ -235,6 +235,8 @@ function buildDevPack() {
 }
 
 if (process.argv.includes("--dev")) {
+  const stale = await staleReferences();
+  if (stale.length) fail(`stale: ${stale.join(", ")}. Run node scripts/build-packagings.mjs`);
   buildDevPack();
   process.exit(0);
 }

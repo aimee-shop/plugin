@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
+import { cpSync, symlinkSync, readFileSync, readdirSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
@@ -348,6 +348,27 @@ function listFiles(dir, base = dir, acc = []) {
   return acc.sort();
 }
 
+test("[PCEQ-38] --dev rejects stale references and a stale embedded map before copying", (t) => {
+  const tmp = mkdtempSync(join(tmpdir(), "content-build-"));
+  t.after(() => rmSync(tmp, { recursive: true, force: true }));
+  for (const dir of ["scripts", ".claude-plugin", "aimee-shop"]) {
+    cpSync(join(REPO, dir), join(tmp, dir), { recursive: true });
+  }
+  symlinkSync(join(REPO, "node_modules"), join(tmp, "node_modules"), "junction");
+  const build = () => execFileSync(process.execPath, ["scripts/build-packagings.mjs", "--dev"], {
+    cwd: tmp, stdio: "pipe",
+  });
+  const content = join(tmp, "aimee-shop", "skills", "content");
+  for (const [file, needle] of [["references/tokens.md", "--aimee-color-primary"], ["SKILL.md", "cart_icon[H]"]]) {
+    const path = join(content, file);
+    const original = readFileSync(path, "utf8");
+    writeFileSync(path, original.replace(needle, "stale"));
+    assert.throws(build, (error) => error.status === 1 && error.stderr.toString().includes(`stale: ${file}`));
+    writeFileSync(path, original);
+  }
+  assert.ok(!readdirSync(tmp).includes(".dev-pack"));
+});
+
 test("[PLGD-01] --dev writes an aimee-dev marketplace and plugin with every MCP url on the dev gateway", () => {
   buildDev();
   const market = JSON.parse(readFileSync(join(DEV_PACK, ".claude-plugin", "marketplace.json"), "utf8"));
@@ -375,7 +396,7 @@ test("[PLGD-02] dev pack skills, agents and references equal the public pack apa
       .replaceAll("/aimee:", "/aimee-dev:")
       .replaceAll("aimee@aimee", "aimee-dev@aimee-dev")
       .replaceAll(HOSTED_MCP_URL, DEV_MCP_URL);
-  for (const dir of ["skills", "agents", "assets"]) {
+  for (const dir of ["skills", "agents", "assets", "hooks"]) {
     const src = join(REPO, "aimee-shop", dir);
     const dev = join(DEV_PLUGIN, dir);
     const files = listFiles(src);
