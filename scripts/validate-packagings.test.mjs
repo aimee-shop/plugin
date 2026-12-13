@@ -512,7 +512,9 @@ test("[PBT-29] styling proposals check CMS controls and neighbouring CSS and tar
   const workflow = flat(readFileSync(join(REPO, "scripts", "dev-inspection.md"), "utf8"));
   assertInOrder(workflow, [
     "If helper coverage is incomplete", "a targeted `inspect` on the unresolved element at the affected widths",
-    "Set `region` to its selector, `element` to `0` and `include` to the missing measurements or CSS properties",
+    "missing measurements or CSS properties with `include`", "measurements of the element alone",
+    "set `region` to its selector and `element` to `0`", "measurements between parts, such as overlap",
+    "smallest shared container as `region`", "nonzero ordinal", "report the measurement as unverified",
     "in place of a browser script",
     "A successful `inspect` replaces the saved reference", "Name each measurement that remains unverified",
   ]);

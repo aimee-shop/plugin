@@ -12,8 +12,12 @@
    and `detail` for the affected element, property and width. Match the style
    evidence to the CMS controls you read. If helper coverage is incomplete,
    run a targeted `inspect` on the unresolved element at the affected widths.
-   Set `region` to its selector, `element` to `0` and `include` to the missing
-   measurements or CSS properties.
+   Request the missing measurements or CSS properties with `include`. For
+   measurements of the element alone, set `region` to its selector and `element`
+   to `0`. For measurements between parts, such as overlap, use their smallest
+   shared container as `region` and the affected element's nonzero ordinal in
+   that region as `element`. If you cannot identify its ordinal, report the
+   measurement as unverified.
    Use this targeted call in place of a browser script. Retain the evidence
    already collected. A successful `inspect` replaces the saved reference, so
    recapture the original reference only if you need it for another comparison.
