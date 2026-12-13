@@ -22,14 +22,16 @@ const pageUrl = z.string().trim().max(4096).refine(
 const regionSelector = z.string().trim().min(1).max(500).describe('CSS selector matching one region.');
 const viewportWidths = z.array(z.number().int().min(1).max(8192)).min(1).max(MAX_WIDTHS)
   .describe('CSS viewport widths. Defaults to 390 and 1440.');
-const propertyName = z.string().regex(/^[a-z][a-z0-9-]{0,39}$/);
+const propertyName = z.string().regex(/^[a-z][a-z0-9-]{0,39}$/)
+  .describe('For image positioning areas use background-width, background-height, background-x, background-y, ' +
+    'background-origin, background-size and background-position. For img use the object- prefix and object-fit.');
 const annotations = {readOnlyHint:true, openWorldHint:true};
 
 type SavedReference = {
   handle: string;
   region: string;
   samples: Map<string, Sample>;
-  target?: {key: string; widths: Set<number>; results: Map<string, Comparison>};
+  target?: {key: string; selector: string; widths: Set<number>; results: Map<string, Comparison>};
 };
 
 function reply(data: Record<string, unknown>, isError = false): CallToolResult {
@@ -102,7 +104,7 @@ export function createInspectionServer() {
       referenceHandle:z.string().uuid().optional(),
       targetUrl:pageUrl,
       region:regionSelector.optional().describe('Required with referenceUrl. Omit with referenceHandle to reuse the saved selector.'),
-      targetRegion:regionSelector.optional().describe('Target selector if it differs from the reference selector.'),
+      targetRegion:regionSelector.optional().describe('Target selector if it differs from the reference selector. Detail defaults to the last target selector.'),
       widths:viewportWidths.optional().describe('Omit with referenceHandle to reuse the saved widths.'),
       draftRevision:z.string().min(1).max(256).optional()
         .describe('Opaque target draft revision. Change after edits at the same URL.'),
@@ -128,7 +130,7 @@ export function createInspectionServer() {
     }
     // A handle pins the reference selector, widths and samples. Only a
     // detail call can reuse the last successful target for that handle.
-    const selector = targetRegion ?? reference.region;
+    const selector = targetRegion ?? (input.detail ? reference.target?.selector : undefined) ?? reference.region;
     const key = createHash('sha256').update(JSON.stringify([
       targetUrl,selector,input.draftRevision,input.pageState,
     ])).digest('hex');
@@ -150,7 +152,7 @@ export function createInspectionServer() {
     ), {signal});
     const loads = {reference:referenceLoads, target:targetLoads};
     signal.throwIfAborted();
-    reference.target = {key, widths:targetWidths, results};
+    reference.target = {key, selector, widths:targetWidths, results};
     saved = reference;
     const {lines, truncated} = summary(results);
     const comparison = input.detail && results.get(input.detail.sample);

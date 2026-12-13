@@ -149,23 +149,30 @@ export async function measure(page: Page, region: string, probe?: JSHandle<Probe
     ordinals.sort((a,b) => a-b);
     const items = ordinals.map(candidate);
     const missing: string[] = [];
-    // Force font selection before waiting. Require stable boxes across frames.
+    // Force font selection before waiting. A late font swap or wrap can
+    // change a fixed-size button without changing its bounding rectangle.
     const layout = () => items.map(el => {
       const { x, y, width, height } = el.getBoundingClientRect();
-      return [x, y, width, height, getComputedStyle(el).fontSize].join(',');
+      const css = getComputedStyle(el);
+      return [x, y, width, height, el.scrollWidth, el.scrollHeight, css.fontFamily,
+        css.fontSize, css.fontWeight, css.lineHeight, css.letterSpacing].join(',');
     }).join('|');
     let last = layout();
     const settled = await new Promise<boolean>(resolve => {
-      let frame = 0, stable = 0, expired = false;
+      let frame = 0, stable = 0, expired = false, since = 0;
       const timer = setTimeout(() => { expired = true; cancelAnimationFrame(frame); resolve(false); }, 2000);
       const check = () => {
         const next = layout();
-        stable = next === last && document.fonts.status === 'loaded' ? stable + 1 : 0;
+        if (next === last && document.fonts.status === 'loaded') stable++;
+        else { stable = 0; since = performance.now(); }
         last = next;
-        if (stable >= 3) { clearTimeout(timer); resolve(true); }
+        if (stable >= 3 && performance.now() - since >= 120) { clearTimeout(timer); resolve(true); }
         else frame = requestAnimationFrame(check);
       };
-      document.fonts.ready.then(() => { if (!expired) frame = requestAnimationFrame(check); });
+      document.fonts.ready.then(() => {
+        since = performance.now();
+        if (!expired) frame = requestAnimationFrame(check);
+      });
     });
     if (!settled) missing.push('fonts/layout timeout');
     if (probe && probe.snapshotStyles(root, {depth: 3}).truncated) missing.push('Blocks snapshot truncated');
@@ -225,14 +232,16 @@ export async function measure(page: Page, region: string, probe?: JSHandle<Probe
     const wrapped = (el: Element) => {
       // Ignore block rows and element boxes. Text fragments sharing a line
       // overlap vertically even when their font sizes and tops differ.
-      if (Array.from(el.children).some(child => !['inline','inline-block','none'].includes(getComputedStyle(child).display))) {
-        return false;
-      }
+      const rows = Array.from(el.children).some(child => !['inline','inline-block','none'].includes(getComputedStyle(child).display));
+      if (rows && !el.matches(selectors[0])) return false;
       const walker = document.createTreeWalker(el,NodeFilter.SHOW_TEXT);
       const range = document.createRange();
       let top = -Infinity, bottom = Infinity, shortest = Infinity;
       for (let text = walker.nextNode(); text; text = walker.nextNode()) {
         if (!text.textContent?.trim()) continue;
+        // Flex and grid blockify their label spans. Count lines within
+        // each label, without counting separate stacked labels as a wrap.
+        if (rows && el.childElementCount > 1) { top = -Infinity; bottom = shortest = Infinity; }
         range.selectNodeContents(text);
         for (const r of Array.from(range.getClientRects())) {
           if (!r.width || !r.height) continue;
@@ -244,6 +253,38 @@ export async function measure(page: Page, region: string, probe?: JSHandle<Probe
         }
       }
       return false;
+    };
+    // Compare the positioning area of a single background with the content
+    // box of an image. Neither is a measurement of the cropped bitmap.
+    // Never retain the CSS image value, which can contain a private URL.
+    const imageArea = (el: HTMLElement, css: CSSStyleDeclaration, rect: DOMRect,
+      values: Record<string, Value>, kind: 'background' | 'object', ordinal: number) => {
+      const background = kind === 'background';
+      const origin = background ? css.backgroundOrigin : 'content-box';
+      const unsupported = () => missing.push('unsupported ' + kind + ' area #' + ordinal);
+      if (background && (!['content-box','padding-box','border-box'].includes(origin) ||
+          css.backgroundAttachment !== 'scroll' || css.backgroundSize.includes(',') ||
+          css.backgroundPosition.includes(','))) return unsupported();
+      if (el.getClientRects().length !== 1) return unsupported();
+      for (let node: Element | null = el; node; node = node.parentElement) {
+        const style = getComputedStyle(node);
+        if (style.transform !== 'none' || style.scale !== 'none' || style.rotate !== 'none' ||
+            Number(style.zoom) !== 1) return unsupported();
+      }
+      const inset = (edge: string) => (origin === 'border-box' ? 0 : parseFloat(css.getPropertyValue('border-' + edge + '-width'))) +
+        (origin === 'content-box' ? parseFloat(css.getPropertyValue('padding-' + edge)) : 0);
+      const left = inset('left'), top = inset('top');
+      const width = rect.width - left - inset('right'), height = rect.height - top - inset('bottom');
+      if (!(width >= 0 && height >= 0)) return unsupported();
+      values[kind + '-x'] = Math.round(rect.left - bounds.left + left);
+      values[kind + '-y'] = Math.round(rect.top - bounds.top + top);
+      values[kind + '-width'] = Math.round(width);
+      values[kind + '-height'] = Math.round(height);
+      if (background) {
+        values['background-origin'] = origin;
+        values['background-size'] = css.backgroundSize;
+        values['background-position'] = css.backgroundPosition;
+      } else values['object-position'] = css.objectPosition;
     };
     // Share layout evidence across paths. Keep at most eight otherwise
     // unsampled wrappers, without assigning them public sample ordinals.
@@ -296,6 +337,8 @@ export async function measure(page: Page, region: string, probe?: JSHandle<Probe
       if (el.matches('img,svg,[role=img]') && rect.height) {
         values['rendered-ratio'] = Math.round(1000 * rect.width / rect.height) / 1000;
       }
+      if (visible && css.backgroundImage !== 'none') imageArea(el,css,rect,values,'background',ordinal);
+      if (visible && el instanceof HTMLImageElement) imageArea(el,css,rect,values,'object',ordinal);
       if (role === 'link') {
         const href = el.getAttribute('href')?.trim();
         values.link = el instanceof HTMLAnchorElement && !!href && href !== '#' && /^https?:$/.test(el.protocol);
@@ -356,7 +399,7 @@ export async function measure(page: Page, region: string, probe?: JSHandle<Probe
 
 export async function explain(probe: JSHandle<Probe>, region: string, index: number, properties: string[], depth = 0) {
   const styles = properties.filter(name => fields.includes(name) || layoutFields.includes(name) ||
-    ['clip','clip-path','clipping','visible'].includes(name));
+    ['clip','clip-path','clipping','visible','background-origin','background-size','background-position','object-position'].includes(name));
   if (!styles.length) return {};
   return probe.evaluate(explainInPage, {region, selectors, index, styles, depth});
 }

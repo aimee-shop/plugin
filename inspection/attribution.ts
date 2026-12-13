@@ -14,19 +14,20 @@ export type Probe = typeof Inspector & {
 // The packaged CJS server has both assets beside its entry point. Source
 // tests use the same pinned Blocks package without building a plugin first.
 function assets() {
-  if (typeof __dirname === 'string') {
+  if (!import.meta.url) {
     return {
       script:readFileSync(join(__dirname, 'inspect.iife.js'), 'utf8'),
       parts:JSON.parse(readFileSync(join(__dirname, 'parts.json'), 'utf8')),
     };
+  } else {
+    const local = createRequire(import.meta.url);
+    const path = local.resolve('@aimee.shop/blocks/inspect.iife.js');
+    const definitions: Record<string, BlockDefinition> = local(join(dirname(path), 'definitions/index.js')).BLOCK_DEFINITIONS;
+    const parts = Object.fromEntries(Object.entries(definitions).map(([type, definition]) => [
+      type, Object.fromEntries(definition.parts.map(part => [part.className, part.name])),
+    ]));
+    return {script:readFileSync(path, 'utf8'), parts};
   }
-  const local = createRequire(import.meta.url);
-  const path = local.resolve('@aimee.shop/blocks/inspect.iife.js');
-  const definitions: Record<string, BlockDefinition> = local(join(dirname(path), 'definitions/index.js')).BLOCK_DEFINITIONS;
-  const parts = Object.fromEntries(Object.entries(definitions).map(([type, definition]) => [
-    type, Object.fromEntries(definition.parts.map(part => [part.className, part.name])),
-  ]));
-  return {script:readFileSync(path, 'utf8'), parts};
 }
 const {script, parts} = assets();
 export const inspectionBundle = '(() => {\n' + script +

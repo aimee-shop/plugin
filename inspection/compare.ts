@@ -250,6 +250,22 @@ function visual(result: Comparison, {element,property}: Evidence) {
   return true;
 }
 
+// A background can become an inset img without changing its positioning
+// area. Only describe a unique geometry match. The artwork may differ.
+function insetImage(result: Comparison) {
+  const pairs = [...result.pairs];
+  const backgrounds = pairs.filter(([, [a,b]]) => a?.values['background-origin'] && b && !b.values['background-origin']);
+  const images = pairs.filter(([, [a,b]]) => !a && b?.values['object-position']);
+  if (backgrounds.length !== 1 || images.length !== 1) return;
+  const [background, [a]] = backgrounds[0];
+  const [image, [,b]] = images[0];
+  const from = a!.values, to = b!.values;
+  if (!['x','y','width','height'].every(key => from['background-' + key] === to['object-' + key]) ||
+      from['background-size'] !== to['object-fit'] || from['background-position'] !== to['object-position']) return;
+  return {background, image, description:background + ' ' + from['background-origin'] + ' and ' + image +
+    ' same positioning area, ' + to['object-fit'] + ' at ' + to['object-position']};
+}
+
 export function summary(results: Map<string,Comparison>) {
   const byElement = new Map<string, Omit<Finding,'role'|'ordinals'> & {element: string}>();
   const leaders = new Set<string>();
@@ -274,9 +290,13 @@ export function summary(results: Map<string,Comparison>) {
       if (!explanations.has(line)) explanations.set(line,new Set());
       explanations.get(line)!.add(key);
     }
+    const inset = insetImage(result);
+    if (inset) note(inset.description);
     for (const change of result.changes) {
       if (lead && change.trace && change.element.replace(/\d+$/, '') !== lead.element.replace(/\d+$/, '')) continue;
       const {element,property,from,to,owner} = change;
+      if (inset && ((element === inset.image && property === 'extra') ||
+          (element === inset.background && /^background-(x|y|width|height|origin|size|position)$/.test(property)))) continue;
       if (property !== 'ambiguous' && !visual(result,change)) continue;
       const delta = /^(x|y|width|height)$/.test(property) && typeof from === 'number' && typeof to === 'number'
         ? to - from : undefined;
@@ -311,7 +331,9 @@ export function summary(results: Map<string,Comparison>) {
   let truncated = false;
   // Reserve one representative shift ahead of CSS, defer the other descendants.
   let reservedShift = false;
-  const sorted = [...groups.values()].sort((a,b) => rank(a) - rank(b) || b.samples.size - a.samples.size || b.ordinals.size - a.ordinals.size);
+  const sorted = [...groups.values()].sort((a,b) => rank(a) - rank(b) ||
+    Number(b.property === 'wrapped' && b.samples.size === 1) - Number(a.property === 'wrapped' && a.samples.size === 1) ||
+    b.samples.size - a.samples.size || b.ordinals.size - a.ordinals.size);
   for (const group of sorted) {
     const {role,property,description,ordinals,samples,origins} = group;
     const ids = [...ordinals];
