@@ -162,8 +162,11 @@ Requirements:
 
 Runs on your machine:
 
-- Skills and agents are Markdown instructions the agent follows. The plugin
-  ships no scripts, binaries or hooks, and starts no local process.
+- Skills and agents are Markdown instructions the agent follows. In Claude
+  Code, a local shell or PowerShell hook checks skill and Aimee SDK calls.
+  It creates an empty directory named for the session in temporary storage
+  to show at most one content reminder. It sends no data over the network
+  and makes no permission decisions.
 - Commands a skill has the agent run, in your project directory, when you ask
   for that workflow: `build-storefront` downloads the public storefront
   starter (`aimee-shop/storefront-starter`, tag `v0.1.2`, from github.com by
@@ -229,7 +232,7 @@ link and what to check. The plugin bundles neither tool.
 
 ## Status
 
-Current version is **0.0.35**. If a client still has a 0.5.x Aimee pack
+Current version is **0.0.36**. If a client still has a 0.5.x Aimee pack
 cached, reinstall; 0.0.x is not an older 0.5 release.
 
 This repository is a source install. It does not imply a listing in any

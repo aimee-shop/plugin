@@ -203,7 +203,7 @@ function copyDevTree(srcDir, destDir) {
 function buildDevPack() {
   rmSync(DEV_ROOT, { recursive: true, force: true });
   const pluginDir = join(DEV_ROOT, DEV_NAME);
-  for (const dir of ["skills", "agents", "assets"]) {
+  for (const dir of ["skills", "agents", "assets", "hooks"]) {
     copyDevTree(join(SRC, dir), join(pluginDir, dir));
   }
   copyFileSync(join(SRC, "LICENSE"), join(pluginDir, "LICENSE"));

@@ -1,0 +1,12 @@
+{
+  "hooks": {
+    "PreToolUse": [{
+      "matcher": "^(Skill|mcp__(plugin_aimee(-dev)?_)?aimee(-dev)?__sdk_(read|write|destructive))$",
+      "hooks": [{
+        "type": "command",
+        "command": "exec sh \"$CLAUDE_PLUGIN_ROOT/hooks/content.sh\"\n& \"$env:CLAUDE_PLUGIN_ROOT/hooks/content.ps1\"",
+        "onFailure": "continue"
+      }]
+    }]
+  }
+}

@@ -1,15 +1,18 @@
 ---
 description: >
-  Change what a store's site shows: pages, sections, product pages, menus,
-  the footer, titles, redirects, layout and styling. Reads the store's CMS
-  first and makes the change there when it can. Use for "change the
-  homepage", "edit the About page", "add a section to the product page",
-  "update the menu", "change the footer", "rename this page", "add a
-  redirect", "change the colors or font", "add a button or banner" and
-  "make this heading bigger" and "import this theme or CSS".
+  Use before the first CMS or theme lookup for storefront requests like
+  "make the homepage hero look like soclean.com", "match this screenshot",
+  "fix the mobile header", "change the menu" or "make the heading bigger".
+  Edit pages, sections, product pages and templates, menus, footer, titles,
+  redirects, banners, buttons,
+  colors, fonts, layout and styling, or import a theme or CSS.
 ---
 
 # Change what the site shows
+
+If a page needs sign-in or an access gate blocks it, ask the user to sign in
+in the browser and wait. Never read cloud secrets, developer credentials,
+local source checkouts or infrastructure. Never repeat a denied action.
 
 Most of what a store's site shows is CMS data, changed with the Aimee tools
 or in the Aimee admin. Do not say a change has to be done in code until you
@@ -154,10 +157,10 @@ and the generated `tokens.md`, `style-fields.md` and `block-parts.md`.
      fit: "No Style field for letter spacing, so block CSS", not "used
      block CSS".
    - Before putting class names in a block's CSS classes setting (`cssClass`),
-     check whether you are running in the storefront's code folder and read
-     which CSS library and class names it uses. If you are not in that folder,
-     ask the user which class names the storefront supports; if they do not
-     know, use block fields and block CSS.
+     ask the user which class names the storefront supports. If they do not
+     know, use block fields and block CSS. Even when running in the storefront's code folder,
+     never inspect local files in a merchant workflow. Only a developer working
+     separately on storefront code should check the CSS library there.
    - Payment pages (the cart and saved payment methods templates) and
      payment blocks refuse block CSS and the store stylesheet for payment
      security (PCI DSS). Do not try; tell the merchant why and offer Branding
@@ -281,8 +284,8 @@ unless you have new information.
 During a long run of tool calls, post a one-line progress update now and
 then: what is done and what is next.
 
-- `cms.entries.update`, `addBlock` and `updateBlock` on a published entry
-  change the live site at once. To prepare a change first, use
+- On a published entry, `addBlock` and `updateBlock` write to the draft.
+  `cms.entries.update` changes the live site at once. To prepare a change first, use
   `cms.entries.saveDraft`, then `cms.entries.publishDraft` after the user
   approves. A `blocks` list in a draft replaces all blocks, so send every
   block, and send each existing block's `id` back with it (after the MCP
@@ -302,8 +305,14 @@ then: what is done and what is next.
 - A product template changes every product that uses it. To change one
   product, use its sections. `products.sections.replace` replaces the whole
   list.
-- `cms.navigation.replaceTree` replaces the whole menu. Send every item you
-  read, with your change.
+- Save menu edits as a draft. Send the full tree to `cms.navigation.replaceTree`
+  with the revision from `getTree` as `expectedRevision`. Preserve unchanged items.
+  Check the draft through a `cms.entries.generatePreviewToken` preview link for
+  a page showing the menu. Run `cms.entries.check` on the page. Publish only
+  after the user approves the summary. Use `cms.navigation.publishDraft` for
+  one menu alone. With entry drafts, publish together in one
+  `cms.entries.bulkUpdateStatus` call with action `publish-draft`,
+  `navigationIds` and `entryIds`.
 - `stores.configuration.patchTheme` changes Branding: one `set` or `remove`
   op per changed path, at most 50 ops per call, `ifRevision` from the last
   read (`themeRevision`); on a 409 re-read and ask again. Never send the
@@ -324,7 +333,9 @@ When the change is to how something looks and a browser tool (Claude in
 Chrome, Playwright MCP or similar) is available:
 
 - Screenshot the region before the first write and again after, at desktop
-  and phone width, in the draft preview.
+  and phone widths. Before publishing, compare the draft preview with the
+  reference at both widths. Check layout, backgrounds, gradients (including
+  text clipped to a gradient), typography, spacing and line wrapping.
 - List every visible difference that remains between the result and what
   the user asked for (or the page they want it to match): size, spacing,
   alignment, color, what shows and what is hidden. Computed styles and
