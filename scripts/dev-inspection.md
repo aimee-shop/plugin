@@ -1,14 +1,22 @@
 # Measure a storefront region
 
 1. Confirm the content and style owners with the CMS reads in `visual-changes.md`.
-   Honor an explicit browser choice and keep the existing browser path for
-   signed-in pages and checks that need the user's existing browser.
+   Honor an explicit browser choice. Keep any existing signed-in browser the user chose.
    Send only user-named HTTP(S) URLs without credentials, signed URLs or
    preview tokens to the helper.
 2. For a reference comparison, call `compare` once with the reference and
    target URLs, a selector for one region and all requested widths. Set
    `targetRegion` if the target uses a different selector. Keep the returned
    reference handle. For a single page without a comparison, use `inspect`.
+   On `access-required`, name the site. With an `offer`, ask once to open
+   a temporary window. Only if the user agrees, call `storefront_access`
+   with `action: start` and that `offer`. Let them sign in on the site.
+   Never inspect the form or request passwords, codes, cookies or headers.
+   Wait for confirmation, then retry the original URLs with `accessId`
+   and keep it for this task's reads only. Call `storefront_access` with
+   `action: end` on decline, cancellation or task completion. If declined,
+   unavailable or still gated, use the existing signed-in browser or mark
+   checks unverified. Never loop, change stores or infer publish approval.
 3. For sampled differences, use the same target URL, region and state
    (including any `draftRevision` and `pageState`) with `referenceHandle`
    and `detail` in a follow-up `compare`. Omit `referenceUrl`, `region`,
@@ -25,7 +33,7 @@
    identify it. A successful standalone `inspect` replaces the saved
    reference. Keep the evidence already returned. An unreadable stylesheet
    leaves its origin uncertain. Never repeat a whole sweep to retry it.
-   Use the signed-in browser for protected pages. For remaining measurement
+   Use the signed-in browser for unsupported logins. For remaining measurement
    gaps, check only the unresolved element, property and width or state in
    the browser. Never repeat measured widths as a full browser sweep.
 4. For an edit, use the existing CMS controls, draft and approval workflow.

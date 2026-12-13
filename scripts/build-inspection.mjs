@@ -50,6 +50,8 @@ export function buildInspection(root, version, author) {
     // Exclude the ESM source test asset resolver from the installed CJS server.
     define: { "import.meta.url": "undefined" },
     minifySyntax: true,
+    // Never inherit Playwright protocol logging for interactive sign-in.
+    banner: { js: "delete process.env.DEBUG; delete process.env.PWDEBUG;" },
     external: ["playwright-core"],
     write: false,
     metafile: true,
@@ -65,7 +67,7 @@ export function buildInspection(root, version, author) {
       entry_point: "server/index.cjs",
       mcp_config: { command: "node", args: ["${__dirname}/server/index.cjs"] },
     },
-    tools: [{ name: "inspect" }, { name: "compare" }],
+    tools: [{ name: "inspect" }, { name: "compare" }, { name: "storefront_access" }],
   };
   const parts = Object.fromEntries(Object.entries(BLOCK_DEFINITIONS).map(([type, definition]) => [
     type, Object.fromEntries(definition.parts.map(part => [part.className, part.name])),

@@ -126,7 +126,7 @@ test('[PBT-20] reuses a reference across MCP calls, returns style evidence and d
   t.after(async () => { await client.close(); await server.close(); });
   await server.connect(serverTransport);
   await client.connect(clientTransport);
-  assert.deepEqual((await client.listTools()).tools.map(tool => tool.name).sort(), ['compare', 'inspect']);
+  assert.deepEqual((await client.listTools()).tools.map(tool => tool.name).sort(), ['compare', 'inspect', 'storefront_access']);
 
   const widths = [390,1100,1440,1920];
   const inspection = CallToolResultSchema.parse(await client.callTool({name:'inspect', arguments:{
@@ -152,7 +152,7 @@ test('[PBT-20] reuses a reference across MCP calls, returns style evidence and d
   }));
   assert.equal(gated.isError, true);
   assert.deepEqual(gated.structuredContent, {
-    status:'access-required', side:'target', message:'Open this page in your existing browser for inspection.',
+    status:'access-required', side:'target', site:base, message:'Open this page in your existing browser for inspection.',
   });
   assert.doesNotMatch(JSON.stringify(gated), /withheld-sign-in-data/);
 
@@ -346,4 +346,34 @@ test('[PBT-35] matches the content-box positioning area and keeps the 1100px but
     detail:{element:'target-image2',property:'object-width',sample:'1440'}});
   assert.doesNotMatch(JSON.stringify(narrow.lines),/same positioning area/);
   assert.equal((narrow.detail as {to:number}).to,1200);
+});
+
+test('[PBT-41] closed sign-in dialogs leave the public header measurable without login evidence', async t => {
+  const {base, compare} = await fixtureClient(t, path => {
+    const hidden = '<dialog><form><label>Private name<input type="password"></label><button>Private</button></form></dialog>';
+    const size = path === '/public' ? 18 : 24;
+    return '<header>' + hidden + '<a style="font-size:' + size + 'px">Shop</a></header>';
+  });
+  const report = await compare({referenceUrl:base + '/public', targetUrl:base + '/target',
+    region:'header', widths:[390], detail:{element:'link2',property:'font-size',sample:'390'}});
+  assert.equal((report.detail as {to:string}).to, '24px');
+  assert.doesNotMatch(JSON.stringify(report), /Private|button1|password/);
+});
+
+test('[PBT-41] rejects secret query and fragment keys before launch without echoing values', async t => {
+  const attempts = observeLaunches(t, true);
+  const [a,b] = InMemoryTransport.createLinkedPair();
+  const server = createInspectionServer();
+  const client = new Client({name:'url-test',version:'1.0.0'});
+  t.after(async () => { await client.close(); await server.close(); });
+  await server.connect(b);
+  await client.connect(a);
+  for (const suffix of ['?signature=fixture-only-marker','#access_token=fixture-only-marker']) {
+    const result = await client.callTool({name:'inspect', arguments:{
+      url:'https://127.0.0.1/store' + suffix, region:'main',
+    }});
+    assert.equal(result.isError, true);
+    assert.doesNotMatch(JSON.stringify(result), /fixture-only-marker/);
+  }
+  assert.equal(attempts.length, 0);
 });

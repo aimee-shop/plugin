@@ -12,7 +12,9 @@ description: >
 
 # Change what the site shows
 
-At an access gate, ask the user to sign in in the browser and wait.
+At an access gate, name the site and ask the user to sign in directly
+in the browser once. Wait for confirmation. Never ask for login details,
+capture the form, change stores or treat sign-in as publish approval.
 Never read cloud secrets, developer credentials,
 local source checkouts or infrastructure. Never repeat a denied action.
 
