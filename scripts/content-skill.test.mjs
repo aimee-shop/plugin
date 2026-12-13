@@ -496,3 +496,12 @@ test("[PCEQ-55] natural requests cover both tools, hosted CMS alone and ordinary
   }
   assert.match(fixture("shared-layout-conflict", "graders/criteria.md"), /shared store stylesheet declaration/);
 });
+
+test("[PBT-34] footer comparison reuses different selectors and limits browser checks to gaps", () => {
+  const scenario = flatten(readFileSync(join(ROOT, "scripts/fixtures/content/footer.md"), "utf8"));
+  assert.match(scenario, /#footer.*#store-footer.*1100 only.*sign-in/);
+  const guide = flatten(readFileSync(join(ROOT, "scripts/dev-inspection.md"), "utf8"));
+  assert.match(guide, /CMS reads.*call `compare` once.*`targetRegion`.*`referenceHandle` and `detail`.*Omit .*`targetRegion`.*reuse both captures.*Finish cached lookups.*a targeted `inspect`.*signed-in browser.*Never repeat measured widths/);
+  assert.match(visual, /Reuse measurements.*same page state.*gaps at specific widths/);
+  assert.doesNotMatch(visual, /dev-inspection|`referenceHandle`|`targetRegion`/);
+});

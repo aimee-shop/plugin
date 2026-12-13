@@ -25,6 +25,9 @@ including desktop. Check its layout setting before attributing that to CSS.
 
 ## Choose once for this task
 
+Reuse measurements already collected for the same page state. Limit
+browser measurements to gaps at specific widths. Keep interaction checks.
+
 Use one browser throughout. Choose from connected tools without setup.
 
 1. Honor the user's explicit choice. Do not recommend a switch or ask
