@@ -173,3 +173,15 @@ test("[PCEQ-02] the content skill requires before/after screenshots, site-wide h
   assert.match(section, /Header and footer sections render on every page, whatever\s+`cms\.entries\.usage` reports/);
   assert.match(section, /drawer layout shows a menu button at every width/);
 });
+
+test("[PCEQ-17] the content skill reads block fields, tries CSS live, compares behavior, uses narrow lookups, posts progress and re-requests expired tokens", () => {
+  const flat = skill.replace(/\s+/g, " ");
+  assert.match(flat, /Read the fields of every block you will change before the first write/);
+  assert.match(flat, /use a field over block CSS when one fits/);
+  assert.match(flat, /Try block CSS live first[\s\S]{0,200}then write it to the CMS/);
+  assert.match(flat, /compare behavior as well as looks before the first write: hover, click, what opens and where each link goes, on both sites/);
+  assert.match(flat, /narrow lookup, not by listing a whole collection: `cms\.content\.search`[\s\S]{0,120}`cms\.entries\.outline`/);
+  assert.match(flat, /Without browser tools, write it to the draft, give the user the draft preview link and what to check[\s\S]{0,120}wait for their answer before publishing/);
+  assert.match(flat, /post a one-line progress update/);
+  assert.match(flat, /If a confirmation token expires before the user answers, request a new one/);
+});

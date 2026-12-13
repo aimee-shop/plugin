@@ -54,6 +54,12 @@ with `sdk_read`:
 - Branding: `themeSettings` in `stores.configuration.get`.
 - Redirects: `storefrontRedirects.list`.
 
+Find one entry, block or product with a narrow lookup, not by listing a
+whole collection: `cms.content.search` for text, `cms.entries.outline` for
+one entry's block tree, or a slug or search filter on `cms.entries.list` and
+`products.list`. A full `sections` or product list can run to tens of
+thousands of characters.
+
 Tell the user where the thing they are asking about lives now. Do not say a
 store has no product templates, menus or pages without having listed them.
 
@@ -129,6 +135,17 @@ and the generated `tokens.md`, `style-fields.md` and `block-parts.md`.
      field, sizes included: a logo has a maximum height, a heading has a
      `size`, a hero has its own sizes. "No hard-coded sizes" does not mean
      leave sizes alone. Block CSS is for what no field expresses.
+   - Read the fields of every block you will change before the first write,
+     not only the first one, and use a field over block CSS when one fits.
+     Example: `nav_menu` `hideChevron` hides the submenu arrows and opens
+     submenus on hover; CSS that stretches the submenu button over the link
+     stops the link going to its page.
+   - Try block CSS live first: with Claude in Chrome, add the rule in the
+     browser on the storefront page, check how it looks and that links and
+     menus still work, then write it to the CMS. Without browser tools,
+     write it to the draft, give the user the draft preview link and what to
+     check (arrows hidden, menu opens on hover, top-level link goes to its
+     page), and wait for their answer before publishing.
    - Say which step you used and, for each earlier step, why it did not
      fit: "No Style field for letter spacing, so block CSS", not "used
      block CSS".
@@ -241,7 +258,13 @@ entry, menu or setting, what it says now, what it will say, and whether it
 goes live at once. Wait for a yes.
 `sdk_write` makes the change on the first call. `sdk_destructive` takes two
 calls: show the summary from the first, then confirm after the user
-approves. `get_sdk_method` names the tool for each method.
+approves. `get_sdk_method` names the tool for each method. If a
+confirmation token expires before the user answers, request a new one and
+confirm that; do not drop the change. Tell the user which changes are still
+waiting.
+
+During a long run of tool calls, post a one-line progress update now and
+then: what is done and what is next.
 
 - `cms.entries.update`, `addBlock` and `updateBlock` on a published entry
   change the live site at once. To prepare a change first, use
@@ -294,6 +317,13 @@ available:
 - Never report a match while a difference remains. Say what is left and
   what would change it, or ask.
 - Without browser tools, say the result was not checked on screen.
+
+When the change is to match another site, compare behavior as well as
+looks before the first write: hover, click, what opens and where each link
+goes, on both sites. A match that looks right but opens or links somewhere
+else is not a match. Without browser tools, say the behavior was not
+compared, give the user the draft preview link and what to check on both
+sites, and wait for their answer before publishing.
 
 Header and footer sections render on every page, whatever
 `cms.entries.usage` reports: a usage of "no page" does not mean the section
