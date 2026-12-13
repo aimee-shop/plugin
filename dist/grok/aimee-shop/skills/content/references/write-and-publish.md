@@ -53,16 +53,17 @@ with `cms.blocks.get`.
   one menu alone. With entry drafts, publish together in one
   `cms.entries.bulkUpdateStatus` call with action `publish-draft`,
   `navigationIds` and `entryIds`.
-- `stores.configuration.patchTheme` changes Branding: one `set` or `remove`
+- `stores.configuration.patchTheme` changes Branding immediately. Use one `set` or `remove`
   op per changed path, at most 50 ops per call, `ifRevision` from the last
   read (`themeRevision`); on a 409 re-read and ask again. Never send the
   whole theme with `stores.configuration.update`, which replaces it. If
   `patchTheme` is not in `list_sdk_methods`, tell the user the connector
   cannot change Branding yet and stop; write nothing.
 - `stores.stylesheet.saveDraft` replaces the stylesheet draft, so read it with
-  `stores.stylesheet.get` first and send the whole new source. Nothing goes
-  live. `stores.stylesheet.publish` is `sdk_destructive`: show the summary
-  (size, rule count, the live version it replaces) and confirm after a yes.
+  `stores.stylesheet.get` first. Preserve unrelated edits in the complete draft
+  (or live source if no draft). Never save truncated or reconstructed source.
+  Nothing goes live until publish. `stores.stylesheet.publish` is `sdk_destructive`: show the summary
+  (size, rule count, the live version it replaces) and wait for a yes in a later turn.
 
 Read the change back with `sdk_read`. If a write tool is not available, tell
 the user which Content or Store settings page of the admin to use.

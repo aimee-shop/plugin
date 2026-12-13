@@ -28,7 +28,7 @@ decision=$(awk '
     if (id !~ /^[a-zA-Z0-9_-]+$/) exit
     if (tool == "Skill") {
       if (skill ~ /^aimee(-dev)?:content$/) print "loaded " id
-    } else if (method ~ /^(cms|stores\.configuration)\./) print "remind " id
+    } else if (method ~ /^(cms|stores\.(configuration|stylesheet))\./) print "remind " id
   }
 ') || exit 0
 [ -n "$decision" ] || exit 0

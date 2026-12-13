@@ -1,14 +1,13 @@
 # Style ladder
 
-The detail for the style owner choice in `SKILL.md`. Take the first step
-that fits. When a browser tool that can run page scripts is available, read
-the block (`cms.blocks.get`) and the element's computed style first: which
-step set the current value tells you which step controls it.
+Before choosing a control, read `stores.stylesheet.get`. Compare pending
+and live status and inspect the relevant selectors in both versions. Check
+Branding, and for a block read its fields, `settings.style.overrides` and
+`settings.css` with `cms.blocks.get`. Use the retained browser capture to
+identify the winning declaration and affected widths when available.
 
-Names that exist are in `tokens.md` (Branding variables), `style-fields.md`
-(Style panel fields and token sets) and `block-parts.md` (inner classes of
-each block). The store's own catalog (`cms.blocks.catalog`) is the truth for
-what a given store has.
+Check only the relevant heading in `tokens.md`, `style-fields.md` or
+`block-parts.md`. Verify support on the selected store.
 
 ## Cascade, weakest to strongest
 
@@ -26,20 +25,22 @@ layer on the wrapper itself.
 
 1. **Branding token.** The value is site-wide: a color, a type scale step, a
    button size or look, the corner radius, the page width. Change it in
-   `themeSettings` with `stores.configuration.patchTheme`.
+   `themeSettings` with `stores.configuration.patchTheme`. This goes live
+   immediately. For draft-only work stop at the proposal.
    Examples: "all buttons larger", "h2 is too small everywhere".
-2. **Store stylesheet.** Read it with `stores.stylesheet.get` before the
-   first write of any styling request. The published stylesheet often
-   already styles the target (header nav, dropdowns, logo, account menu).
+2. **Store stylesheet.** Reuse a matching rule.
    - A rule that already styles the target is edited there only when its
      scope matches the request: a request for the whole site or for every
      block of that kind edits the shared rule. A one-off for one block stays
      on the block.
    - A site-wide rule that is not a token, or rules brought in from another
-     theme (`references/theme-import.md`), go here too. Write the whole new
-     source with `stores.stylesheet.saveDraft`, preview, then
-     `stores.stylesheet.publish` (a confirmation). It applies to every page,
-     so ask first. Compiled size is capped at 200 KB and `html`, `body` and
+     theme (`references/theme-import.md`), go here too. Start from the complete pending
+     source, or live source if there is no draft. `stores.stylesheet.saveDraft`
+     replaces the full source. Preserve unrelated drafts and declarations.
+     Never reconstruct or save a cut sheet. Get a complete supported read
+     or explain the blocker. Preview and flag any other pending edits that
+     `stores.stylesheet.publish` would also release. Confirm in a later turn.
+     Compiled size is capped at 200 KB and `html`, `body` and
      `:root` rules may set custom properties only. Font loading is Branding
      (`typography.fontSources`), not `@font-face`. A developer project
      publishes a repo file with `aimee-stylesheet publish <file>`.
@@ -58,12 +59,11 @@ layer on the wrapper itself.
    effect, an inner part. Write rules against the block root with `&`, for
    example `& { letter-spacing: .02em }`. Limits: 4,000 characters per block.
    Every selector starts at `&`. No fixed positioning. Not on payment blocks.
-   When you move a property into block CSS, clear the Style field that set
-   it, because block CSS wins.
+   Use CSS only for the remaining property. Explain why it needs CSS.
 
-Check the target for block CSS (`cms.blocks.get`, `settings.css`) before you
-change a field, token or stylesheet rule. Block CSS beats all of them: clear
-the rule that would override the change, in the same write.
+Remove only a confirmed in-scope conflict in the approved edit. For example,
+if block CSS sets both color and padding and overrides a new color field,
+remove just the color declaration. Preserve padding and unrelated rules.
 
 A change that needs new markup or behavior is a custom block, and routing or
 app behavior is storefront code: steps 4 and 5 of the decision tree in
@@ -73,7 +73,7 @@ app behavior is storefront code: steps 4 and 5 of the decision tree in
 
 State the step you used and why each earlier step did not fit, for example
 "Branding has no token for it, the block has no letter spacing field, so
-block CSS." Do this before the first write.
+block CSS." Include this in the single pre-write request.
 
 ## Shared sections
 
@@ -81,21 +81,16 @@ A block inside a section entry changes every page that places the section.
 Check `cms.entries.usage` on the section and tell the user the count. Ask
 "everywhere or only this page".
 - Everywhere: write to the block inside the section.
-- Only this page: write block CSS on that page's `module` block (the block
-  that places the section), reaching in with a selector such as
-  `& .aimee-heading { font-size: 28px }`. A Style field on the section's
-  block cannot do this.
+- Only this page: check fields and overrides on the page's `module` block
+  first. For a remaining property, scope CSS to that placement, for example
+  `& .aimee-heading { font-size: 28px }`. A field on the shared section would
+  affect every use.
 
 ## Values that do not change
 
-If the draft preview still shows the old value, find which layer wins:
-- Storefront CSS outside the layers wins: report the file and selector. It is
-  a storefront code change.
-- Block CSS wins over a Style field you wrote: move the change into the block
-  CSS or clear it.
-- A branding override on the block wins over the store token you changed:
-  change the override.
-- The store stylesheet wins over a block default you wrote: use a Style field.
+If the preview differs, report the winning layer and a proposed next step.
+Check storefront CSS, block CSS, branding overrides and shared selectors.
+Do not clear a rule or save another speculative draft.
 
 ## Features that are off
 

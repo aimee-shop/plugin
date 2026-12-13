@@ -23,8 +23,8 @@ one entry's block tree, or a slug or search filter on `cms.entries.list` and
 `products.list`. A full `sections` or product list can run to tens of
 thousands of characters.
 
-Tell the user where the thing they are asking about lives now. Do not say a
-store has no product templates, menus or pages without having listed them.
+Confirm current ownership in the approval request. Do not claim a store
+lacks templates, menus or pages without checking the complete scoped list.
 
 **Read the catalog only to choose a block type to add.** To change an
 existing block, read that block with `cms.blocks.get`: it returns the

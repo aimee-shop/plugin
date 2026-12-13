@@ -5,7 +5,7 @@ try {
   $loaded = $event.tool_name -eq 'Skill'
   if ($loaded) {
     if ($event.tool_input.skill -notmatch '^aimee(-dev)?:content$') { exit 0 }
-  } elseif ($event.tool_input.method -notmatch '^(cms|stores\.configuration)\.') { exit 0 }
+  } elseif ($event.tool_input.method -notmatch '^(cms|stores\.(configuration|stylesheet))\.') { exit 0 }
   $path = Join-Path ([IO.Path]::GetTempPath()) "aimee-content-$($event.session_id)"
   New-Item -ItemType Directory -Path $path -ErrorAction Stop | Out-Null
   if (!$loaded) { Get-Content -Raw "$PSScriptRoot/reminder.json" }

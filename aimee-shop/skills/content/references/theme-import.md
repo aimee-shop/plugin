@@ -38,14 +38,17 @@ The result has three lists. Show all of them before you write anything.
   id. No block renders that markup. Say how many were dropped and list the
   selectors the user is likely to care about.
 
-Ask the user to approve the tokens and the kept rules, or to remove some.
+Read `stores.stylesheet.get` and compare pending and live selectors. Check
+for existing rules before adding any. Show the scope, unrelated pending edits
+and which tokens would go live immediately. Ask for approval before writing.
 The user can also ask for a dropped rule to be rewritten onto a declared
 part (`block-parts.md`) or onto a Style field; do that as a separate change
 after the import is applied.
 
 ## 3. Apply the tokens
 
-Call `stores.configuration.patchTheme` with `sdk_write` once the user agrees.
+Call `stores.configuration.patchTheme` with `sdk_write` only after approval
+for a live change. Skip the patch for draft-only work.
 Send the approved `set` ops with `ifRevision` from the last read
 (`themeRevision` in `stores.configuration.get`). At most 50 ops per call:
 split longer lists into several calls, re-reading the revision between them.
@@ -57,9 +60,11 @@ theme.
 ## 4. Append the kept rules to the draft
 
 1. Read the current draft with `stores.stylesheet.get` (`draft.source`,
-   `draft.syntax`). A store with no draft has `draft: null`.
-2. Build the new source: the existing draft source, then the approved kept
-   rules, in the order they have in the import source. Do not reorder or drop
+   `draft.syntax`). If `draft: null`, start from the live source. Only
+   start empty if both are absent. Never save a cut or reconstructed sheet.
+   Get the complete source through a supported read or explain the blocker.
+2. Merge approved changes into matching rules and append only new rules in
+   import order. Do not reorder or drop
    what is already there. Keep the draft's syntax; if the import is SCSS and
    the draft is CSS, tell the user the draft becomes SCSS.
 3. Call `stores.stylesheet.saveDraft` with `sdk_write`: `{ source, syntax }`.
@@ -75,12 +80,12 @@ The compiled sheet is capped at 200 KB and is wrapped in
 
 Open the draft preview (the entry preview link; the draft stylesheet loads
 with the preview token) and compare it with the reference at the phone and
-desktop widths. Fix what differs with a new draft save.
+desktop widths. Report remaining differences. Do not save a speculative revision.
 
 Publish only after the user says yes: `stores.stylesheet.publish` is
 `sdk_destructive`. Show the summary from the first call (store, live
 version, the draft that goes live with size and rule count) and send the
-confirmation token only after approval. Pass `ifDraftHash` from the
+confirmation token only after a yes in a later turn. Pass `ifDraftHash` from the
 `saveDraft` result so a draft changed by someone else is refused (409).
 Publishing fires the cache webhook; no manual cache clear is needed.
 

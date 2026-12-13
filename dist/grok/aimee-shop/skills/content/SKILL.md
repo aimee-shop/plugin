@@ -1,6 +1,6 @@
 ---
 description: >
-  Use before the first CMS or theme lookup for storefront requests like
+  Use before the first CMS, stylesheet or theme lookup for storefront requests like
   "make the homepage hero look like soclean.com", "match this screenshot",
   "fix the mobile header", "change the menu" or "make the heading bigger".
   Edit pages, sections, product pages and templates, menus, footer, titles,
@@ -14,10 +14,6 @@ If a page needs sign-in or an access gate blocks it, ask the user to sign in
 in the browser and wait. Never read cloud secrets, developer credentials,
 local source checkouts or infrastructure. Never repeat a denied action.
 
-Most of what a store's site shows is CMS data, changed with the Aimee tools
-or in the Aimee admin. Do not say a change has to be done in code until you
-have read the store's CMS and worked through the decision tree in step 4.
-
 ## 1. Pick the store
 
 Call `whoami`, then `set_scope` with no arguments. If more than one store is
@@ -26,56 +22,86 @@ the `setup` skill.
 
 ## 2. Make two choices before any block lookup
 
+Identify the likely owners first. Confirm them with scoped reads in step 3.
+
 Content owner: where the thing lives. A content type and collection, an
-entry, a reusable section, a page, a template, or a menu. A request that
-repeats across items ("add a guarantee to every product", "add a knowledge
-base") belongs to a collection, section or template, not to one block.
+entry, a reusable section, a page, a template, or a menu. For a knowledge
+base, plan a type, collection, entries, data-driven listing and detail pages.
+For a guarantee on every product, plan one reusable section and check coverage
+across default and assigned templates.
 
-Style owner (styling requests only): take the first that fits. A Branding
-token, the store stylesheet, a block's Style and content fields, a block
-branding override, then block CSS last. Detail: `references/style-mapping.md`.
+Style owner (when styling), in priority order. A Branding token, the store
+stylesheet, a block's Style and content fields, a block branding override,
+then block CSS last.
 
-Tell the user both choices and why. Then find the one block
-(`references/target.md`): by block id, `htmlId`, entry slug or title plus its
-text, block type, or a storefront URL plus its text. Ask which one when more
-than one matches, and check for a shared section (`cms.entries.usage`): ask
-"everywhere or only this page" before you write.
+<!-- BEGIN generated blocks -->
+### Block map (@aimee.shop/blocks 0.11.0-dev.250)
 
-## 3. Read the CMS before you propose anything
+Allowed contexts default to EPS+. Brackets replace that list. E entry,
+P product template, S section, H header, + other contexts (see block-parts.md).
+Omitted contexts are unavailable. Reserved and renderer-only types cannot be added.
 
-Find methods with `list_sdk_methods` and check each with `get_sdk_method`
-before the first call. Read the parts the request touches with `sdk_read`:
-collections, content types, entries, templates (`cms.pageTemplates.listDefaults()`
-for the defaults), menus, Branding, redirects. The list is in
-`references/cms-reads.md`. Use narrow lookups (`cms.content.search`,
-`cms.entries.outline`, a slug or search filter), not whole collections.
+- text: accordion article_page[EPS] heading quote tabs text
+- commerce: account_addresses[ES+] account_auth[ES+] account_orders[ES+] account_payment_methods[ES+] account_profile[ES+] account_subscriptions[ES+] cart_lines[+] cart_summary[+] category_nav collection_page countdown cta free_shipping_bar order_actions[ES+] order_summary[ES+] payment_icons[PS+] product_card[EPS] product_grid promo_banner[EPSH+] review_form reviews_list[EPS] subscription_detail[ES+] wishlist[ES+]
+- layout: account_menu[ESH+] breadcrumbs card_grid cart_icon[H] columns[EPSH+] comparison_table[EPS] container[EPSH+] content_list divider hero logo[H] module[EP+] nav_menu[ESH] search[H] spacer
+- media: carousel gallery[EPS] image image_hotspots[EPS] video video_lightbox[EPS]
+- advanced: chat_widget[renderer-only] code[EPS] contact_form[EPS] custom[reserved] embed[EPS] form_embed[EPS] newsletter
+- product: product_buy_box[PS] product_details[PS] product_gallery[PS] product_modules[PS] product_relations[PS+]
 
-For a styling request, read `stores.stylesheet.get` before the first write.
-A rule there that already styles the target is edited there only when its
-scope matches the request; a one-off stays on the block. Read the block
-(`cms.blocks.get`, which returns its type fields) and clear any block CSS that
-would override the change.
+For collections, entries, menus, sections and templates see `references/cms-reads.md`.
+For styling order see `references/style-mapping.md`.
+<!-- END generated blocks -->
 
-Read `cms.blocks.catalog` only to choose a block type to add (paging steps in
-`references/cms-reads.md`). An unread or partial catalog is not empty.
+## 3. Confirm the owner before proposing an edit
 
-Tell the user where the thing lives now. Do not say a store has no templates,
-menus or pages without having listed them.
+- Known edit? Go straight to scoped store reads.
+- Unfamiliar workflow? Use `search_knowledge` with domain `content` and
+  docType `playbook`. If unavailable, use docs.aimee.shop.
+- Unknown field or selector? Read only the matching heading or range in
+  `references/tokens.md` by token family, `references/style-fields.md` for
+  shared settings or `references/block-parts.md` by type for contexts,
+  content and settings keys and CSS parts. Keep the package version with
+  the result. If section reads are unavailable, use scoped fields or
+  `search_knowledge` with docType `guide` for the exact type and field or selector.
+
+Find methods with `list_sdk_methods`, check each with `get_sdk_method` before
+first use and read with `sdk_read`. Confirm the owner in the scoped CMS
+before any block lookup. For templates check defaults with
+`cms.pageTemplates.listDefaults()`. For menu-only edits use
+`cms.navigation.list` and `cms.navigation.getTree`, with no block lookup.
+
+Only look for a block if the task involves one (`references/target.md`).
+Use narrow lookups (`cms.content.search`, `cms.entries.outline`) for an existing
+element, then read it with `cms.blocks.get`, which returns its type fields.
+Ask which match if ambiguous. Read `cms.blocks.catalog` only to choose a block
+type to add. Follow all pages for the pinned store (`references/cms-reads.md`).
+Neither a partial search nor a partial catalog proves absence. Never infer
+store availability from the map. Check placement, visibility, rendering and
+shared uses (`cms.entries.usage`). Ask "everywhere or only this page" for
+shared sections. Headers and footers are site-wide.
+
+For styling, read `stores.stylesheet.get` before choosing the change. Compare
+pending and live versions, selectors, relevant block fields and overrides.
+Reuse a shared rule only when its scope matches. Keep one-offs on the block.
+Preserve unrelated declarations and drafts. Remove only a confirmed in-scope
+conflict. A stylesheet save replaces the full source. Never save a cut or
+reconstructed sheet. Get a complete supported read or explain what is blocked.
+`stores.configuration.patchTheme` goes live immediately.
 
 ## 4. Decision tree
 
-Take the first step that fits. Tell the user which step you chose and why.
+Take the first step that fits. Tell the user which step you chose and why
+in the pre-write request in step 5. Publish approval is separate.
 Do not say a change has to be done in code until steps 1 to 3 are ruled out.
 Steps 1, 4, 5 and 6: `references/decision-steps.md`. Steps 2 and 3:
-`references/style-mapping.md`, `references/theme-import.md`, and the generated
-`tokens.md`, `style-fields.md` and `block-parts.md`.
+`references/style-mapping.md` and `references/theme-import.md`.
 
 1. **Existing content.** Text, an image, a link, the order or structure of
    blocks, or a block built from built-in blocks, in a page, section,
    template or menu.
-2. **Branding or the store stylesheet.** The change is site-wide: a Branding
-   token, or a stylesheet rule (read, `saveDraft`, publish with a
-   confirmation). Never upload a whole theme.
+2. **Branding or the store stylesheet.** Use Branding for a site-wide token.
+   For shared styling, reuse the matching rule (read, `saveDraft`, preview,
+   confirm publish). Never upload a whole theme.
 3. **One block's look.** Style and content fields first, then a branding
    override, then block CSS against `&`. Read the fields of every block you
    will change before the first write. Say which step you used and why each
@@ -97,14 +123,9 @@ Steps 1, 4, 5 and 6: `references/decision-steps.md`. Steps 2 and 3:
 
 ## 5. Show, approve, write, check
 
-Write a draft, open the draft preview (`cms.entries.generatePreviewToken`,
-`references/write-and-publish.md`), run `cms.entries.check`
-(`references/publish-checks.md`), publish with one confirmation, then read
-the block back. Product, cart and checkout pages have no preview: say so.
-Turn the preview link off with `cms.entries.revokePreviewToken` when done.
-
-Tell the user what you will write: the entry, menu or setting, what it says
-now, what it will say, and whether it goes live at once. Wait for a yes.
+Before writing, state the confirmed destination, scope and reasoning once.
+Show the current and proposed values and what goes live immediately. Wait
+for a yes. Follow `references/write-and-publish.md`.
 `sdk_write` makes the change on the first call. `sdk_destructive` takes two
 calls: show the summary from the first, confirm after the user approves.
 `updateBlock`, `addBlock`, `deleteBlock` and `reorderBlocks` write to the
@@ -121,14 +142,20 @@ first, in one message, before you continue other work. Do not ask it again
 unless you have new information. During a long run of tool calls, post a
 one-line progress update.
 
-Visual work is bounded (`references/visual-changes.md`). With a browser tool
-(Claude in Chrome, Playwright MCP or similar), keep the reference and the
-preview open in two tabs. Measure both once per agreed width, make one change
-set, allow one correction, save each block once, then report what still
-differs. Do not loop until it matches, and do not iterate by rewriting the
-draft. Never report a match while a difference remains. Without a browser
-tool, say the result was not checked on screen, give the draft preview link
-and what to check, and wait for the answer before publishing.
+For visual work follow `references/visual-changes.md`. With a browser tool
+(Claude in Chrome, Playwright MCP or similar), use one browser and two tabs.
+Capture the reference and current storefront once per agreed width (normally
+1440 and 390) and needed state. Reuse that capture. Try one change set and
+at most one correction in the browser before saving each changed block once.
+
+For entry edits, write a draft, open the draft preview
+(`cms.entries.generatePreviewToken`) and run `cms.entries.check`
+(`references/publish-checks.md`) before publishing. Product, cart and checkout
+pages have no preview. Say so. Compare the preview to the retained reference,
+report remaining differences and stop. Never claim a match while any remain
+or save a second speculative draft. Without a browser, label visual checks
+incomplete, give the preview link and checks, and wait for the user's answer
+before publishing. Revoke the link when done (`cms.entries.revokePreviewToken`).
 
 Read the change back with `sdk_read`. If a write tool is not available, tell
 the user which Content or Store settings page of the admin to use.
