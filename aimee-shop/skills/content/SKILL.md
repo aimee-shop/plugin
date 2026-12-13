@@ -141,8 +141,10 @@ and the generated `tokens.md`, `style-fields.md` and `block-parts.md`.
      stops the link going to its page.
    - Try block CSS live first: with Claude in Chrome, add the rule in the
      browser on the storefront page, check how it looks and that links and
-     menus still work, then write it to the CMS. Without browser tools, say
-     it was not tried live.
+     menus still work, then write it to the CMS. Without browser tools,
+     write it to the draft, give the user the draft preview link and what to
+     check (arrows hidden, menu opens on hover, top-level link goes to its
+     page), and wait for their answer before publishing.
    - Say which step you used and, for each earlier step, why it did not
      fit: "No Style field for letter spacing, so block CSS", not "used
      block CSS".
@@ -318,7 +320,9 @@ available:
 When the change is to match another site, compare behavior as well as
 looks before the first write: hover, click, what opens and where each link
 goes, on both sites. A match that looks right but opens or links somewhere
-else is not a match.
+else is not a match. Without browser tools, say the behavior was not
+compared, give the user the draft preview link and what to check on both
+sites, and wait for their answer before publishing.
 
 Header and footer sections render on every page, whatever
 `cms.entries.usage` reports: a usage of "no page" does not mean the section
