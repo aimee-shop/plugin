@@ -31,8 +31,21 @@ test("[PLGA-36] SKILL.md points at reference files that exist", () => {
 test("[PLGA-36] SKILL.md states the theme patch is pending and keeps no Chrome dependency in the main path", () => {
   assert.match(skill, /patchTheme/);
   assert.match(skill, /after the MCP update/);
-  const target = readFileSync(join(SKILL_DIR, "references", "target.md"), "utf8");
-  assert.ok(target.indexOf("## Resolve with reads") < target.indexOf("## Optional: browser scripts"));
+});
+
+test("[PBT-03] the skill tree ships no browser scripts and no pointers to them; the skill names the page attributes", () => {
+  assert.ok(!existsSync(join(SKILL_DIR, "scripts")));
+  const walk = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)]);
+  const files = walk(SKILL_DIR);
+  assert.deepEqual(files.filter((f) => /aimee-(inspect|style)\.js$/.test(f)), []);
+  for (const f of files) {
+    const text = readFileSync(f, "utf8");
+    assert.ok(!/aimeeInspect|aimeeStyle|aimee-inspect|aimee-style\.js|browser scripts/i.test(text), f);
+  }
+  for (const needle of ["data-aimee-block-id", "data-aimee-block-type", "style[data-aimee-block-css]"]) {
+    assert.ok(skill.includes(needle), needle);
+  }
 });
 
 test("[PLGA-38] generated references match the pinned @aimee.shop/blocks definitions", async () => {

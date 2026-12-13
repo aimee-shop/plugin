@@ -104,7 +104,7 @@ function renderParts(defs, version) {
     out.push(
       `No block declares parts in @aimee.shop/blocks ${version}. Until blocks`,
       "adds them, target the block root with `&` and read the rendered classes",
-      "with `aimeeStyle.explain`. Check the store's `cms.blocks.catalog` for the",
+      "from the page. Check the store's `cms.blocks.catalog` for the",
       "parts it reports.",
       "",
     );

@@ -30,7 +30,6 @@ import { join, dirname, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { validateGeneratedRepo, HOSTED_MCP_URL, DEV_MCP_URL } from "./validate-packagings.mjs";
 import { writeReferences } from "./generate-references.mjs";
-import { writeBrowserScripts } from "./build-browser-scripts.mjs";
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const SRC = join(ROOT, "aimee-shop");
@@ -243,7 +242,6 @@ if (process.argv.includes("--dev")) {
 // --- build ----------------------------------------------------------------
 
 await writeReferences();
-writeBrowserScripts();
 
 const DIST = join(ROOT, "dist");
 rmSync(DIST, { recursive: true, force: true });

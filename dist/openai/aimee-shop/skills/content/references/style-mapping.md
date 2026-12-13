@@ -3,8 +3,8 @@
 The detail for steps 2 and 3 of the decision tree in `SKILL.md`. Take the
 first step that fits. Steps 1 and 5 below are tree step 2 (site-wide) and
 steps 2 to 4 are tree step 3 (one block). When a browser tool that can run page scripts is available,
-run `aimeeStyle.explain` on the element first (`references/target.md`): the origin
-of the current value tells you which step controls it.
+read the block (`cms.blocks.get`) and the element's computed style first: which
+step set the current value tells you which step controls it.
 
 Names that exist are in `tokens.md` (Branding variables), `style-fields.md`
 (Style panel fields and token sets) and `block-parts.md` (inner classes of
@@ -84,15 +84,14 @@ Check `cms.entries.usage` on the section and tell the user the count. Ask
 
 ## Values that do not change
 
-If the draft preview still shows the old value and a browser tool that can run page
-scripts is available, run `aimeeStyle.explain`:
-- `storefront_unlayered`: storefront CSS outside the layers wins. Report the
-  file and selector. It is a storefront code change.
-- `block_css` while you wrote a Style field: block CSS wins. Move the change
-  into the block CSS or clear it.
-- `branding_override` while you changed the store token: the block overrides
-  it. Change the override.
-- `store_stylesheet` while you wrote a block default: use a Style field.
+If the draft preview still shows the old value, find which layer wins:
+- Storefront CSS outside the layers wins: report the file and selector. It is
+  a storefront code change.
+- Block CSS wins over a Style field you wrote: move the change into the block
+  CSS or clear it.
+- A branding override on the block wins over the store token you changed:
+  change the override.
+- The store stylesheet wins over a block default you wrote: use a Style field.
 
 ## Features that are off
 
