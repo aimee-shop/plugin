@@ -8,7 +8,8 @@
 //                                  .dev-pack/ (gitignored): the same skills,
 //                                  agents and assets, plugin and marketplace
 //                                  named aimee-dev, MCP at the dev gateway.
-//                                  Touches nothing else.
+//                                  AIMEE_INSPECTION_TESTING_DIR opts in to
+//                                  the private local inspection server.
 //
 // Outputs (committed to the repo so git-based installs work from main):
 //   dist/agent-plugins/aimee-shop/ Agent Plugins 1.0 (Cursor, Codex, VS Code,
@@ -24,9 +25,9 @@
 //                                  (skills + MCP from dist/agent-plugins)
 //   .agents/plugins/marketplace.json  ChatGPT desktop / Codex repo marketplace
 
-import { readFileSync, readdirSync, rmSync, mkdirSync, writeFileSync, copyFileSync, existsSync } from "node:fs";
+import { readFileSync, readdirSync, rmSync, mkdirSync, writeFileSync, copyFileSync, existsSync, statSync } from "node:fs";
 import { execFileSync } from "node:child_process";
-import { join, dirname, relative } from "node:path";
+import { join, dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { validateGeneratedRepo, HOSTED_MCP_URL, DEV_MCP_URL } from "./validate-packagings.mjs";
 import { staleReferences, writeReferences } from "./generate-references.mjs";
@@ -173,9 +174,7 @@ function copySkillExtras(skill, destSkillDir) {
 
 // Claude Code marketplace + plugin named aimee-dev, so it installs next to the
 // public aimee@aimee plugin. Skills, agents and references are the source
-// files; only the plugin name (in /aimee:<skill> references and the README
-// install line) and the MCP URL change. The skills name no MCP tool ids, so
-// the plugin name prefix does not affect them.
+// files, with a visual workflow that checks whether the inspection tools are connected.
 const DEV_NAME = "aimee-dev";
 const DEV_ROOT = join(ROOT, ".dev-pack");
 
@@ -200,7 +199,30 @@ function copyDevTree(srcDir, destDir) {
   }
 }
 
+function inspectionServer(testingDir) {
+  const root = resolve(testingDir);
+  const args = [
+    join(root, "node_modules", "ts-node", "dist", "bin.js"),
+    join(root, "scripts", "studio", "inspection", "mcp-server.ts"),
+  ];
+  if (args.some((file) => !statSync(file, { throwIfNoEntry: false })?.isFile())) {
+    fail("AIMEE_INSPECTION_TESTING_DIR must point to the testing checkout with the inspection server and its dependencies installed.");
+  }
+  // The pack is local. Keep the paths usable after Desktop copies the plugin
+  // into its cache and use the same Node binary even if Desktop has a different PATH.
+  return { type: "stdio", command: process.execPath, args, env: { AWS_PROFILE: "aimee-dev" } };
+}
+
 function buildDevPack() {
+  const mcpServers = { aimee: { type: "http", url: DEV_MCP_URL } };
+  const testingDir = process.env.AIMEE_INSPECTION_TESTING_DIR;
+  if (testingDir) mcpServers["aimee-inspection"] = inspectionServer(testingDir);
+  // Use the next patch for this dev skill, with separate cache versions for
+  // the two MCP configurations.
+  const [major, minor, patch] = plugin.version.split(".");
+  const previewVersion = `${major}.${minor}.${Number(patch) + 1}`;
+  const version = testingDir ? previewVersion : `${previewVersion}-browser`;
+
   rmSync(DEV_ROOT, { recursive: true, force: true });
   const pluginDir = join(DEV_ROOT, DEV_NAME);
   for (const dir of ["skills", "agents", "assets", "hooks"]) {
@@ -210,12 +232,22 @@ function buildDevPack() {
   writeJson(join(pluginDir, ".claude-plugin", "plugin.json"), {
     ...plugin,
     name: DEV_NAME,
+    version,
     displayName: "Aimee Dev",
     description: `${plugin.description} Dev pack: MCP at ${DEV_MCP_URL}. Local only.`,
   });
-  writeJson(join(pluginDir, ".mcp.json"), {
-    mcpServers: { aimee: { type: "http", url: DEV_MCP_URL } },
-  });
+  writeJson(join(pluginDir, ".mcp.json"), { mcpServers });
+  const references = join(pluginDir, "skills", "content", "references");
+  copyFileSync(join(ROOT, "scripts", "dev-inspection.md"), join(references, "dev-inspection.md"));
+  const visualGuide = join(references, "visual-changes.md");
+  const browserHeading = "## Choose once for this task";
+  const guide = readFileSync(visualGuide, "utf8");
+  if (!guide.includes(browserHeading)) fail(`missing heading in visual guide: ${browserHeading}`);
+  write(visualGuide, guide.replace(browserHeading,
+    "## Measure with the inspection tools\n\n" +
+    "After the CMS reads above, if `inspect` and `compare` from the Aimee\n" +
+    "inspection server are available, follow `dev-inspection.md`. Otherwise\n" +
+    "follow the browser workflow below.\n\n" + browserHeading));
   const { name: _n, displayName: _d, description: _desc, ...entry } = marketplace.plugins[0];
   writeJson(join(DEV_ROOT, ".claude-plugin", "marketplace.json"), {
     ...marketplace,
@@ -225,13 +257,14 @@ function buildDevPack() {
       {
         ...entry,
         name: DEV_NAME,
+        version,
         displayName: "Aimee Dev",
         description: `Dev pack of the Aimee plugin. MCP at ${DEV_MCP_URL}. Local only.`,
         source: `./${DEV_NAME}`,
       },
     ],
   });
-  console.log(`built dev pack ${DEV_NAME} ${plugin.version} in ${DEV_ROOT}`);
+  console.log(`built dev pack ${DEV_NAME} ${version} in ${DEV_ROOT}`);
 }
 
 if (process.argv.includes("--dev")) {

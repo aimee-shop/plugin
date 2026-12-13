@@ -14,6 +14,7 @@ import {
   findDuplicateSkills,
   findMissingSource,
   scanPrivateContent,
+  scanTreePrivateContent,
   scanSecretHandling,
   scanStaleOnboarding,
   findBrokenSkillRefs,
@@ -335,8 +336,12 @@ test("[CBG-03] custom block guidance separates deployment, schema, visibility an
 const DEV_PACK = join(REPO, ".dev-pack");
 const DEV_PLUGIN = join(DEV_PACK, "aimee-dev");
 
-function buildDev() {
-  execFileSync("node", [join(REPO, "scripts", "build-packagings.mjs"), "--dev"], { cwd: REPO });
+function buildDev(testingDir = "") {
+  execFileSync(process.execPath, ["scripts/build-packagings.mjs", "--dev"], {
+    cwd: REPO,
+    env: { ...process.env, AIMEE_INSPECTION_TESTING_DIR: testingDir },
+    stdio: "pipe",
+  });
 }
 
 function listFiles(dir, base = dir, acc = []) {
@@ -389,7 +394,7 @@ test("[PLGD-01] --dev writes an aimee-dev marketplace and plugin with every MCP 
   }
 });
 
-test("[PLGD-02] dev pack skills, agents and references equal the public pack apart from names and the MCP url", () => {
+test("[PLGD-02] dev pack carries the public skills, agents and references with local configuration", () => {
   buildDev();
   const rename = (text) =>
     text
@@ -400,12 +405,18 @@ test("[PLGD-02] dev pack skills, agents and references equal the public pack apa
     const src = join(REPO, "aimee-shop", dir);
     const dev = join(DEV_PLUGIN, dir);
     const files = listFiles(src);
-    assert.deepEqual(listFiles(dev), files);
+    const devFiles = listFiles(dev).filter((file) => file !== "content/references/dev-inspection.md");
+    assert.deepEqual(devFiles, files);
     for (const f of files) {
       const a = readFileSync(join(src, f));
       const b = readFileSync(join(dev, f));
-      if (/\.(md|json|js|mjs|txt)$/.test(f)) assert.equal(b.toString("utf8"), rename(a.toString("utf8")), f);
-      else assert.ok(a.equals(b), f);
+      if (/\.(md|json|js|mjs|txt)$/.test(f)) {
+        let text = b.toString("utf8");
+        if (f === "content/references/visual-changes.md") {
+          text = text.replace(/## Measure with the inspection tools\n[\s\S]*?(?=## Choose once for this task)/, "");
+        }
+        assert.equal(text, rename(a.toString("utf8")), f);
+      } else assert.ok(a.equals(b), f);
     }
   }
 });
@@ -433,6 +444,70 @@ test("[PLGD-03] the dev folder is gitignored, ignored by --check and the validat
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }
+});
+
+test("[PBT-21] the dev pack adds an optional local server and selects the inspection workflow at runtime", (t) => {
+  const testingDir = mkdtempSync(join(tmpdir(), "testing checkout "));
+  t.after(() => rmSync(testingDir, { recursive: true, force: true }));
+  const tsNode = join(testingDir, "node_modules", "ts-node", "dist", "bin.js");
+  const server = join(testingDir, "scripts", "studio", "inspection", "mcp-server.ts");
+  for (const file of [tsNode, server]) {
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, "");
+  }
+
+  buildDev(testingDir);
+  const readMcp = () => JSON.parse(readFileSync(join(DEV_PLUGIN, ".mcp.json"), "utf8")).mcpServers;
+  const readPlugin = () => JSON.parse(readFileSync(join(DEV_PLUGIN, ".claude-plugin", "plugin.json"), "utf8"));
+  assert.deepEqual(readMcp(), {
+    aimee: { type: "http", url: DEV_MCP_URL },
+    "aimee-inspection": {
+      type: "stdio",
+      command: process.execPath,
+      args: [tsNode, server],
+      env: { AWS_PROFILE: "aimee-dev" },
+    },
+  });
+  const plugin = readPlugin();
+  const market = JSON.parse(readFileSync(join(DEV_PACK, ".claude-plugin", "marketplace.json"), "utf8"));
+  const sourceVersion = JSON.parse(readSource(".claude-plugin", "plugin.json")).version;
+  const lastDot = sourceVersion.lastIndexOf(".");
+  assert.equal(plugin.version, sourceVersion.slice(0, lastDot + 1) + (Number(sourceVersion.slice(lastDot + 1)) + 1));
+  assert.equal(market.plugins[0].version, plugin.version);
+
+  const refs = join(DEV_PLUGIN, "skills", "content", "references");
+  const guide = flat(readFileSync(join(refs, "visual-changes.md"), "utf8"));
+  assert.match(guide, /After the CMS reads above.*`inspect` and `compare`.*`dev-inspection\.md`.*Otherwise follow the browser workflow below/);
+  const workflow = flat(readFileSync(join(refs, "dev-inspection.md"), "utf8"));
+  assert.match(workflow, /coverage is truncated, narrow to one affected subregion/);
+  assert.match(workflow, /before the first write to check hover, click, what opens and where links go on both sites/);
+  assert.match(workflow, /Verify the draft with `compare`, passing `referenceHandle`/);
+  assert.match(workflow, /existing browser path if the helper is unavailable/);
+  assert.ok(!listFiles(DEV_PLUGIN).some((file) => file.endsWith("mcp-server.ts")));
+  assert.ok(validateGeneratedRepo(REPO).ok);
+
+  assert.throws(() => buildDev(join(testingDir, "missing")),
+    (error) => error.status === 1 && error.stderr.toString().includes("AIMEE_INSPECTION_TESTING_DIR"));
+  assert.ok(readMcp()["aimee-inspection"]);
+  buildDev();
+  assert.deepEqual(Object.keys(readMcp()), ["aimee"]);
+  assert.equal(readPlugin().version, `${plugin.version}-browser`);
+  assert.equal(flat(readFileSync(join(refs, "visual-changes.md"), "utf8")), guide);
+  assert.equal(flat(readFileSync(join(refs, "dev-inspection.md"), "utf8")), workflow);
+});
+
+test("[PBT-21] public validation rejects a local server and inspection files", (t) => {
+  const config = { mcpServers: { aimee: { type: "http", url: HOSTED_MCP_URL }, local: { command: "node" } } };
+  assert.match(assertHostedMcp(config, ".mcp.json").join("\n"), /only define the hosted aimee server/);
+
+  const tmp = mkdtempSync(join(tmpdir(), "public-pack-"));
+  t.after(() => rmSync(tmp, { recursive: true, force: true }));
+  writeFileSync(join(tmp, "dev-inspection.md"), "private workflow");
+  writeFileSync(join(tmp, "loader.ts"), "export function readCfAccessToken() {}");
+  assert.deepEqual(scanTreePrivateContent(tmp), [
+    "dev-inspection.md: private-content dev-inspection",
+    "loader.ts: private-content dev-inspection",
+  ]);
 });
 
 test("[GAPR-07] content and custom-block skills call submit_feedback and tell the merchant the report id", () => {
