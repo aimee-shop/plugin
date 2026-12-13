@@ -63,8 +63,11 @@ thousands of characters.
 Tell the user where the thing they are asking about lives now. Do not say a
 store has no product templates, menus or pages without having listed them.
 
-**Read the full catalog.** Inspect `cms.blocks.catalog` with
-`get_sdk_method`, then call `sdk_read` for the pinned store. Follow each
+**Read the catalog only to choose a block type to add.** To change an
+existing block, read that block with `cms.blocks.get`: it returns the
+block's type fields, so do not read the catalog for it. To choose a type to
+add, inspect `cms.blocks.catalog` with `get_sdk_method`, then call `sdk_read`
+for the pinned store. Follow each
 returned `catalog_cursor` as a top-level `sdk_read` input (not in `args`)
 on the same store until there is no next cursor. For an oversized record,
 concatenate the decoded `fragment` strings for that record in order, then
@@ -140,11 +143,12 @@ and the generated `tokens.md`, `style-fields.md` and `block-parts.md`.
      Example: `nav_menu` `hideChevron` hides the submenu arrows and opens
      submenus on hover; CSS that stretches the submenu button over the link
      stops the link going to its page.
-   - Try block CSS live first: with a browser tool (Claude in Chrome,
-     Playwright MCP or similar), add the rule in the browser on the
-     storefront page, check how it looks and that links and menus still
-     work, then write it to the CMS. Without a browser tool,
-     write it to the draft, give the user the draft preview link and what to
+   - Try block CSS live first: with a browser tool that runs page scripts
+     (Claude in Chrome, Playwright MCP or similar), add the rule in the
+     browser on the storefront page or draft preview and change it there
+     until it does what was asked and links and menus still work, then write
+     it to the CMS once. Do not iterate by rewriting the draft. Without a
+     browser tool, write it to the draft, give the user the draft preview link and what to
      check (arrows hidden, menu opens on hover, top-level link goes to its
      page), and wait for their answer before publishing.
    - Say which step you used and, for each earlier step, why it did not
@@ -265,6 +269,15 @@ approves. `get_sdk_method` names the tool for each method. If a
 confirmation token expires before the user answers, request a new one and
 confirm that; do not drop the change. Tell the user which changes are still
 waiting.
+
+Before you resubmit any confirmation token (publish, bulk publish, destructive
+change), show the user the confirmation summary you got back and wait for
+their yes in a later turn. An earlier "publish" does not skip this. Repeat any
+side effect you warned about before, such as content hidden at some width.
+
+When the work is blocked on a decision from the user, ask that question
+first, in one message, before you continue other work. Do not ask it again
+unless you have new information.
 
 During a long run of tool calls, post a one-line progress update now and
 then: what is done and what is next.

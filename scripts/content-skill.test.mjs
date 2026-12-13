@@ -199,6 +199,31 @@ test("[PCEQ-17] the content skill reads block fields, tries CSS live, compares b
   assert.match(flat, /If a confirmation token expires before the user answers, request a new one/);
 });
 
+test("[PCEQ-18] the content skill shows the confirmation summary and waits for a yes in a later turn before resubmitting a token", () => {
+  const flat = skill.replace(/\s+/g, " ");
+  assert.match(flat, /show the user the confirmation summary you got back and wait for their yes in a later turn/);
+  assert.match(flat, /An earlier "publish" does not skip this/);
+  assert.match(flat, /Repeat any side effect you warned about before/);
+});
+
+test("[PCEQ-19] the content skill iterates block CSS in the browser and writes it to the CMS once", () => {
+  const flat = skill.replace(/\s+/g, " ");
+  assert.match(flat, /browser tool that runs page scripts[\s\S]{0,300}until it does what was asked[\s\S]{0,100}write it to the CMS once\. Do not iterate by rewriting the draft/);
+});
+
+test("[PCEQ-20] the content skill reads the catalog only to choose a block type to add and uses cms.blocks.get for an existing block", () => {
+  const flat = skill.replace(/\s+/g, " ");
+  assert.match(flat, /Read the catalog only to choose a block type to add/);
+  assert.match(flat, /To change an existing block, read that block with `cms\.blocks\.get`/);
+  assert.doesNotMatch(flat, /Read the full catalog/);
+});
+
+test("[PCEQ-21] the content skill asks a blocking decision first, in one message, and does not re-ask it", () => {
+  const flat = skill.replace(/\s+/g, " ");
+  assert.match(flat, /blocked on a decision from the user, ask that question first, in one message, before you continue other work/);
+  assert.match(flat, /Do not ask it again unless you have new information/);
+});
+
 test("[PBT-02] the content skill names no single browser product and tells the user once when no browser tool is available", () => {
   const flat = skill.replace(/\s+/g, " ");
   assert.doesNotMatch(flat, /with Claude in Chrome,|and Claude in Chrome is available/);
