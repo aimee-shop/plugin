@@ -3,16 +3,17 @@
 ## Draft preview
 
 Draft preview: call `cms.entries.generatePreviewToken` with the id of the
-entry you drafted and open the store's domain plus the `storefrontPath` it
-returns. Give the user that link. For a page it is the page itself. For a
+entry you drafted. Give the user the store's domain plus the `storefrontPath`
+it returns. For a page it is the page itself. For a
 shared section (the header, the footer, or a section in `sections` placed on
 pages) it is a page that shows the section: the home page for the header,
 the footer and sections the storefront shows on every page, otherwise the
 first published page that places it. Do not build `/<section slug>`: that is
 not a page. The link works for 24 hours and shows the held draft of every
-published entry in the store, so draft the section, open the link and check
-it before you publish. Nothing goes live until the publish. Product, cart and
-checkout pages have no preview; if a section shows only there, tell the user
+published entry in the store, so check the draft before publishing.
+Open the link yourself only for visual checks with a connected browser.
+Nothing goes live until the publish. Product, cart and checkout pages
+have no preview. If a section shows only there, tell the user
 it cannot be previewed before you publish. When the user is done, turn the
 link off with `cms.entries.revokePreviewToken`.
 

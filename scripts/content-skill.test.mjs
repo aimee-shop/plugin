@@ -85,6 +85,8 @@ const REQUIRED_EVALS = [
   "scoped-heading",
   "css-conflict",
   "header-match",
+  "header-signed-in",
+  "routine-text",
   "knowledge-base",
   "product-guarantee",
 ];
@@ -204,7 +206,8 @@ test("[PCEQ-18] the content skill shows the confirmation summary and waits for a
 
 test("[PCEQ-32] visual work is bounded: one measure per width, one change set, one correction, each block saved once", () => {
   const flat = flatten(skill);
-  assert.match(flat, /one browser and two tabs.*once per agreed width.*one change set and at most one correction in the browser before saving each changed block once/);
+  assert.match(flatten(refText("visual-changes.md")), /one browser and two tabs.*once per agreed width.*one change set and at most one correction in the browser before saving each changed block once/);
+  assert.match(flat, /try block CSS on the page before writing it.*one change set and at most one correction before saving each block once/);
   assert.doesNotMatch(flat, /until it does what was asked/);
   assert.doesNotMatch(flatten(refText("visual-changes.md")), /until it does what was asked/);
 });
@@ -251,11 +254,49 @@ test("[PCEQ-34] the core SKILL.md is under 10 KB, keeps sign-in, scope, draft an
   assert.equal(JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")).devDependencies["@aimee.shop/blocks"], "0.11.0-dev.250");
 });
 
-test("[PBT-02] the content skill names no single browser product and tells the user once when no browser tool is available", () => {
-  const flat = skill.replace(/\s+/g, " ");
-  assert.doesNotMatch(flat, /with Claude in Chrome,|and Claude in Chrome is available/);
-  assert.match(flat, /browser tool \(Claude in Chrome, Playwright MCP or similar\)/);
-  assert.match(flatten(refText("visual-changes.md")), /tell the user\s+once that a browser tool[\s\S]{0,120}check the result yourself, then carry on with the draft preview link/);
+const visual = flatten(refText("visual-changes.md"));
+
+test("[PBT-02] supports multiple browsers and continues without one", () => {
+  assert.match(visual, /Playwright MCP.*Desktop Browser, Claude in Chrome or another capable browser/);
+  assert.match(visual, /Without a browser.*suggest an optional tool at most once per session.*draft preview link/);
+});
+
+test("[PBT-04] chooses one browser by preference, access and task", () => {
+  assert.match(visual, /one browser throughout.*explicit choice.*required sign-in or open pages.*Never transfer sign-in state/);
+  assert.match(visual, /new multi-width check with equal access, prefer connected Playwright MCP.*simple check use the current capable browser/);
+  assert.match(visual, /Do not start a second browser.*sign in there and wait.*Never repeat a denied action/);
+});
+
+test("[PBT-05] skips routine discovery and limits setup advice to missing checks", () => {
+  assert.match(flatten(skill), /nonvisual requests, including ordinary text or menu-only edits, skip browser discovery, setup and inspection/);
+  assert.match(flatten(refText("write-and-publish.md")), /Open the link yourself only for visual checks/);
+  assert.match(visual, /requested checks work, omit installation advice.*missing capability.*at most once per session.*Never install/);
+  assert.match(visual, /Continue the CMS work and supported checks.*actual width only.*preview link when available.*incomplete.*before publishing/);
+});
+
+test("[PBT-06] reads the guide, scoped owner, fields and styles before widths", () => {
+  assert.match(flatten(skill), /visual request.*visual-changes\.md.*before investigating.*Pick the store.*Reuse signatures and reads.*Before proposing controls or CSS, read each implicated existing block with `cms\.blocks\.get`/);
+  const target = flatten(refText("target.md"));
+  assert.match(target, /empty text search for "header".*section in `sections`.*cms\.entries\.outline.*entryId.*collection and slug.*rootBlockId.*only for missing information/);
+  assert.match(visual, /Before exploring widths.*scoped CMS reads.*still unknown, make one targeted page lookup.*Return to scoped reads.*cms\.blocks\.get.*breakpoints.*overrides.*missing saved value.*Branding.*pending and live stylesheet.*Select responsive widths/);
+});
+
+test("[PBT-07] probes transitions and isolated failures without sweeps or repeated loads", () => {
+  assert.match(visual, /requested widths or phone and desktop.*390 and 1440.*reported failing width.*both sides.*1100\/1101 and 1199\/1200/);
+  assert.match(visual, /fractional boundaries.*container width.*targeted midpoint.*Bisect only an unresolved change in one observable state/);
+  assert.match(visual, /No fixed-step sweeps or hidden-frame grids.*without reloading.*Reload only at a suspect width/);
+});
+
+test("[PBT-08] reuses valid samples and reports incomplete comparisons", () => {
+  assert.match(visual, /local edit use only the current page and its preview.*fonts and layout.*timeout.*actual viewport width.*ambiguous and unmatched.*target-only/);
+  assert.match(visual, /Reuse the capture across comparisons and draft verification.*only affected samples.*revision, session, environment, scope or state.*invalidate the changed target.*unchanged reference/);
+  assert.match(visual, /Screenshot the region before the first write and again after.*adjacent controls.*gradients.*wrapping.*pixels were verified.*behavior gaps, unverified states and unresolved style origins.*evidence is incomplete/);
+  assert.match(flatten(refText("style-mapping.md")), /only the differing property.*winning declaration.*unknown origin/);
+});
+
+test("[PBT-09] README explains optional responsive checks, sign-in and preview", () => {
+  const note = flatten(readFileSync(join(ROOT, "README.md"), "utf8").split("## Works best with a browser tool")[1].split("## Example prompts")[0]);
+  assert.match(note, /optional.*Keep your current browser.*sign-in.*Playwright MCP.*repeated responsive checks.*without a browser connection.*draft preview link/);
 });
 
 test("[PCEQ-38] maps every pinned block once by category across shipped skills", () => {
@@ -312,7 +353,6 @@ test("[PCEQ-41] protects stylesheet drafts and limits conflict removal", () => {
 });
 
 test("[PCEQ-43] reuses bounded private captures and compares behavior before saving", () => {
-  const visual = flatten(refText("visual-changes.md"));
   assert.match(visual, /once per agreed width.*1440 and 390.*needed state.*same extraction.*page, region, viewport and state/);
   assert.match(visual, /25 relevant descendants per region.*role, short label.*destination.*geometry.*computed styles.*interaction behavior.*keyboard/);
   assert.match(visual, /Exclude credentials, personal data, signed URLs and preview tokens.*session-local artifact only if the browser tool can store it directly.*discard it.*reduced summary/);
