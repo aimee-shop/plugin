@@ -200,6 +200,20 @@ whether a person or the model sent the second one. Refunds, charges and
 user or role-assignment changes are not available through the plugin; a
 person does them in the Aimee admin.
 
+## Works best with a browser tool
+
+A browser tool is optional. With one, the agent checks a visual change and
+hover and click behavior itself, instead of asking you to look at the draft
+preview. Two options:
+
+- Claude in Chrome: drives your own Chrome, with your sign-ins. Install the
+  Claude in Chrome extension.
+- Playwright MCP: a separate browser with no sign-ins, for Claude Code and
+  Claude Desktop. In Claude Code: `claude mcp add playwright npx @playwright/mcp@latest`.
+
+The plugin works fully without one: the agent gives you the draft preview
+link and what to check. The plugin bundles neither tool.
+
 ## Example prompts
 
 - "Run whoami and tell me which organization and store I am connected to."
@@ -215,7 +229,7 @@ person does them in the Aimee admin.
 
 ## Status
 
-Current version is **0.0.32**. If a client still has a 0.5.x Aimee pack
+Current version is **0.0.33**. If a client still has a 0.5.x Aimee pack
 cached, reinstall; 0.0.x is not an older 0.5 release.
 
 This repository is a source install. It does not imply a listing in any
