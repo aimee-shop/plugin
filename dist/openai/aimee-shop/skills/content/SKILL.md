@@ -1,36 +1,38 @@
 ---
 name: content
 description: >
-  Use before the first CMS, stylesheet or theme lookup for storefront requests like
-  "make the homepage hero look like soclean.com", "match this screenshot",
-  "fix the mobile header", "change the menu" or "make the heading bigger".
-  Edit pages, sections, product pages and templates, menus, footer, titles,
-  redirects, banners, buttons,
+  Use for Aimee storefront edits, visual comparisons, audits and layout
+  diagnosis, including read-only requests to compare a header, footer or
+  page with another site. Load before inspecting the storefront or reading
+  its CMS, stylesheet or theme. Match a hero to a screenshot, fix the mobile header,
+  change a menu or make a heading bigger. Edit pages, sections, product
+  pages and templates, menus, footer, titles, redirects, banners, buttons,
   colors, fonts, layout and styling, or import a theme or CSS.
 ---
 
 # Change what the site shows
 
-If a page needs sign-in or an access gate blocks it, ask the user to sign in
-in the browser and wait. Never read cloud secrets, developer credentials,
+At an access gate, ask the user to sign in in the browser and wait.
+Never read cloud secrets, developer credentials,
 local source checkouts or infrastructure. Never repeat a denied action.
 
 For a visual request, read the relevant parts of `references/visual-changes.md`
-before investigating. Confirm the CMS owner, fields and style sources before
-exploring widths. Keep the user's chosen browser even if it cannot resize.
+before investigating. Even for read-only diagnosis, complete steps 1-3
+before measurements or CSS advice. Only an unknown owner permits one
+targeted source lookup. Return to the CMS.
+Keep the user's chosen browser even if it cannot resize.
 Give manual checks for missing widths without proposing a switch.
 For nonvisual requests, including ordinary text or menu-only edits, skip
 browser discovery, setup and inspection.
 
 ## 1. Pick the store
 
-Call `whoami`, then `set_scope` with no arguments. If more than one store is
-listed and none is pinned, ask which one and pin it. Sign-in steps are in
-the `setup` skill.
+Call `whoami`, then `set_scope` with no arguments. For multiple unpinned
+stores, ask which one and pin it. See the `setup` skill.
 
 ## 2. Make two choices before any block lookup
 
-Identify the likely owners first. Confirm them with scoped reads in step 3.
+Confirm both in step 3.
 
 Content owner: where the thing lives. A content type and collection, an
 entry, a reusable section, a page, a template, or a menu. For a knowledge
@@ -43,7 +45,7 @@ stylesheet, a block's Style and content fields, a block branding override,
 then block CSS last.
 
 <!-- BEGIN generated blocks -->
-### Block map (@aimee.shop/blocks 0.11.0-dev.250)
+### Block map (@aimee.shop/blocks 0.11.0-dev.252)
 
 Allowed contexts default to EPS+. Brackets replace that list. E entry,
 P product template, S section, H header, + other contexts (see block-parts.md).
@@ -79,10 +81,11 @@ before any block lookup. For templates check defaults with
 `cms.pageTemplates.listDefaults()`. For menu-only edits use
 `cms.navigation.list` and `cms.navigation.getTree`, with no block lookup.
 
-Only look for a block if the task involves one (`references/target.md`).
+For block tasks only, resolve the target (`references/target.md`).
 Use narrow lookups (`cms.content.search`, `cms.entries.outline`) for an existing
 element. Before proposing controls or CSS, read each implicated existing
 block with `cms.blocks.get`, which returns its type fields.
+The selected store's definition wins over packaged references.
 Ask which match if ambiguous. Read `cms.blocks.catalog` only to choose a block
 type to add. Follow all pages for the pinned store (`references/cms-reads.md`).
 Neither a partial search nor a partial catalog proves absence. Never infer
@@ -92,8 +95,9 @@ shared sections. For one page, style its `module` placement. Check its fields
 and overrides first, then scope any needed block CSS to that module. Never
 copy the section for a style change. Headers and footers are site-wide.
 
-For styling, read `stores.stylesheet.get` before choosing the change. Compare
-pending and live versions, selectors, relevant block fields and overrides.
+For styling, include controlling containers. Read Branding with
+`stores.configuration.get` and read `stores.stylesheet.get` before choosing
+the change. Compare pending and live versions, selectors, relevant block fields and overrides.
 Reuse a shared rule only when its scope matches. Keep one-offs on the block.
 Preserve unrelated declarations and drafts. Remove only a confirmed in-scope
 conflict. A stylesheet save replaces the full source. Never save a cut or
@@ -102,9 +106,9 @@ reconstructed sheet. Get a complete supported read or explain what is blocked.
 
 ## 4. Decision tree
 
-Take the first step that fits. Tell the user which step you chose and why
-in the pre-write request in step 5. Publish approval is separate.
-Do not say a change has to be done in code until steps 1 to 3 are ruled out.
+Use the first fit. Tell the user which step you chose and why in step 5.
+Publish approval is separate.
+Rule out steps 1-3 before suggesting code.
 Steps 1, 4, 5 and 6: `references/decision-steps.md`. Steps 2 and 3:
 `references/style-mapping.md` and `references/theme-import.md`.
 
@@ -120,10 +124,9 @@ Steps 1, 4, 5 and 6: `references/decision-steps.md`. Steps 2 and 3:
    earlier step did not fit. Payment pages and payment blocks refuse block CSS
    and the stylesheet: tell the merchant and offer Branding and Style fields.
    Before putting class names in a block's CSS classes setting (`cssClass`),
-   ask the user which class names the storefront supports. If they do not
-   know, use block fields and block CSS. Even when running in the
-   storefront's code folder, never inspect local files in a merchant
-   workflow.
+   ask the user which class names the storefront supports. If unsure,
+   use block fields and block CSS. Never inspect local files, even when
+   running in the storefront's code folder.
 4. **Custom block.** A component the catalog cannot provide. Reuse a
    registered custom type first; otherwise `/aimee:custom-block`.
 5. **Full custom storefront code.** Routing, app behavior, message files,
@@ -149,7 +152,7 @@ their yes in a later turn. An earlier "publish" does not skip this. Repeat any
 side effect you warned about before. If a token expires first, request a new
 one and tell the user which changes are still waiting.
 
-When the work is blocked on a decision from the user, ask that question
+When blocked on a decision from the user, ask that question
 first, in one message, before you continue other work. Do not ask it again
 unless you have new information. During a long run of tool calls, post a
 one-line progress update.
