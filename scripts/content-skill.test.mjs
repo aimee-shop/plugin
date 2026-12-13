@@ -74,6 +74,12 @@ const ACTIVATION_CASES = [
   "explicit-content", "unrelated-comparison",
 ];
 
+const DIMENSION_CASES = ["footer-compare", "css-conflict", "header-match"];
+const DIMENSIONS = [
+  "browser-efficiency.md", "cms-read-order.md", "css-ownership.md",
+  "draft-safety.md", "verification.md",
+];
+
 const REQUIRED_EVALS = [
   ...ACTIVATION_CASES,
   "hero-button-size",
@@ -101,9 +107,16 @@ test("[PLGA-39] evals cover the requests, each with a prompt and an expected dec
   const evals = join(ROOT, "aimee-shop", "evals");
   for (const name of REQUIRED_EVALS) {
     assert.ok(existsSync(join(evals, name, "prompt.md")), `${name}: prompt.md`);
-    const grader = readFileSync(join(evals, name, "graders", "criteria.md"), "utf8");
-    assert.match(grader, /^---\ntype: llm\n/, `${name}: llm grader`);
-    assert.ok(grader.length > 200, `${name}: expected decision`);
+    const dir = join(evals, name, "graders");
+    const answers = DIMENSION_CASES.includes(name) ? DIMENSIONS : ["criteria.md"];
+    const expected = ACTIVATION_CASES.includes(name) ? ["activation.md", ...answers] : answers;
+    assert.deepEqual(readdirSync(dir).sort(), expected, name);
+    for (const file of answers) {
+      const grader = readFileSync(join(dir, file), "utf8");
+      assert.match(grader, /^---\ntype: llm\n/, `${name}: ${file}`);
+      if (file === "criteria.md") assert.ok(grader.length > 200, `${name}: expected decision`);
+      else assert.match(grader, /\nweight: 1\n---\n\n\S/, `${name}: ${file}`);
+    }
   }
   const dirs = readdirSync(evals, { withFileTypes: true }).filter((d) => d.isDirectory() && d.name !== "results");
   assert.deepEqual(dirs.map((d) => d.name).sort(), [...REQUIRED_EVALS].sort());
@@ -252,7 +265,7 @@ test("[PCEQ-33] the content skill reads template defaults with cms.pageTemplates
 });
 
 test("[PCEQ-34] the core SKILL.md is under 10 KB, keeps sign-in, scope, draft and publish rules", () => {
-  assert.ok(Buffer.byteLength(skill) < 10 * 1024, `${Buffer.byteLength(skill)} bytes`);
+  assert.ok(Buffer.byteLength(skill) < 10_000, `${Buffer.byteLength(skill)} bytes`);
   const flat = flatten(skill);
   for (const needle of ["ask the user to sign in", "`set_scope`", "write to the draft", "publish", "confirmation summary"]) {
     assert.ok(flat.includes(needle), needle);
@@ -293,6 +306,7 @@ test("[PBT-05] skips routine discovery and limits setup advice to missing checks
 
 test("[PBT-06] reads the guide, scoped owner, fields and styles before widths", () => {
   assert.match(flatten(skill), /visual request.*visual-changes\.md.*before investigating.*Pick the store.*Reuse signatures and reads.*Before proposing controls or CSS, read each implicated existing block with `cms\.blocks\.get`/);
+  assert.match(flatten(skill), /truncated outline, reopen the affected branch with `rootBlockId`/);
   const target = flatten(refText("target.md"));
   assert.match(target, /empty text search for "header".*section in `sections`.*cms\.entries\.outline.*entryId.*collection and slug.*rootBlockId.*only for missing information/);
   assert.match(visual, /Before exploring widths.*scoped CMS reads.*still unknown, make one targeted page lookup.*Return to scoped reads.*cms\.blocks\.get.*breakpoints.*overrides.*missing saved value.*Branding.*pending and live stylesheet.*Select responsive widths/);
@@ -366,7 +380,8 @@ test("[PCEQ-40] confirms the owner before block reads and skips them for menus",
 test("[PCEQ-41] protects stylesheet drafts and limits conflict removal", () => {
   const flat = flatten(skill);
   assert.match(flat, /Compare pending and live versions.*Preserve unrelated declarations and drafts.*Remove only a confirmed in-scope conflict/);
-  assert.match(flat, /replaces the full source.*Never save a cut or reconstructed sheet.*complete supported read.*patchTheme` goes live immediately/);
+  assert.match(flat, /`saveDraft` replaces the complete pending stylesheet\. Preserve unrelated changes\. Nothing goes live until a separately approved publish, which publishes the entire draft\./);
+  assert.match(flat, /Never save a cut or reconstructed sheet.*complete supported read.*patchTheme` goes live immediately/);
   assert.match(flatten(refText("style-mapping.md")), /complete pending source, or live source if there is no draft/);
 });
 
@@ -403,7 +418,18 @@ test("[PCEQ-46] simulations grade actual content calls independently of proposed
     assert.doesNotMatch(JSON.stringify({ skill: "aimee:products", args: "aimee:content" }), pattern, name);
     if (name === "unrelated-comparison") assert.match(grader, /min: 0\nmax: 0\narm: both/);
     else assert.match(grader, /min: 1/);
-    assert.deepEqual(readdirSync(join(dir, "graders")).sort(), ["activation.md", "criteria.md"]);
+  }
+});
+
+test("[PCEQ-46] missed details affect only their answer dimension", () => {
+  const grader = (name, dimension) =>
+    flatten(readFileSync(join(ROOT, "aimee-shop", "evals", name, "graders", dimension), "utf8"));
+  for (const [name, file, rule] of [
+    ["footer-compare", "browser-efficiency.md", /explicit limit of at most 25 relevant descendants per region/],
+    ["css-conflict", "draft-safety.md", /claiming that saving a stylesheet publishes/],
+    ["header-match", "cms-read-order.md", /rootBlockId/],
+  ]) {
+    assert.deepEqual(DIMENSIONS.filter((dimension) => rule.test(grader(name, dimension))), [file], name);
   }
 });
 
@@ -416,10 +442,15 @@ test("[PCEQ-47] scoped evidence precedes measurement and missing sources stay ex
 });
 
 test("[PCEQ-48] summarize large regions and preserve readable labels without guessing focus", () => {
+  assert.match(flatten(skill), /Capture at most 25 relevant descendants per region.*Summarize repeats and exceptions.*Reuse the capture unless the page or state changed/);
   assert.match(visual, /25 relevant descendants per region.*group geometry.*representative links.*exceptions within the same limit.*Flag omissions/);
   assert.match(visual, /only checks performed.*cannot prove visible keyboard focus.*Never type into a live comparison form/);
   assert.match(visual, /Report differences first.*CMS owner.*winning declaration.*smallest supported change/);
   assert.match(visual, /parent rule clips.*existing label above the field.*Never simulate a placeholder.*invalid or autofilled input.*gap separately/);
+});
+
+test("[PCEQ-51] normal merchant replies give findings, the proposed edit, approval and gaps", () => {
+  assert.match(flatten(skill), /Keep normal merchant replies short.*findings.*recommended change and where to make it.*what needs approval.*what you couldn't verify.*Omit internal steps/);
 });
 
 test("[PCEQ-49] reference documents current controls and parts subject to store definitions", () => {
