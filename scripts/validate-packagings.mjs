@@ -48,6 +48,10 @@ const TEXT_EXT = new Set([
   ".json",
   ".mjs",
   ".js",
+  ".cjs",
+  ".ts",
+  ".mts",
+  ".cts",
   ".yml",
   ".yaml",
   ".txt",
@@ -72,6 +76,7 @@ const PRIVATE_PATTERNS = [
   { name: "cognito", re: /cognito-idp\./i },
   { name: "bearer-token", re: /\bBearer\s+[A-Za-z0-9._\-]+/ },
   { name: "openai-key", re: /\bsk-[A-Za-z0-9]{10,}\b/ },
+  { name: "dev-inspection", re: /\baimee-inspection\b|\breadCfAccessToken\b|\bAIMEE_INSPECTION_TESTING_DIR\b|\bplaywright-core\b/ },
 ];
 
 export function fail(errors) {
@@ -238,6 +243,12 @@ export function assertHostedMcp(config, path, { requireSchema = false, type } = 
     errors.push(`${path}: missing mcpServers.aimee`);
     return errors;
   }
+  if (Object.keys(config.mcpServers).some((key) => key !== "aimee")) {
+    errors.push(`${path}: public MCP config may only define the hosted aimee server`);
+  }
+  if (["command", "args", "env"].some((key) => Object.hasOwn(server, key))) {
+    errors.push(`${path}: hosted MCP config must not define a local command or environment`);
+  }
   if (type && server.type !== type) errors.push(`${path}: type must be ${type}`);
   if (server.url !== HOSTED_MCP_URL) errors.push(`${path}: url must be ${HOSTED_MCP_URL}`);
   if (server.headers) errors.push(`${path}: generated MCP config must not set headers`);
@@ -381,8 +392,11 @@ export function scanTreePrivateContent(root, extraSkip = []) {
   const skipAbs = extraSkip.map((p) => join(root, p));
   for (const file of walkFiles(root)) {
     if (skipAbs.some((s) => file === s || file.startsWith(s + "/"))) continue;
-    if (!TEXT_EXT.has(extname(file).toLowerCase()) && !file.endsWith("SKILL.md")) continue;
     const rel = relative(root, file);
+    if (/(?:^|\/)dev-inspection\.md$|(?:^|\/)studio\/inspection\//.test(rel)) {
+      errors.push(`${rel}: private-content dev-inspection`);
+    }
+    if (!TEXT_EXT.has(extname(file).toLowerCase()) && !file.endsWith("SKILL.md")) continue;
     if (rel.startsWith("scripts/fixtures/")) continue;
     const text = readFileSync(file, "utf8");
     errors.push(...scanPrivateContent(text, rel));
@@ -481,6 +495,10 @@ export function validateCursorManifest(manifest, root, path = ".cursor-plugin/pl
 
 export function validateGeneratedRepo(root = DEFAULT_ROOT) {
   const errors = [];
+  const claudeMcp = join(root, "aimee-shop", ".mcp.json");
+  if (mustExist(claudeMcp, errors)) {
+    errors.push(...assertHostedMcp(readJson(claudeMcp), claudeMcp, { type: "http" }));
+  }
   const sourceSkills = join(root, "aimee-shop", "skills");
   errors.push(...findDuplicateSkills(sourceSkills));
   errors.push(...scanSourceSkillSafety(sourceSkills));
