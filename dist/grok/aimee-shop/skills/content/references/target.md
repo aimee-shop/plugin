@@ -15,10 +15,28 @@ The user can name the block any of these ways, alone or together:
 If the user gives nothing precise ("the button"), ask which page and which
 text, once.
 
-## Resolve with reads
+## Prefer the scoped CMS inspection
 
-Use the scoped methods and arguments you verified in `cms-reads.md`.
-Check the signature before retrying a failed read.
+After confirming the store, use `inspect_cms` for existing blocks when
+available. Choose `version` (`draft` for pending changes, `published` for live
+content). Pass `entryId` and `blockId` together when known. Otherwise use
+`pageId`, `sectionId`, `slug` (with optional `collection`) or `query` with
+an optional `blockType`. Confirm owner and placement separately. If several
+candidates fit, narrow the lookup or ask which one.
+
+Reuse the returned blocks, usage, controls, Branding and stylesheet
+evidence for that store and revision. Check the returned version,
+`unavailable`, `truncated` and `next`. Fetch only the missing facts needed
+for the request. If the tool is absent, use the scoped SDK reads below.
+Honor denied reads. Flag gaps that remain.
+
+## Resolve with scoped reads
+
+Find methods with `list_sdk_methods`, check each with `get_sdk_method`
+before first use and read with `sdk_read` (`cms-reads.md`). Reuse signatures
+and reads for the same store and revision. Use narrow lookups
+(`cms.content.search`, `cms.entries.outline`). Follow pages in the pinned
+store where needed. Partial reads cannot prove absence.
 
 1. **Confirm the entry or section.** Filter `cms.entries.list` by slug or
    title within the collection. For a URL use `cms.storefront.resolveUrl`
@@ -45,11 +63,11 @@ Check the signature before retrying a failed read.
 4. **Resolve ambiguity.** If more than one block matches, list the
    candidates (type, label, position, `htmlId`) and ask which one. Never
    pick one and write.
-5. **Read each implicated existing block** with `cms.blocks.get` for its
-   values and supported fields. Missing saved values do not rule out a field.
+5. **Read each implicated existing block** still missing from the evidence
+   with `cms.blocks.get`, which returns its type fields and values. Missing saved values do not rule out a field.
    If unavailable, flag the missing evidence and defer control or CSS advice.
 6. **Check for a shared section.** A block with a `sectionId` sits in a
-   section that other pages place. Take the count from the search hit's
-   `sectionUsageCount`, or run `cms.entries.usage` on that section, tell the
-   user the count, and ask "everywhere or only this page" before
+   section that other pages place. Use the returned usage, take the count
+   from the search hit's `sectionUsageCount`, or run `cms.entries.usage`
+   on that section. Tell the user the count, and ask "everywhere or only this page" before
    writing (`references/style-mapping.md`, "Shared sections").

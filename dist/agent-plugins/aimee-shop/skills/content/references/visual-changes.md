@@ -5,25 +5,18 @@
 For comparisons, audits and diagnosis, including read-only work, start
 with the CMS. Use only the relevant reference headings.
 
-1. Confirm the store, then the section, placement, entry or menu through
-   scoped CMS reads (`target.md`). Only if the owner is still unknown, make
-   one targeted page lookup of the target region's rendered source attributes
-   (`data-aimee-block-id`, `data-aimee-block-type`). Return to scoped reads
-   to confirm ownership before block lookup. Skip full page dumps.
-2. Use `cms.entries.outline` where needed. Read each affected block and
-   controlling container with `cms.blocks.get`. Compare definitions and
-   saved values for layout, breakpoints, content and Style fields, local
-   overrides and custom CSS.
-   A missing saved value does not mean a field is unavailable.
-3. Read Branding (`stores.configuration.get`) and the pending and live
-   stylesheet (`stores.stylesheet.get`) once per revision. Compare rules,
-   tokens and thresholds. Use `style-mapping.md` to check the CSS that positions
-   neighbouring parts before proposing a fix. Preserve unrelated drafts.
-   A theme patch is live.
+1. Confirm the store and start with CMS ownership in `target.md`. Prefer
+   `inspect_cms` for block evidence. Use scoped SDK reads when it is absent
+   or leaves relevant gaps. If ownership is still unknown, make one targeted
+   page lookup of rendered source attributes (`data-aimee-block-id`,
+   `data-aimee-block-type`). Return to scoped reads to confirm the owner.
+2. Apply `style-mapping.md` to the relevant block, neighbours and controlling
+   container. Reuse available definitions, saved values, Branding and
+   pending and live evidence before measuring or proposing a change.
 
-If access is missing, name the unavailable evidence. Report only what you
-can observe, mark uncertain causes and never guess a CSS or code fix.
-Honor read-only scope. Stop at the requested report or proposal.
+If permission or measurement is missing, qualify the proposal. Name
+the unavailable evidence, mark uncertain causes and never guess a CSS or
+code fix. Honor read-only scope. Stop at the requested report or proposal.
 
 Header and footer sections render on every page, whatever
 `cms.entries.usage` reports. Confirm site-wide scope before writing.
@@ -136,7 +129,9 @@ Restore viewport and transient state when done.
 ## Newsletter example
 
 If a parent rule clips a valid email label, narrow or remove the clipping
-at its source for that label. Show the existing label above the field.
+at its source for that label. Show the existing label above the field and
+preserve the input's accessible name. Check the positioning anchor and
+keep an absolute submit button aligned at the affected widths.
 Never simulate a placeholder with an overlay that could cover invalid or
 autofilled input. If exact placeholder behavior is essential and the store
 has no such field, report that gap separately.

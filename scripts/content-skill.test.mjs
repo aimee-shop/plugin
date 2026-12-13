@@ -96,6 +96,7 @@ const REQUIRED_EVALS = [
   "menu-only",
   "scoped-heading",
   "css-conflict",
+  "shared-layout-conflict",
   "header-match",
   "header-signed-in",
   "routine-text",
@@ -210,7 +211,7 @@ test("[PCEQ-17] the content skill reads block fields, compares behavior, uses na
   const flat = flatten(skill);
   assert.match(flat, /Read the fields of every block you\s+will change before the first write/);
   assert.match(flat, /Style and content fields first, then a branding override, then block CSS/);
-  assert.match(flat, /Use narrow lookups \(`cms\.content\.search`, `cms\.entries\.outline`/);
+  assert.match(flatten(refText("target.md")), /Use narrow lookups \(`cms\.content\.search`, `cms\.entries\.outline`/);
   assert.match(flat, /post a one-line progress update/);
   assert.match(flat, /If a token expires first, request a new one/);
   assert.match(flatten(refText("visual-changes.md")), /compare behavior as well as looks before the first write: hover, click, what opens and where each link goes, on both sites/);
@@ -233,8 +234,8 @@ test("[PCEQ-32] visual work is bounded: one measure per width, one change set, o
 
 test("[PCEQ-20] the content skill reads the catalog only to choose a block type to add and uses cms.blocks.get for an existing block", () => {
   const flat = flatten(skill);
-  assert.match(flat, /Read `cms\.blocks\.catalog` only to choose a block type to add/);
-  assert.match(flat, /`cms\.blocks\.get`, which returns its type fields/);
+  assert.match(flat, /Use `cms\.blocks\.catalog` directly only to choose a block type to add/);
+  assert.match(flatten(refText("target.md")), /`cms\.blocks\.get`, which returns its type fields/);
 });
 
 test("[PCEQ-21] the content skill asks a blocking decision first, in one message, and does not re-ask it", () => {
@@ -246,15 +247,14 @@ test("[PCEQ-21] the content skill asks a blocking decision first, in one message
 test("[PCEQ-30] the content skill makes the content owner and style owner choices before any block lookup", () => {
   const flat = flatten(skill);
   const two = flat.indexOf("Make two choices before any block lookup");
-  assert.ok(two > 0 && two < flat.indexOf("cms.blocks.get"));
+  assert.ok(two > 0 && two < flat.indexOf("prefer `inspect_cms`"));
   assert.match(flat, /Content owner: where the thing lives\. A content type and collection, an entry, a reusable section, a page, a template, or a menu/);
-  assert.match(flat, /A Branding token, the store stylesheet, a block's Style and content fields, a block branding override, then block CSS last/);
+  assert.match(flat, /Style owner: check native Style and content fields first for one block.*shared change, trace the rule or token/);
 });
 
 test("[PCEQ-31] a styling request reads stores.stylesheet.get before the first write and clears block CSS that overrides the change", () => {
-  const flat = flatten(skill);
-  assert.match(flat, /read `stores\.stylesheet\.get` before choosing the change/);
-  assert.match(flat, /Reuse a shared rule only when its scope matches. Keep one-offs on the block/);
+  assert.match(flatten(refText("style-mapping.md")), /Before proposing a styling fix.*Fetch only missing evidence.*`stores\.stylesheet\.get`/);
+  assert.match(flatten(refText("style-mapping.md")), /scope matches the request.*one-off for one block stays on the block/);
   assert.match(flatten(refText("style-mapping.md")), /if block CSS sets both color and padding.*remove just the color declaration/);
 });
 
@@ -305,11 +305,11 @@ test("[PBT-05] skips routine discovery and limits setup advice to missing checks
 });
 
 test("[PBT-06] reads the guide, scoped owner, fields and styles before widths", () => {
-  assert.match(flatten(skill), /visual request.*visual-changes\.md.*before investigating.*Pick the store.*Reuse signatures and reads.*Before proposing controls or CSS, read each implicated existing block with `cms\.blocks\.get`/);
-  assert.match(flatten(skill), /truncated outline, reopen the affected branch with `rootBlockId`/);
+  assert.match(flatten(skill), /visual request.*visual-changes\.md.*before investigating.*Pick the store/);
+  assert.match(flatten(refText("target.md")), /Reuse signatures and reads for the same store and revision/);
   const target = flatten(refText("target.md"));
   assert.match(target, /empty text search for "header".*section in `sections`.*cms\.entries\.outline.*entryId.*collection and slug.*rootBlockId.*only for missing information/);
-  assert.match(visual, /Before exploring widths.*scoped CMS reads.*still unknown, make one targeted page lookup.*Return to scoped reads.*cms\.blocks\.get.*breakpoints.*overrides.*missing saved value.*Branding.*pending and live stylesheet.*Select responsive widths/);
+  assert.match(visual, /Before exploring widths.*CMS ownership.*still unknown, make one targeted page lookup.*Return to scoped reads.*Branding.*pending and live evidence before measuring.*Select responsive widths/);
 });
 
 test("[PBT-07] probes transitions and isolated failures without sweeps or repeated loads", () => {
@@ -372,14 +372,15 @@ test("[PCEQ-39] routes workflow, field and known edits to scoped sources", () =>
 });
 
 test("[PCEQ-40] confirms the owner before block reads and skips them for menus", () => {
-  assert.match(flatten(skill), /Confirm the owner in the scoped CMS before any block lookup.*menu-only edits.*cms.navigation.getTree.*no block lookup.*cms.content.search.*cms.entries.outline.*cms.blocks.get.*state the confirmed destination, scope and reasoning once/);
+  assert.match(flatten(skill), /prefer `inspect_cms` after identifying the content owner or narrowing the search.*menu-only edits.*cms.navigation.getTree.*no block lookup.*state the confirmed destination, scope and reasoning once/);
+  assert.match(flatten(refText("target.md")), /Confirm the entry or section.*Read the outline.*Resolve ambiguity.*cms.blocks.get/);
   assert.match(flatten(skill), /For one page, style its `module` placement.*fields and overrides first.*block CSS to that module.*Never copy the section/);
   assert.doesNotMatch(flatten(skill), /then find the one block/i);
 });
 
 test("[PCEQ-41] protects stylesheet drafts and limits conflict removal", () => {
   const flat = flatten(skill);
-  assert.match(flat, /Compare pending and live versions.*Preserve unrelated declarations and drafts.*Remove only a confirmed in-scope conflict/);
+  assert.match(flat, /Compare pending and live evidence.*Preserve unrelated declarations and drafts.*Remove only a confirmed in-scope conflict/);
   assert.match(flat, /`saveDraft` replaces the complete pending stylesheet\. Preserve unrelated changes\. Nothing goes live until a separately approved publish, which publishes the entire draft\./);
   assert.match(flat, /Never save a cut or reconstructed sheet.*complete supported read.*patchTheme` goes live immediately/);
   assert.match(flatten(refText("style-mapping.md")), /complete pending source, or live source if there is no draft/);
@@ -436,8 +437,9 @@ test("[PCEQ-46] missed details affect only their answer dimension", () => {
 test("[PCEQ-47] scoped evidence precedes measurement and missing sources stay explicit", () => {
   assert.match(flatten(skill), /read-only diagnosis.*steps 1-3 before measurements or CSS advice/);
   const before = visual.split("## Select responsive widths")[0];
-  assert.match(before, /Confirm the store.*section, placement, entry or menu.*still unknown.*one targeted page lookup.*Return to scoped reads/);
-  assert.match(before, /cms\.entries\.outline.*controlling container.*cms\.blocks\.get.*definitions and saved values.*stores\.configuration\.get.*pending and live stylesheet.*stores\.stylesheet\.get.*once per revision/);
+  assert.match(before, /Confirm the store.*CMS ownership.*still unknown.*one targeted page lookup.*Return to scoped reads/);
+  assert.match(before, /style-mapping\.md.*controlling container.*definitions, saved values, Branding and pending and live evidence before measuring/);
+  assert.match(flatten(refText("style-mapping.md")), /controlling container.*cms\.blocks\.get.*definitions and values.*stores\.configuration\.get.*stores\.stylesheet\.get/);
   assert.match(before, /unavailable evidence.*never guess a CSS or code fix/);
 });
 
@@ -461,4 +463,36 @@ test("[PCEQ-49] reference documents current controls and parts subject to store 
   assert.doesNotMatch(parts, /\bdropdownItemPadding\b/);
   assert.match(parts, /## newsletter\n[\s\S]*?\bbuttonIconOnly\b[\s\S]*?\.aimee-newsletter__submit-icon\b/);
   assert.match(flatten(skill), /selected store's definition wins over packaged references/);
+});
+
+test("[PCEQ-55] content ownership and scoped CMS fallbacks precede visual measurement", () => {
+  const core = flatten(skill);
+  const target = flatten(refText("target.md"));
+  assert.match(core, /Content owner:.*existing block.*prefer `inspect_cms`/i);
+  assert.match(target, /version.*draft.*published.*entryId.*blockId.*pageId.*sectionId.*slug.*query/);
+  assert.match(target, /unavailable.*next.*only the missing.*scoped SDK reads/);
+  assert.match(visual, /CMS.*inspect_cms.*scoped SDK reads.*Select responsive widths/);
+});
+
+test("[PCEQ-55] isolated and shared changes use the supported owner and preserve newsletter behavior", () => {
+  const mapping = flatten(refText("style-mapping.md"));
+  assert.match(mapping, /one block.*Style and content fields first.*unset.*local spacing/);
+  assert.match(mapping, /winning layout rule.*Branding token it consumes.*shared owner/);
+  assert.match(visual, /existing label above the field.*accessible name.*submit button.*aligned/);
+  assert.match(visual, /permission or measurement.*qualify/);
+});
+
+test("[PCEQ-55] natural requests cover both tools, hosted CMS alone and ordinary browser fallback", () => {
+  const fixture = (name, file) => readFileSync(join(ROOT, "aimee-shop", "evals", name, file), "utf8");
+  for (const [name, capabilities] of [
+    ["footer-compare", /CMS inspection and comparison tools are\s+available/],
+    ["newsletter-label", /CMS inspection tool is available.*comparison helper is absent/],
+    ["mobile-layout", /scoped SDK reads and an ordinary browser.*Neither CMS inspection nor comparison is connected/],
+  ]) {
+    const request = fixture(name, "prompt.md").split("---")[2];
+    assert.doesNotMatch(request, /\bskill\b|aimee:content/i);
+    assert.match(flatten(request), capabilities);
+    assert.match(fixture(name, "graders/activation.md"), /type: tool_used\ntool: Skill/);
+  }
+  assert.match(fixture("shared-layout-conflict", "graders/criteria.md"), /shared store stylesheet declaration/);
 });

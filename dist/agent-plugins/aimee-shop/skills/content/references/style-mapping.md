@@ -1,18 +1,22 @@
 # Style ladder
 
-Before proposing a styling fix, use scoped reads to check the controls that
-own the element.
+Before proposing a styling fix, check the target and controlling container's
+definition, content and Style fields, Branding overrides
+(`settings.style.overrides`) and custom CSS (`settings.css`). Reuse
+`inspect_cms` evidence. Fetch only missing evidence with `cms.blocks.get`
+for definitions and values, `stores.configuration.get` for Branding and
+`stores.stylesheet.get` for pending and live styles. A published stylesheet
+hash can indicate a difference. Use rendered evidence for the live rule.
+A filtered stylesheet excerpt is never safe to save.
 
-- Read each involved block's definition, content and Style fields, Branding
-  overrides (`settings.style.overrides`) and custom CSS (`settings.css`) with
-  `cms.blocks.get`. Check the definition before deciding a control is missing.
-- Read Branding with `stores.configuration.get` and the pending and live
-  stylesheet with `stores.stylesheet.get`.
-- Read the existing CSS that positions neighbouring parts of the same
-  component, including rules for the element that anchors absolutely
-  positioned parts.
-  Choose a supported control and keep those parts aligned at the affected
-  widths when changing layout or spacing.
+For one block, check native Style and content fields first. An unset value
+can still have a supported control. Use local spacing for a one-off.
+Distinguish the winning layout rule from the Branding token it consumes.
+For a shared fix, edit the shared owner that matches the requested scope.
+
+Check the CSS that positions neighbouring parts, including the element
+that anchors absolutely positioned parts. Choose a supported control
+and keep those parts aligned at the affected widths.
 
 For an observed difference, trace only the differing property at the
 affected widths using the retained capture. Distinguish the CMS location,
