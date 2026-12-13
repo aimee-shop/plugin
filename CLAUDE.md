@@ -24,6 +24,12 @@ the plugin, see `README.md`.
 - `npm run evals` -- run the decision evals in `aimee-shop/evals` with
   `claude plugin eval` (3 runs per case, pass at 0.6). Calls the model, so it
   runs locally, not in CI. Run it after changing a skill or an eval.
+  For discovery cases, record each case's activation grader result separately
+  from the answer grader. A passing unrelated comparison means zero content
+  calls. Keep the explicit request separate from unprompted activation.
+  Simulations grade proposed steps. To verify live order, compare the first
+  content invocation with the first browser inspection and scoped content
+  read in the trace. Mark missing calls unobserved.
 - `node scripts/build-packagings.mjs --dev` -- write the local-only dev pack
   (marketplace and plugin `aimee-dev`, MCP at the dev gateway) to `.dev-pack/`,
   which is gitignored. Install it with `claude plugin marketplace add

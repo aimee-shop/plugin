@@ -69,7 +69,13 @@ test("[PLGA-38] the packagings carry the references", () => {
   }
 });
 
+const ACTIVATION_CASES = [
+  "footer-compare", "mobile-layout", "store-menu-edit", "newsletter-label",
+  "explicit-content", "unrelated-comparison",
+];
+
 const REQUIRED_EVALS = [
+  ...ACTIVATION_CASES,
   "hero-button-size",
   "heading-sizes",
   "header-account-links",
@@ -245,13 +251,23 @@ test("[PCEQ-33] the content skill reads template defaults with cms.pageTemplates
   assert.doesNotMatch(all, /defaultProductTemplateId/);
 });
 
-test("[PCEQ-34] the core SKILL.md is under 10 KB, keeps sign-in, scope, draft and publish rules, and the blocks pin is dev.250", () => {
+test("[PCEQ-34] the core SKILL.md is under 10 KB, keeps sign-in, scope, draft and publish rules", () => {
   assert.ok(Buffer.byteLength(skill) < 10 * 1024, `${Buffer.byteLength(skill)} bytes`);
   const flat = flatten(skill);
   for (const needle of ["ask the user to sign in", "`set_scope`", "write to the draft", "publish", "confirmation summary"]) {
     assert.ok(flat.includes(needle), needle);
   }
-  assert.equal(JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")).devDependencies["@aimee.shop/blocks"], "0.11.0-dev.250");
+});
+
+test("[BHWF-06] manifest and lockfile pin blocks 0.11.0-dev.252", () => {
+  const manifest = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8"));
+  const { packages } = JSON.parse(readFileSync(join(ROOT, "package-lock.json"), "utf8"));
+  const name = "@aimee.shop/blocks";
+  const expected = "0.11.0-dev.252";
+  assert.equal(manifest.devDependencies[name], expected);
+  assert.equal(packages[""].devDependencies[name], expected);
+  assert.equal(packages[`node_modules/${name}`].version, expected);
+  assert.ok(skill.includes(`Block map (${name} ${expected})`));
 });
 
 const visual = flatten(refText("visual-changes.md"));
@@ -359,4 +375,59 @@ test("[PCEQ-43] reuses bounded private captures and compares behavior before sav
   assert.match(visual, /25 relevant descendants per region.*role, short label.*destination.*geometry.*computed styles.*interaction behavior.*keyboard/);
   assert.match(visual, /Exclude credentials, personal data, signed URLs and preview tokens.*session-local artifact only if the browser tool can store it directly.*discard it.*reduced summary/);
   assert.match(visual, /Reuse the capture.*CMS owner and control.*one correction.*before saving.*draft preview with the retained reference.*short list/);
+});
+
+test("[PCEQ-45] storefront comparisons and read-only diagnosis trigger content before inspection", () => {
+  for (const dir of [SKILL_DIR, ...["agent-plugins", "grok", "openai"].map((dist) =>
+    join(ROOT, "dist", dist, "aimee-shop", "skills", "content"))]) {
+    const description = flatten(readFileSync(join(dir, "SKILL.md"), "utf8").split("---")[1]);
+    assert.match(description, /Use for Aimee storefront edits[^.]*visual comparisons[^.]*diagnosis[^.]*read-only[^.]*header, footer or page/);
+    assert.match(description, /Load before inspecting the storefront or reading its CMS/);
+  }
+});
+
+test("[PCEQ-46] simulations grade actual content calls independently of proposed actions", () => {
+  for (const name of ACTIVATION_CASES) {
+    const dir = join(ROOT, "aimee-shop", "evals", name);
+    const prompt = readFileSync(join(dir, "prompt.md"), "utf8");
+    assert.match(prompt, /^allowed_tools: \[Read, Glob, Grep, Skill\]$/m, name);
+    const request = prompt.split("---")[2];
+    if (name === "explicit-content") assert.match(request, /aimee:content/);
+    else assert.doesNotMatch(request, /\bskill\b|aimee:content/i, name);
+    const grader = readFileSync(join(dir, "graders", "activation.md"), "utf8");
+    assert.match(grader, /^---\ntype: tool_used\ntool: Skill\n/, name);
+    const pattern = new RegExp(grader.match(/^input_match: '(.+)'$/m)[1]);
+    for (const skill of ["content", "aimee:content", "aimee-dev:content"]) {
+      assert.match(JSON.stringify({ skill }), pattern, name);
+    }
+    assert.doesNotMatch(JSON.stringify({ skill: "aimee:products", args: "aimee:content" }), pattern, name);
+    if (name === "unrelated-comparison") assert.match(grader, /min: 0\nmax: 0\narm: both/);
+    else assert.match(grader, /min: 1/);
+    assert.deepEqual(readdirSync(join(dir, "graders")).sort(), ["activation.md", "criteria.md"]);
+  }
+});
+
+test("[PCEQ-47] scoped evidence precedes measurement and missing sources stay explicit", () => {
+  assert.match(flatten(skill), /read-only diagnosis.*steps 1-3 before measurements or CSS advice/);
+  const before = visual.split("## Select responsive widths")[0];
+  assert.match(before, /Confirm the store.*section, placement, entry or menu.*still unknown.*one targeted page lookup.*Return to scoped reads/);
+  assert.match(before, /cms\.entries\.outline.*controlling container.*cms\.blocks\.get.*definitions and saved values.*stores\.configuration\.get.*pending and live stylesheet.*stores\.stylesheet\.get.*once per revision/);
+  assert.match(before, /unavailable evidence.*never guess a CSS or code fix/);
+});
+
+test("[PCEQ-48] summarize large regions and preserve readable labels without guessing focus", () => {
+  assert.match(visual, /25 relevant descendants per region.*group geometry.*representative links.*exceptions within the same limit.*Flag omissions/);
+  assert.match(visual, /only checks performed.*cannot prove visible keyboard focus.*Never type into a live comparison form/);
+  assert.match(visual, /Report differences first.*CMS owner.*winning declaration.*smallest supported change/);
+  assert.match(visual, /parent rule clips.*existing label above the field.*Never simulate a placeholder.*invalid or autofilled input.*gap separately/);
+});
+
+test("[PCEQ-49] reference documents current controls and parts subject to store definitions", () => {
+  const parts = refText("block-parts.md");
+  assert.match(parts, /## account_menu\n[\s\S]*?\bhideArrow\b/);
+  assert.match(parts, /dropdownItemPaddingX, dropdownItemPaddingY, dropdownShadow/);
+  assert.match(parts, /\.aimee-nav-menu__list--inline\b/);
+  assert.doesNotMatch(parts, /\bdropdownItemPadding\b/);
+  assert.match(parts, /## newsletter\n[\s\S]*?\bbuttonIconOnly\b[\s\S]*?\.aimee-newsletter__submit-icon\b/);
+  assert.match(flatten(skill), /selected store's definition wins over packaged references/);
 });
