@@ -157,10 +157,10 @@ and the generated `tokens.md`, `style-fields.md` and `block-parts.md`.
      fit: "No Style field for letter spacing, so block CSS", not "used
      block CSS".
    - Before putting class names in a block's CSS classes setting (`cssClass`),
-     check whether you are running in the storefront's code folder and read
-     which CSS library and class names it uses. If you are not in that folder,
-     ask the user which class names the storefront supports; if they do not
-     know, use block fields and block CSS.
+     ask the user which class names the storefront supports. If they do not
+     know, use block fields and block CSS. Even when running in the storefront's code folder,
+     never inspect local files in a merchant workflow. Only a developer working
+     separately on storefront code should check the CSS library there.
    - Payment pages (the cart and saved payment methods templates) and
      payment blocks refuse block CSS and the store stylesheet for payment
      security (PCI DSS). Do not try; tell the merchant why and offer Branding

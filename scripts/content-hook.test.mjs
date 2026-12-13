@@ -25,7 +25,7 @@ function hook(t) {
 test("[PCEQ-26] remind once per session on CMS and theme calls only", (t) => {
   const run = hook(t);
   const read = "mcp__aimee__sdk_read";
-  assert.equal(run("one", read, { method: "products.list" }), "");
+  assert.equal(run("one", read, { args: { metadata: { method: "cms.entries.get" } }, method: "products.list" }), "");
   assert.deepEqual(Object.keys(run("one", read, { method: "cms.entries.get" })), ["hookEventName", "additionalContext"]);
   assert.equal(run("one", "mcp__plugin_aimee_aimee__sdk_destructive", { method: "cms.entries.publishDraft" }), "");
   assert.match(run("two", "mcp__plugin_aimee-dev_aimee__sdk_write", { method: "stores.configuration.patchTheme" }).additionalContext, /aimee-dev:content/);
