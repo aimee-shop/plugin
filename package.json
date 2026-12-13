@@ -10,7 +10,6 @@
     "evals": "cd aimee-shop && claude plugin eval . --runs 3 -j 4 --trust-plugin --no-publish --ablation none --threshold 0.6"
   },
   "devDependencies": {
-    "@aimee.shop/blocks": "0.11.0-dev.197",
-    "jsdom": "^26.1.0"
+    "@aimee.shop/blocks": "0.11.0-dev.197"
   }
 }

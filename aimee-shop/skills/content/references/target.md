@@ -1,7 +1,7 @@
 # Resolving the target block
 
 Find the block before you change it. The main path uses MCP reads and needs no
-browser. Browser scripts are an optional extra.
+browser.
 
 ## Accepted references
 
@@ -53,57 +53,3 @@ Methods marked "after the MCP update" are not on every deployment yet. Check
    `sectionUsageCount`, or run `cms.entries.usage` on that section, tell the
    user the count, and ask "everywhere or only this page" before
    writing (`references/style-mapping.md`, "Shared sections").
-
-## Optional: browser scripts
-
-Use these only when a browser tool that can run page scripts is available
-(for Claude in Chrome: `tabs_context_mcp`, `navigate`, `javascript_tool`) and the user is looking at the page. They
-add what reads cannot: the element the user means, and why a value renders as
-it does. Never ask the user to install a browser tool.
-
-Paste a script from `scripts/` (each is self-contained) into `javascript_tool` once per tab. Each
-defines one global.
-
-`aimee-inspect.js` defines `aimeeInspect`:
-- `aimeeInspect.at(x, y)`: the block under a point.
-- `aimeeInspect.el(selector)`: the block that contains a selector match.
-- `aimeeInspect.text("...")`: the block that contains the smallest element
-  with this text.
-- `aimeeInspect.pick()`: outlines elements on hover and records the next
-  click in `window.__aimeePick`. Ask the user to click the element they
-  mean, then read `window.__aimeePick`.
-
-Each lookup returns, in one call, `{ blocks, source, url }`:
-- `blocks`: the block chain, innermost first, as `[{ blockId, blockType,
-  sectionId, htmlId }]` (`sectionId` and `htmlId` only when present);
-- `source`: `{ source, entryId, collection, slug }` for the page root, or
-  `null` outside a rendered root;
-- `url`: the page URL.
-Feed the ids into step 5 above.
-
-The scripts read `data-aimee-block-id`, `data-aimee-block-type`,
-`data-aimee-section-id`, `data-aimee-entry-id`, `data-aimee-source`,
-`data-aimee-collection` and `data-aimee-slug`. A storefront on an older
-blocks version renders none of them. Say so and use the reads above.
-
-`aimee-style.js` defines `aimeeStyle`:
-- `aimeeStyle.snapshot(target, { depth: 2 })` returns `{ root, count,
-  truncated }`: the element and its descendants (at most 25 nodes), each with
-  `tag`, `role`, `text`, `rect` and `styles` holding only the values that
-  differ from browser defaults. `truncated` is true when nodes were left out.
-- `aimeeStyle.explain(target)` returns `{ properties, unreadable }`. Each
-  property has `property`, `value` (the declared value), `computed`,
-  `origin`, `layer`, `important`, and `file` and `selector` for the winning
-  rule (absent for inline style), plus `variables` when the value went
-  through custom properties. `unreadable` lists stylesheets the browser would
-  not let the script read; their rules are not in the result. Origins:
-  - `block_default`: the block's own CSS.
-  - `branding_token`: a Branding value set for the store.
-  - `store_stylesheet`: the store stylesheet.
-  - `style_field`: a Style field on the block.
-  - `branding_override`: a branding override on the block.
-  - `block_css`: CSS written on the block.
-  - `storefront_unlayered`: storefront CSS outside the layers, with its file
-    and selector.
-
-`target` is an element, a selector, or the result of `aimeeInspect.pick()`.

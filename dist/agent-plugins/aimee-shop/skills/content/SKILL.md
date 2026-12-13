@@ -237,8 +237,10 @@ use the admin page named in step 5; do not invent a substitute.
 Write a draft, open the draft preview, run `cms.entries.check` ("Checks
 before every publish" below), publish with one confirmation, then read the
 block back. If a value does not change on the page and a browser tool that can run
-page scripts is available, run `aimeeStyle.explain` on the element: it names the origin that
-wins (`references/target.md`).
+page scripts is available, find the block by its `data-aimee-block-id` and
+`data-aimee-block-type` attributes and its block CSS in the
+`style[data-aimee-block-css]` element for that block, then read the block
+with `cms.blocks.get`.
 
 Draft preview: call `cms.entries.generatePreviewToken` with the id of the
 entry you drafted and open the store's domain plus the `storefrontPath` it

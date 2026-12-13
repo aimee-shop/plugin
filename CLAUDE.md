@@ -13,18 +13,14 @@ the plugin, see `README.md`.
 
 ## Commands
 
-- `npm ci` -- install the pinned `@aimee.shop/blocks` (style reference source)
-  and jsdom (browser script tests).
+- `npm ci` -- install the pinned `@aimee.shop/blocks` (style reference source).
 - `node scripts/build-packagings.mjs` -- regenerate the packagings. This also
   regenerates `aimee-shop/skills/content/references/{tokens,style-fields,block-parts}.md`
   from the pinned `@aimee.shop/blocks/definitions`. Commit the output with your
   change. To update the references, re-pin `@aimee.shop/blocks` in
   `package.json` and rebuild.
-- The build also bundles `aimee-shop/skills/content/scripts/aimee-inspect.js`
-  and `aimee-style.js` from the pinned `@aimee.shop/blocks` inspect IIFE and the
-  wrappers in `scripts/browser/`.
-- `node --test scripts/*.test.mjs` -- validator, browser script and content
-  skill tests.
+- `node --test scripts/*.test.mjs` -- validator and content skill
+  tests.
 - `npm run evals` -- run the decision evals in `aimee-shop/evals` with
   `claude plugin eval` (3 runs per case, pass at 0.6). Calls the model, so it
   runs locally, not in CI. Run it after changing a skill or an eval.
@@ -43,9 +39,9 @@ the plugin, see `README.md`.
 
 ## Writing skills and agents
 
-- The `content` skill's main path resolves targets through MCP reads. Browser
-  scripts (`scripts/`) are optional and used only when Claude in Chrome tools
-  are present. Do not add a reference-site matching workflow here.
+- The `content` skill's main path resolves targets through MCP reads. The
+  plugin ships no browser scripts. Do not add a reference-site matching
+  workflow here.
 - Keep skills client-agnostic. Claude Code specifics go in parentheses.
 - Cross-reference a skill as "the `<name>` skill (`/aimee:<name>`)", or
   ", `/aimee:<name>`" when already inside parentheses. The generator strips
