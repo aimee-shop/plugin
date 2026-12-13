@@ -12,11 +12,14 @@ with the CMS. Use only the relevant reference headings.
    to confirm ownership before block lookup. Skip full page dumps.
 2. Use `cms.entries.outline` where needed. Read each affected block and
    controlling container with `cms.blocks.get`. Compare definitions and
-   saved values for layout, breakpoints, fields, local overrides and CSS.
+   saved values for layout, breakpoints, content and Style fields, local
+   overrides and custom CSS.
    A missing saved value does not mean a field is unavailable.
 3. Read Branding (`stores.configuration.get`) and the pending and live
    stylesheet (`stores.stylesheet.get`) once per revision. Compare rules,
-   tokens and thresholds. Preserve unrelated drafts. A theme patch is live.
+   tokens and thresholds. Use `style-mapping.md` to check the CSS that positions
+   neighbouring parts before proposing a fix. Preserve unrelated drafts.
+   A theme patch is live.
 
 If access is missing, name the unavailable evidence. Report only what you
 can observe, mark uncertain causes and never guess a CSS or code fix.

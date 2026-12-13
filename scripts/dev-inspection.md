@@ -8,11 +8,19 @@
    if the target uses a different selector. Keep the returned reference handle.
    Use `inspect` for a single-page measurement without a comparison. It also
    replaces the current saved reference.
-3. Investigate unresolved differences with `compare` using `referenceHandle`
+3. Investigate sampled differences with `compare` using `referenceHandle`
    and `detail` for the affected element, property and width. Match the style
-   evidence to the CMS controls you read. If coverage is truncated, narrow to
-   one affected subregion and compare it at the relevant widths. Keep the
-   evidence for each region you checked.
+   evidence to the CMS controls you read. If helper coverage is incomplete,
+   run a targeted `inspect` on the unresolved element at the affected widths.
+   Request the missing measurements or CSS properties with `include`. For
+   measurements of the element alone, set `region` to its selector and `element`
+   to `0`. For measurements between parts, such as overlap, use their smallest
+   shared container as `region` and the affected element's nonzero ordinal in
+   that region as `element`. If you cannot identify its ordinal, report the
+   measurement as unverified.
+   Use this targeted call in place of a browser script. Retain the evidence
+   already collected. A successful `inspect` replaces the saved reference, so
+   recapture the original reference only if you need it for another comparison.
 4. For an edit, use the existing CMS controls, draft and approval workflow.
    Keep read-only requests at the report or proposal. For a site match, use the
    existing browser workflow before the first write to check hover, click, what
@@ -29,5 +37,6 @@
    if the helper is unavailable. Keep the best available measurement evidence
    and state any check you could not perform.
 6. Report what still differs by width or state, including uncertain style
-   origins and gaps in coverage or behavior. Follow the existing publish checks
-   and separate publish approval.
+   origins and behavior gaps. Name each measurement that remains unverified, with
+   its element and width or state. Follow the existing publish checks and
+   separate publish approval.

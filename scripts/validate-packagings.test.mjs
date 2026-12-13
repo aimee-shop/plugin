@@ -479,7 +479,7 @@ test("[PBT-21] the dev pack adds an optional local server and selects the inspec
   const guide = flat(readFileSync(join(refs, "visual-changes.md"), "utf8"));
   assert.match(guide, /After the CMS reads above.*`inspect` and `compare`.*`dev-inspection\.md`.*Otherwise follow the browser workflow below/);
   const workflow = flat(readFileSync(join(refs, "dev-inspection.md"), "utf8"));
-  assert.match(workflow, /coverage is truncated, narrow to one affected subregion/);
+  assert.match(workflow, /sampled differences with `compare` using `referenceHandle` and `detail`/);
   assert.match(workflow, /before the first write to check hover, click, what opens and where links go on both sites/);
   assert.match(workflow, /Verify the draft with `compare`, passing `referenceHandle`/);
   assert.match(workflow, /existing browser path if the helper is unavailable/);
@@ -494,6 +494,30 @@ test("[PBT-21] the dev pack adds an optional local server and selects the inspec
   assert.equal(readPlugin().version, `${plugin.version}-browser`);
   assert.equal(flat(readFileSync(join(refs, "visual-changes.md"), "utf8")), guide);
   assert.equal(flat(readFileSync(join(refs, "dev-inspection.md"), "utf8")), workflow);
+});
+
+test("[PBT-29] styling proposals check CMS controls and neighbouring CSS and target inspection gaps", () => {
+  const ownerCheck = contentCore().split("## 3. Confirm the owner before proposing an edit")[1].split("## 4. Decision tree")[0];
+  assert.match(ownerCheck, /For styling, apply `references\/style-mapping\.md` to the target and controlling containers/);
+
+  const ladder = contentRef("style-mapping.md").split("## Cascade")[0];
+  assertInOrder(ladder, [
+    "Before proposing a styling fix", "definition, content and Style fields",
+    "Branding overrides (`settings.style.overrides`) and custom CSS (`settings.css`)", "`cms.blocks.get`",
+    "Check the definition before deciding a control is missing", "Branding with `stores.configuration.get`",
+    "pending and live stylesheet with `stores.stylesheet.get`", "existing CSS that positions neighbouring parts",
+    "anchors absolutely positioned parts", "Choose a supported control and keep those parts aligned",
+  ]);
+
+  const workflow = flat(readFileSync(join(REPO, "scripts", "dev-inspection.md"), "utf8"));
+  assertInOrder(workflow, [
+    "If helper coverage is incomplete", "a targeted `inspect` on the unresolved element at the affected widths",
+    "missing measurements or CSS properties with `include`", "measurements of the element alone",
+    "set `region` to its selector and `element` to `0`", "measurements between parts, such as overlap",
+    "smallest shared container as `region`", "nonzero ordinal", "report the measurement as unverified",
+    "in place of a browser script",
+    "A successful `inspect` replaces the saved reference", "Name each measurement that remains unverified",
+  ]);
 });
 
 test("[PBT-21] public validation rejects a local server and inspection files", (t) => {
