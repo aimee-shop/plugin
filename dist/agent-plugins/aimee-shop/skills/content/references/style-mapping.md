@@ -1,9 +1,8 @@
 # Style ladder
 
-The detail for steps 2 and 3 of the decision tree in `SKILL.md`. Take the
-first step that fits. Steps 1 and 5 below are tree step 2 (site-wide) and
-steps 2 to 4 are tree step 3 (one block). When a browser tool that can run page scripts is available,
-read the block (`cms.blocks.get`) and the element's computed style first: which
+The detail for the style owner choice in `SKILL.md`. Take the first step
+that fits. When a browser tool that can run page scripts is available, read
+the block (`cms.blocks.get`) and the element's computed style first: which
 step set the current value tells you which step controls it.
 
 Names that exist are in `tokens.md` (Branding variables), `style-fields.md`
@@ -27,43 +26,48 @@ layer on the wrapper itself.
 
 1. **Branding token.** The value is site-wide: a color, a type scale step, a
    button size or look, the corner radius, the page width. Change it in
-   `themeSettings`. Use `stores.configuration.patchTheme`.
+   `themeSettings` with `stores.configuration.patchTheme`.
    Examples: "all buttons larger", "h2 is too small everywhere".
-2. **Style field.** The change is on one block and the block has a field for
-   it: padding, margin, width, background, text color, font size, border,
-   shadow, alignment, and the phone twins under `style.mobile`. Heading
-   `size` and hero sizes are fields too. Write only that field with
-   `cms.entries.updateBlock`.
-3. **Branding override.** One block holds nested headings or buttons whose
+2. **Store stylesheet.** Read it with `stores.stylesheet.get` before the
+   first write of any styling request. The published stylesheet often
+   already styles the target (header nav, dropdowns, logo, account menu).
+   - A rule that already styles the target is edited there only when its
+     scope matches the request: a request for the whole site or for every
+     block of that kind edits the shared rule. A one-off for one block stays
+     on the block.
+   - A site-wide rule that is not a token, or rules brought in from another
+     theme (`references/theme-import.md`), go here too. Write the whole new
+     source with `stores.stylesheet.saveDraft`, preview, then
+     `stores.stylesheet.publish` (a confirmation). It applies to every page,
+     so ask first. Compiled size is capped at 200 KB and `html`, `body` and
+     `:root` rules may set custom properties only. Font loading is Branding
+     (`typography.fontSources`), not `@font-face`. A developer project
+     publishes a repo file with `aimee-stylesheet publish <file>`.
+3. **Style and content fields.** The change is on one block and the block
+   has a field for it: padding, margin, width, background, text color, font
+   size, border, shadow, alignment, the phone twins under `style.mobile`,
+   heading `size`, hero sizes, a logo's maximum height, `nav_menu`
+   `hideChevron`. Write only that field with `cms.entries.updateBlock`.
+4. **Branding override.** One block holds nested headings or buttons whose
    look must differ from the store. Set the Branding variable on that block
    under `settings.style.overrides`, for example a `--aimee-cta-primary-*`
    size or color.
-4. **Block CSS** (after the MCP update). Read the block's Style and content
-   fields first, sizes included (`style-fields.md`, `block-parts.md`).
-   Fields and tokens cannot express it:
-   letter spacing, text transform, a hover effect, an inner part. Write rules
-   against the block root with `&`, for example
-   `& { letter-spacing: .02em }`. Limits: 4,000 characters per block. Every
-   selector starts at `&`. No fixed positioning. Not on payment blocks.
+5. **Block CSS, last.** Read the block's Style and content fields first,
+   sizes included (`style-fields.md`, `block-parts.md`). Use it when fields
+   and tokens cannot express it: letter spacing, text transform, a hover
+   effect, an inner part. Write rules against the block root with `&`, for
+   example `& { letter-spacing: .02em }`. Limits: 4,000 characters per block.
+   Every selector starts at `&`. No fixed positioning. Not on payment blocks.
    When you move a property into block CSS, clear the Style field that set
    it, because block CSS wins.
-5. **Store stylesheet.** A site-wide rule that is not a token: a rule for a
-   class used across many blocks, or rules brought in from another theme
-   (`references/theme-import.md`). Read the draft with
-   `stores.stylesheet.get`, write the whole new source with
-   `stores.stylesheet.saveDraft`, preview, then `stores.stylesheet.publish`
-   (a confirmation). It applies to every page, so ask first. Compiled size is
-   capped at 200 KB and `html`, `body` and `:root` rules may set custom
-   properties only. Font loading is Branding (`typography.fontSources`), not
-   `@font-face`. A developer project publishes a repo file with
-   `aimee-stylesheet publish <file>`.
+
+Check the target for block CSS (`cms.blocks.get`, `settings.css`) before you
+change a field, token or stylesheet rule. Block CSS beats all of them: clear
+the rule that would override the change, in the same write.
+
 A change that needs new markup or behavior is a custom block, and routing or
 app behavior is storefront code: steps 4 and 5 of the decision tree in
 `SKILL.md`. Never write storefront CSS for a brand value.
-
-If a step is marked "after the MCP update" and the method is not in
-`list_sdk_methods`, say it is not available yet and offer the closest earlier
-step.
 
 ## Say which step
 
