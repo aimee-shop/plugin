@@ -14,6 +14,13 @@ If a page needs sign-in or an access gate blocks it, ask the user to sign in
 in the browser and wait. Never read cloud secrets, developer credentials,
 local source checkouts or infrastructure. Never repeat a denied action.
 
+For a visual request, read the relevant parts of `references/visual-changes.md`
+before investigating. Confirm the CMS owner, fields and style sources before
+exploring widths. Keep the user's chosen browser even if it cannot resize.
+Give manual checks for missing widths without proposing a switch.
+For nonvisual requests, including ordinary text or menu-only edits, skip
+browser discovery, setup and inspection.
+
 ## 1. Pick the store
 
 Call `whoami`, then `set_scope` with no arguments. If more than one store is
@@ -65,20 +72,24 @@ For styling order see `references/style-mapping.md`.
   `search_knowledge` with docType `guide` for the exact type and field or selector.
 
 Find methods with `list_sdk_methods`, check each with `get_sdk_method` before
-first use and read with `sdk_read`. Confirm the owner in the scoped CMS
+first use and read with `sdk_read`. Reuse signatures and reads for the same
+store and revision. Confirm the owner in the scoped CMS
 before any block lookup. For templates check defaults with
 `cms.pageTemplates.listDefaults()`. For menu-only edits use
 `cms.navigation.list` and `cms.navigation.getTree`, with no block lookup.
 
 Only look for a block if the task involves one (`references/target.md`).
 Use narrow lookups (`cms.content.search`, `cms.entries.outline`) for an existing
-element, then read it with `cms.blocks.get`, which returns its type fields.
+element. Before proposing controls or CSS, read each implicated existing
+block with `cms.blocks.get`, which returns its type fields.
 Ask which match if ambiguous. Read `cms.blocks.catalog` only to choose a block
 type to add. Follow all pages for the pinned store (`references/cms-reads.md`).
 Neither a partial search nor a partial catalog proves absence. Never infer
 store availability from the map. Check placement, visibility, rendering and
 shared uses (`cms.entries.usage`). Ask "everywhere or only this page" for
-shared sections. Headers and footers are site-wide.
+shared sections. For one page, style its `module` placement. Check its fields
+and overrides first, then scope any needed block CSS to that module. Never
+copy the section for a style change. Headers and footers are site-wide.
 
 For styling, read `stores.stylesheet.get` before choosing the change. Compare
 pending and live versions, selectors, relevant block fields and overrides.
@@ -142,19 +153,16 @@ first, in one message, before you continue other work. Do not ask it again
 unless you have new information. During a long run of tool calls, post a
 one-line progress update.
 
-For visual work follow `references/visual-changes.md`. With a browser tool
-(Claude in Chrome, Playwright MCP or similar), use one browser and two tabs.
-Capture the reference and current storefront once per agreed width (normally
-1440 and 390) and needed state. Reuse that capture. Try one change set and
-at most one correction in the browser before saving each changed block once.
+For visual work, try block CSS on the page before writing it when possible.
+Use one change set and at most one correction before saving each block once.
 
-For entry edits, write a draft, open the draft preview
+For entry edits, write a draft, provide the draft preview when available
 (`cms.entries.generatePreviewToken`) and run `cms.entries.check`
 (`references/publish-checks.md`) before publishing. Product, cart and checkout
-pages have no preview. Say so. Compare the preview to the retained reference,
-report remaining differences and stop. Never claim a match while any remain
-or save a second speculative draft. Without a browser, label visual checks
-incomplete, give the preview link and checks, and wait for the user's answer
+pages have no preview. Say so. For visual edits verify the preview against
+the request and any retained reference. Report remaining differences and
+stop. Never claim a match while any remain or save a second speculative draft.
+For missing checks, give the user precise steps and wait for their answer
 before publishing. Revoke the link when done (`cms.entries.revokePreviewToken`).
 
 Read the change back with `sdk_read`. If a write tool is not available, tell

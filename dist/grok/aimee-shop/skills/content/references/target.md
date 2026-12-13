@@ -17,37 +17,37 @@ text, once.
 
 ## Resolve with reads
 
-Methods marked "after the MCP update" are not on every deployment yet. Check
-`list_sdk_methods` first. If one is missing, say so and use the fallback.
+Use the scoped methods and arguments you verified in `cms-reads.md`.
+Check the signature before retrying a failed read.
 
-1. **Find the entry.**
-   - Slug or title: `cms.entries.list` for the collection.
-   - Storefront URL: `cms.storefront.resolveUrl` (after the MCP update).
-     Until then, take the last path segment as a slug and check it with
-     `cms.entries.list`.
-2. **Read the block tree, not the entry.**
-   - `cms.entries.outline` (after the MCP update) returns a tree:
-     `blocks: [{ id, type, label, htmlId, sectionId, styled, hasCss,
-     children }]`. Empty values are omitted. It takes an optional
-     `rootBlockId` and `depth`.
+1. **Confirm the entry or section.** Filter `cms.entries.list` by slug or
+   title within the collection. For a URL use `cms.storefront.resolveUrl`
+   if available, or verify the last path segment as a slug. An empty text
+   search for "header" says nothing about the shared header. Check the
+   section in `sections`. For an unresolved visual target only, use the
+   single source lookup in `visual-changes.md`, then confirm in the CMS.
+2. **Read the outline.**
+   - Call `cms.entries.outline` with `entryId` or collection and slug.
+     Match on id, type, label, `htmlId` and `sectionId`.
    - When the tree is over budget, the result has `truncated: true` and the
      nodes that were cut carry `childCount` instead of `children`. Call the
      outline again with `rootBlockId` set to the node you need to open, and
      repeat until the block is in view.
-   - Fallback: `cms.entries.get`. On a large entry the result can be cut at
-     25,000 characters. Say so instead of guessing at what was cut.
+   - Read a whole entry with `cms.entries.get` only for missing information.
+     If cut, say what is missing. Never reconstruct the omitted data.
 3. **Match.**
    - Block id or `htmlId`: exact match in the tree.
    - Text or heading: compare to `label`. If the tree has no match,
-     `cms.content.search` (after the MCP update) across entries and
+     `cms.content.search` across entries and
      sections. Each hit carries `htmlId`, `isSection` and, for a section,
      `sectionUsageCount`.
    - Block type: all blocks of that type on the entry.
 4. **Resolve ambiguity.** If more than one block matches, list the
    candidates (type, label, position, `htmlId`) and ask which one. Never
    pick one and write.
-5. **Read the one block.** `cms.blocks.get` (after the MCP update), or the
-   block from `cms.entries.get`.
+5. **Read each implicated existing block** with `cms.blocks.get` for its
+   values and supported fields. Missing saved values do not rule out a field.
+   If unavailable, flag the missing evidence and defer control or CSS advice.
 6. **Check for a shared section.** A block with a `sectionId` sits in a
    section that other pages place. Take the count from the search hit's
    `sectionUsageCount`, or run `cms.entries.usage` on that section, tell the

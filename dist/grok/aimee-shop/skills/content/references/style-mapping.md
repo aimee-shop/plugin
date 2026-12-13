@@ -1,10 +1,15 @@
 # Style ladder
 
-Before choosing a control, read `stores.stylesheet.get`. Compare pending
-and live status and inspect the relevant selectors in both versions. Check
-Branding, and for a block read its fields, `settings.style.overrides` and
-`settings.css` with `cms.blocks.get`. Use the retained browser capture to
-identify the winning declaration and affected widths when available.
+Use the scoped reads from the content skill. Check Branding in
+`stores.configuration.get` and pending and live selectors in
+`stores.stylesheet.get`. For each involved block inspect the fields,
+`settings.style.overrides` and `settings.css` from `cms.blocks.get`.
+
+For an observed difference, trace only the differing property at the
+affected widths using the retained capture. Distinguish the CMS location,
+the winning declaration and the proposed edit. If a sheet is inaccessible
+or a condition uncertain, report the computed value and unknown origin.
+Never add a competing rule on a guess.
 
 Check only the relevant heading in `tokens.md`, `style-fields.md` or
 `block-parts.md`. Verify support on the selected store.

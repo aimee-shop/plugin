@@ -205,17 +205,20 @@ person does them in the Aimee admin.
 
 ## Works best with a browser tool
 
-A browser tool is optional. With one, the agent checks a visual change and
-hover and click behavior itself, instead of asking you to look at the draft
-preview. Two options:
+A browser tool is optional. It lets the agent check visual changes, hover
+and click behavior. Keep your current browser if it already has the pages
+or sign-in you need.
 
-- Claude in Chrome: drives your own Chrome, with your sign-ins. Install the
-  Claude in Chrome extension.
-- Playwright MCP: a separate browser with no sign-ins, for Claude Code and
-  Claude Desktop. In Claude Code: `claude mcp add playwright npx @playwright/mcp@latest`.
+- Claude in Chrome uses your own Chrome and its sign-ins. Install the
+  Claude in Chrome extension to connect it.
+- Playwright MCP is useful for repeated responsive checks at several widths.
+  It opens a separate browser without your sign-ins. It works with Claude
+  Code and Claude Desktop. In Claude Code, run
+  `claude mcp add playwright npx @playwright/mcp@latest` to connect it.
 
-The plugin works fully without one: the agent gives you the draft preview
-link and what to check. The plugin bundles neither tool.
+The plugin bundles neither tool and works without a browser connection.
+The agent gives you the draft preview link when available and tells you
+what to check.
 
 ## Example prompts
 
@@ -232,7 +235,7 @@ link and what to check. The plugin bundles neither tool.
 
 ## Status
 
-Current version is **0.0.38**. If a client still has a 0.5.x Aimee pack
+Current version is **0.0.39**. If a client still has a 0.5.x Aimee pack
 cached, reinstall; 0.0.x is not an older 0.5 release.
 
 This repository is a source install. It does not imply a listing in any
