@@ -150,7 +150,11 @@ const SOURCE = join(REPO, "aimee-shop");
 const readSource = (...parts) => readFileSync(join(SOURCE, ...parts), "utf8");
 // Collapses wrapped Markdown lines so phrases can be matched.
 const flat = (text) => text.replace(/\s+/g, " ");
-const contentSkill = () => flat(readSource("skills", "content", "SKILL.md"));
+// The core skill file followed by its reference files, in reading order.
+const contentRefs = ["cms-reads.md", "decision-steps.md", "write-and-publish.md", "visual-changes.md", "publish-checks.md"];
+const contentCore = () => flat(readSource("skills", "content", "SKILL.md"));
+const contentRef = (name) => flat(readSource("skills", "content", "references", name));
+const contentSkill = () => [contentCore(), ...contentRefs.map(contentRef)].join(" ");
 const customBlockSkill = () => flat(readSource("skills", "custom-block", "SKILL.md"));
 
 test("[CMSF-01] content skill description names what it triggers on", () => {
@@ -161,12 +165,12 @@ test("[CMSF-01] content skill description names what it triggers on", () => {
 });
 
 test("[CMSF-02] content skill reads the CMS before it writes", () => {
-  const skill = contentSkill();
-  const propose = skill.indexOf("## 5. Show, approve, write, check");
-  assert.ok(propose > 0);
+  const core = contentCore();
+  const link = core.indexOf("references/cms-reads.md");
+  assert.ok(link > 0 && link < core.indexOf("## 5. Show, approve, write, check"));
+  const reads = contentRef("cms-reads.md");
   for (const read of ["cms.contentTypes.list", "cms.entries.get", "product-templates", "cms.navigation.getTree", "themeSettings"]) {
-    const at = skill.indexOf(read);
-    assert.ok(at > 0 && at < propose, read);
+    assert.ok(reads.includes(read), read);
   }
 });
 
@@ -180,7 +184,7 @@ test("[CMSF-03] content skill distinguishes a custom component, code work and a 
 });
 
 test("[CMSF-04] content skill carries the CMS, code and platform gap list", () => {
-  const list = contentSkill().split("## 4. Decision tree")[1].split("## 5.")[0];
+  const list = contentRef("decision-steps.md");
   const [, rest] = list.split("5. **Full custom storefront code.**");
   const [code, gap] = rest.split("6. **Platform gap.**");
   const cms = list.split("What the CMS holds")[1];
