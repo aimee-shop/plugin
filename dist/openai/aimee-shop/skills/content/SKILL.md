@@ -96,10 +96,10 @@ For one page, style its `module` placement. Check its fields
 and overrides first, then scope any needed block CSS to that module. Never
 copy the section for a style change. Headers and footers are site-wide.
 
-For styling include controlling containers. Read Branding via
-`stores.configuration.get` and read `stores.stylesheet.get` before choosing
-the change. Compare pending and live versions, selectors, block fields
-and overrides.
+For styling, apply `references/style-mapping.md` to the target and controlling
+containers. Read Branding via `stores.configuration.get` and read
+`stores.stylesheet.get` before choosing the change. Compare pending and live
+versions.
 Reuse a shared rule only when its scope matches. Keep one-offs on the block.
 Preserve unrelated declarations and drafts. Remove only a confirmed in-scope
 conflict.

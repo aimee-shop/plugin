@@ -1,9 +1,18 @@
 # Style ladder
 
-Use the scoped reads from the content skill. Check Branding in
-`stores.configuration.get` and pending and live selectors in
-`stores.stylesheet.get`. For each involved block inspect the fields,
-`settings.style.overrides` and `settings.css` from `cms.blocks.get`.
+Before proposing a styling fix, use scoped reads to check the controls that
+own the element.
+
+- Read each involved block's definition, content and Style fields, Branding
+  overrides (`settings.style.overrides`) and custom CSS (`settings.css`) with
+  `cms.blocks.get`. Check the definition before deciding a control is missing.
+- Read Branding with `stores.configuration.get` and the pending and live
+  stylesheet with `stores.stylesheet.get`.
+- Read the existing CSS that positions neighbouring parts of the same
+  component, including rules for the element that anchors absolutely
+  positioned parts.
+  Choose a supported control and keep those parts aligned at the affected
+  widths when changing layout or spacing.
 
 For an observed difference, trace only the differing property at the
 affected widths using the retained capture. Distinguish the CMS location,
