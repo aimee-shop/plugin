@@ -13,7 +13,7 @@ the plugin, see `README.md`.
 
 ## Commands
 
-- `npm ci` -- install the pinned `@aimee.shop/blocks` (style reference source).
+- `npm ci` -- install the locked build, test and inspection dependencies.
 - `node scripts/build-packagings.mjs` -- regenerate the packagings. This also
   regenerates `aimee-shop/skills/content/references/{tokens,style-fields,block-parts}.md`
   from the pinned `@aimee.shop/blocks/definitions`. Commit the output with your
@@ -32,11 +32,17 @@ the plugin, see `README.md`.
   read in the trace. Mark missing calls unobserved.
 - `node scripts/build-packagings.mjs --dev` -- write the local-only dev pack
   (marketplace and plugin `aimee-dev`, MCP at the dev gateway) to `.dev-pack/`,
-  which is gitignored. Install it with `claude plugin marketplace add
+  which is gitignored. The version is one patch ahead of the source.
+  Upload the complete `.dev-pack/aimee-dev.zip` in Claude Desktop or use
+  the local marketplace with `claude plugin marketplace add
   <abs path>/.dev-pack` and `claude plugin install aimee-dev@aimee-dev`. The
   validator fails when a tracked file names the dev gateway host, so the host
   is built from parts in `scripts/validate-packagings.mjs`. Never commit the
   folder or publish it.
+- `node scripts/smoke-dev-package.mjs .dev-pack/aimee-dev.zip` -- exercise
+  the extracted Dev bundle against local fixtures with Chrome or Edge.
+  Run `npm run typecheck` and `npm run test:inspection` for the TypeScript
+  source (Node 24). The installed plugin uses Desktop's Node runtime.
 - `node scripts/build-packagings.mjs --check` -- fail if the committed output
   is stale.
 - `node --test scripts/validate-packagings.test.mjs` -- validator tests.
@@ -46,8 +52,8 @@ the plugin, see `README.md`.
 ## Writing skills and agents
 
 - The `content` skill's main path resolves targets through MCP reads. The
-  plugin ships no browser scripts. Do not add a reference-site matching
-  workflow here.
+  public packages ship no browser scripts. Keep local measurements and
+  their instructions in the Dev build only.
 - Keep skills client-agnostic. Claude Code specifics go in parentheses.
 - Cross-reference a skill as "the `<name>` skill (`/aimee:<name>`)", or
   ", `/aimee:<name>`" when already inside parentheses. The generator strips

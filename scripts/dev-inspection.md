@@ -8,12 +8,15 @@
 2. For a reference comparison, call `compare` once with the reference and
    target URLs, a selector for one region and all requested widths. Set
    `targetRegion` if the target uses a different selector. Keep the returned
-   reference handle. Use `inspect` for a single-page measurement.
+   reference handle. For a single page without a comparison, use `inspect`.
 3. For sampled differences, use the same target URL, region and state
    (including any `draftRevision` and `pageState`) with `referenceHandle`
-   and `detail`. Ask for the affected element, property and sample width.
+   and `detail` in a follow-up `compare`. Omit `referenceUrl`, `region`,
+   `targetRegion` and `widths` to reuse both captures, even when the
+   original selectors differed. After an edit, change `draftRevision`
+   or `pageState` to refresh the target. Ask for the affected element, property and sample width.
    Match the style evidence to the CMS controls. Finish cached lookups
-   first. Then use a targeted `inspect` on the unresolved element at the
+   first. Only if evidence is still missing, use a targeted `inspect` on the unresolved element at the
    affected widths, requesting missing properties with `include`. For
    measurements of the element alone, set `region` to its selector and
    `element` to `0`. For measurements between parts, such as overlap, use
@@ -22,6 +25,9 @@
    identify it. A successful standalone `inspect` replaces the saved
    reference. Keep the evidence already returned. An unreadable stylesheet
    leaves its origin uncertain. Never repeat a whole sweep to retry it.
+   Use the signed-in browser for protected pages. For remaining measurement
+   gaps, check only the unresolved element, property and width or state in
+   the browser. Never repeat measured widths as a full browser sweep.
 4. For an edit, use the existing CMS controls, draft and approval workflow.
    Keep read-only requests at the report or proposal. For a site match, use the
    existing browser workflow before the first write to check hover, click, what

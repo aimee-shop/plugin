@@ -6,10 +6,20 @@
   "scripts": {
     "build": "node scripts/build-packagings.mjs",
     "check": "node scripts/build-packagings.mjs --check",
+    "lint": "node scripts/validate-packagings.mjs",
+    "typecheck": "tsc --noEmit --allowImportingTsExtensions --module esnext --moduleResolution bundler --target es2022 --strict --skipLibCheck inspection/*.ts",
+    "test:inspection": "node --test inspection/*.test.ts",
     "test": "node --test scripts/*.test.mjs",
     "evals": "cd aimee-shop && claude plugin eval . --runs 3 -j 4 --trust-plugin --no-publish --ablation none --threshold 0.6"
   },
   "devDependencies": {
-    "@aimee.shop/blocks": "0.11.0-dev.252"
+    "@aimee.shop/blocks": "0.11.0-dev.252",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "@types/node": "24.19.2",
+    "esbuild": "0.28.2",
+    "fflate": "0.8.4",
+    "playwright-core": "1.65.2",
+    "typescript": "5.9.3",
+    "zod": "4.6.7"
   }
 }
