@@ -56,8 +56,8 @@ Methods marked "after the MCP update" are not on every deployment yet. Check
 
 ## Optional: browser scripts
 
-Use these only when Claude in Chrome tools are available (`tabs_context_mcp`,
-`navigate`, `javascript_tool`) and the user is looking at the page. They
+Use these only when a browser tool that can run page scripts is available
+(for Claude in Chrome: `tabs_context_mcp`, `navigate`, `javascript_tool`) and the user is looking at the page. They
 add what reads cannot: the element the user means, and why a value renders as
 it does. Never ask the user to install a browser tool.
 
