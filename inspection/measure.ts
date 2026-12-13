@@ -4,6 +4,7 @@ import type { Page, JSHandle } from 'playwright-core';
 import { explainInPage, inspectionBundle, type Probe } from './attribution.ts';
 export type { Owner } from './attribution.ts';
 
+export const loginFields = 'input[type=password],input[autocomplete~="one-time-code"],input[autocomplete~="current-password"]';
 export const controls = 'a,button,[role=button],[role=link],[role=menuitem],[role=searchbox],input[type=search]';
 // Keep the disclosure ordinals used by capture and intentional pairs stable.
 const visuals = ':is(main,header,footer,aside,section,article,nav,div,ul,ol,li,figure,figcaption,' +
@@ -66,7 +67,7 @@ const salt = randomBytes(32);
 const fingerprint = (value: string) => createHmac('sha256', salt).update(value).digest('hex');
 
 export async function measure(page: Page, region: string, probe?: JSHandle<Probe>, trigger?: number, extraBatches = 0): Promise<Sample> {
-  const result = await page.evaluate(async ({ region, selectors, fields, layoutFields, probe, trigger, extraBatches }) => {
+  const result = await page.evaluate(async ({ region, selectors, loginFields, fields, layoutFields, probe, trigger, extraBatches }) => {
     const roots = document.querySelectorAll<HTMLElement>(region);
     if (roots.length !== 1) throw new Error('Expected one region');
     const root = roots[0];
@@ -175,7 +176,26 @@ export async function measure(page: Page, region: string, probe?: JSHandle<Probe
       });
     });
     if (!settled) missing.push('fonts/layout timeout');
-    if (probe && probe.snapshotStyles(root, {depth: 3}).truncated) missing.push('Blocks snapshot truncated');
+    // A sign-in panel may mount while fonts or layout are settling. Do
+    // this in the same browser turn as sampling, before any text or styles.
+    const excluded = new Set<Element>();
+    for (const field of document.querySelectorAll(loginFields)) {
+      const panel = field.closest('dialog,[role=dialog]') ?? field.closest('form') ?? field;
+      if (panel.contains(root)) throw new Error('Login region');
+      if (!root.contains(panel)) continue;
+      if (field.checkVisibility({opacityProperty:true, visibilityProperty:true})) throw new Error('Login gate');
+      excluded.add(panel);
+    }
+    // Keep original ordinals so a style lookup still points to the same
+    // public element even when a closed dialog precedes it.
+    if (excluded.size) {
+      for (let i = items.length - 1; i > 0; i--) {
+        if (![...excluded].some(panel => panel.contains(items[i]))) continue;
+        items.splice(i, 1);
+        ordinals.splice(i, 1);
+      }
+    }
+    if (probe && !excluded.size && probe.snapshotStyles(root, {depth: 3}).truncated) missing.push('Blocks snapshot truncated');
     const bounds = root.getBoundingClientRect();
     // Keep only visibility evidence. Raw clip paths can contain private URLs.
     type Clip = 'none' | 'partial' | 'full' | 'unknown';
@@ -360,14 +380,15 @@ export async function measure(page: Page, region: string, probe?: JSHandle<Probe
       const directText = Array.from(el.childNodes).some(n => n.nodeType === Node.TEXT_NODE && n.textContent?.trim());
       const textBlock = 'p,label,h1,h2,h3,h4,h5,h6,[role=heading]';
       const owner = el.parentElement?.closest<HTMLElement>(selectors[0] + ',' + textBlock);
-      const text = directText || (el.matches(textBlock) && !!el.textContent?.trim());
+      const hasLogin = excluded.size && [...excluded].some(panel => el.contains(panel));
+      const text = directText || (!hasLogin && el.matches(textBlock) && !!el.textContent?.trim());
       const content = control || role === 'image' || el.matches('input,select,textarea') ||
         (text && (!owner || !root.contains(owner)));
-      const label = index ? (el.getAttribute('aria-label') || ((content || directText) && el.textContent) || '').slice(0, 80) : '';
+      const label = index && !hasLogin ? (el.getAttribute('aria-label') || ((content || directText) && el.textContent) || '').slice(0, 80) : '';
       const textOwner = directText && !content && owner ? ordinals[items.indexOf(owner)] : undefined;
       // Match rendered copy independently of an aria label or a truncated
       // matching label, including when the text block is the region itself.
-      const blockText = el.matches(selectors[0] + ',' + textBlock) ? el.textContent ?? '' : undefined;
+      const blockText = !hasLogin && el.matches(selectors[0] + ',' + textBlock) ? el.textContent ?? '' : undefined;
       // Subtract before rounding so fractional page translations cancel.
       const offset = boxes[index].offset;
       return { ordinal, offset, role, control, content, directText, textOwner, blockText, label, values };
@@ -386,7 +407,7 @@ export async function measure(page: Page, region: string, probe?: JSHandle<Probe
     }
     return { width: innerWidth, nodes, boxes, truncated:omitted > 0, missing, subregions:Math.min(subregions.size,extraBatches * 25),
       omitted, skipped:ranges.join(',') };
-  }, {region, selectors, fields, layoutFields, probe, trigger, extraBatches});
+  }, {region, selectors, loginFields, fields, layoutFields, probe, trigger, extraBatches});
   for (const node of result.nodes) {
     if (node.blockText !== undefined) node.blockText = fingerprint(normalizeText(node.blockText));
     node.label = fingerprint(normalizeText(node.label));

@@ -505,3 +505,10 @@ test("[PBT-34] footer comparison reuses different selectors and limits browser c
   assert.match(visual, /Reuse measurements.*same page state.*gaps at specific widths/);
   assert.doesNotMatch(visual, /dev-inspection|`referenceHandle`|`targetRegion`/);
 });
+
+test("[PBT-41] only offer a local window with consent and end access after the task", () => {
+  const guide = flatten(readFileSync(join(ROOT, "scripts/dev-inspection.md"), "utf8"));
+  assert.match(guide, /name the site.*ask once.*Only if the user agrees.*action: start.*Wait for confirmation.*accessId.*action: end/);
+  assert.match(guide, /Never inspect the form or request passwords, codes, cookies or headers/);
+  assert.match(guide, /still gated.*existing signed-in browser or mark checks unverified/);
+});

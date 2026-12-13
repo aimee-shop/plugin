@@ -8,17 +8,22 @@ import { isHttpPage } from './capture.ts';
 import { compareSample, detail, summary, type Comparison } from './compare.ts';
 import { explain, type Sample } from './measure.ts';
 import { PageReadError, readPage } from './read-page.ts';
-import { withReadOnlyPage } from './runner.ts';
+import { AccessUnavailable, StorefrontAccess } from './access.ts';
 
 const MAX_WIDTHS = 16;
 const DEFAULT_PROPERTIES = ['width', 'height', 'visible', 'overflow', 'display', 'font-size', 'color'];
 const pageUrl = z.string().trim().max(4096).refine(
   value => {
-    try { return isHttpPage(new URL(value)); }
+    try {
+      const url = new URL(value);
+      const sensitive = /(?:token|passw(?:or)?d|secret|signature|^auth|credential|session|api[_-]?key|^(?:key|sig|code|jwt)$)/i;
+      const fragment = new URLSearchParams(url.hash.slice(1).split('?').pop());
+      return isHttpPage(url) && ![...url.searchParams.keys(), ...fragment.keys()].some(key => sensitive.test(key));
+    }
     catch { return false; }
   },
-  'Use an HTTP or HTTPS page URL without embedded credentials.',
-).describe('User-named HTTP or HTTPS page URL without embedded credentials.');
+  'Use an HTTP or HTTPS page URL without credentials, codes or signed links.',
+).describe('User-named HTTP or HTTPS page URL without credentials, codes or signed links.');
 const regionSelector = z.string().trim().min(1).max(500).describe('CSS selector matching one region.');
 const viewportWidths = z.array(z.number().int().min(1).max(8192)).min(1).max(MAX_WIDTHS)
   .describe('CSS viewport widths. Defaults to 390 and 1440.');
@@ -27,7 +32,13 @@ const propertyName = z.string().regex(/^[a-z][a-z0-9-]{0,39}$/)
     'background-origin, background-size and background-position. For img use the object- prefix and object-fit.');
 const annotations = {readOnlyHint:true, openWorldHint:true};
 
+const accessId = z.string().uuid().optional().describe(
+  'Only after the user confirms sign-in, pass the accessId for this task. Never reuse in another task.',
+);
+
 type SavedReference = {
+  accessId?: string;
+  signed: boolean;
   handle: string;
   region: string;
   samples: Map<string, Sample>;
@@ -41,32 +52,67 @@ function reply(data: Record<string, unknown>, isError = false): CallToolResult {
 export function createInspectionServer() {
   const server = new McpServer({name:'aimee-inspection', version:'1.0.0'});
   let saved: SavedReference | undefined;
+  const access = new StorefrontAccess(() => { saved = undefined; });
+  server.server.onclose = () => { void access.shutdown(); };
   let pending = Promise.resolve();
 
   // A single capture runs at a time. Replace the saved reference only after a successful call.
-  function run(signal: AbortSignal, action: () => Promise<CallToolResult>) {
+  function run(signal: AbortSignal, id: string | undefined, action: () => Promise<CallToolResult>) {
     const result = pending.then(async () => {
+      const cancel = () => { if (id) void access.end(); };
       try {
+        access.check(id);
+        signal.addEventListener('abort', cancel, {once:true});
         signal.throwIfAborted();
-        return await action();
+        const result = await action();
+        signal.throwIfAborted();
+        access.check(id);
+        return result;
       } catch (error) {
         if (error instanceof PageReadError) {
-          return reply({status:error.status, side:error.side, message:error.message}, true);
+          if (error.offer) return reply({
+            status:error.status, side:error.side, site:error.site, offer:error.offer,
+            message:'Offer a temporary sign-in window once. Only start with user consent. Never request login details.',
+          }, true);
+          return reply({status:error.status, side:error.side, site:error.site, message:error.message}, true);
+        }
+        if (error instanceof AccessUnavailable) {
+          return reply({status:'access-unavailable', message:'Use the existing signed-in browser or mark checks unverified.'}, true);
         }
         if (error instanceof InputError) {
           return reply({status:'destination-refused', message:'The page is outside the inspection network policy.'}, true);
         }
-        return reply({status:'browser-unavailable', message:'Check that Google Chrome or Microsoft Edge can run locally.'}, true);
+        return reply({status:'browser-unavailable', message:'Check that Google Chrome or Microsoft Edge can run locally or mark checks unverified.'}, true);
+      } finally {
+        signal.removeEventListener('abort', cancel);
       }
     });
     pending = result.then(() => {});
     return result;
   }
 
+  server.registerTool('storefront_access', {
+    description:'Start only after user approval of the offered site. The person signs in directly. End on decline, cancellation or task completion.',
+    inputSchema:z.strictObject({
+      action:z.enum(['start','end']),
+      offer:z.string().uuid().optional().describe('Required for start. Use the offer returned for this gated page.'),
+    }),
+    annotations:{openWorldHint:true, destructiveHint:false},
+  }, ({action, offer}, {signal}) => run(signal, undefined, async () => {
+    if (action === 'end') {
+      await access.end();
+      return reply({status:'ended'});
+    }
+    if (!offer) throw new AccessUnavailable();
+    const accessId = await access.start(offer, signal);
+    return reply({status:'waiting-for-user', accessId,
+      message:'Sign in directly in the window. Wait for confirmation before retrying the original request with accessId.'});
+  }));
+
   server.registerTool('inspect', {
     description:'Measure a user-named page and return a reference handle for later comparisons. Uses an isolated, read-only browser.',
     inputSchema:z.strictObject({
-      url:pageUrl,
+      accessId, url:pageUrl,
       region:regionSelector,
       widths:viewportWidths.optional(),
       element:z.number().int().nonnegative().default(0)
@@ -75,10 +121,10 @@ export function createInspectionServer() {
         .describe('Measurement or CSS properties to return, with available style origin evidence.'),
     }),
     annotations,
-  }, ({url, region, widths, element, include}, {signal}) => run(signal, async () => {
+  }, ({accessId:id, url, region, widths, element, include}, {signal}) => run(signal, id, async () => {
     const samples = new Map<string, Sample>();
     const evidence = new Map<string, unknown>();
-    const loads = await withReadOnlyPage(url, reference => readPage(reference, 'page', url, {region, widths}, true,
+    const loads = await access.read(url, id, signal, reference => readPage(reference, 'page', url, {region, widths}, true,
       async ({key, sample, probe}) => {
         samples.set(key, sample);
         const missing = [...sample.missing];
@@ -90,17 +136,18 @@ export function createInspectionServer() {
         const styles = node && probe ? await explain(probe, region, element, include) : {};
         evidence.set(key, {width:sample.width, role:node?.role, values, styles, missing, truncated:sample.truncated});
       },
-    ), {signal});
+    ));
     signal.throwIfAborted();
     const handle = randomUUID();
-    saved = {handle, region, samples};
+    access.check(id);
+    saved = {handle, region, samples, accessId:id, signed:access.matches(id, url)};
     return reply({status:'ok', handle, loads, element, samples:Object.fromEntries(evidence)});
   }));
 
   server.registerTool('compare', {
     description:'Compare two user-named pages, or compare a new target against a saved reference. Returns compact visual differences. For a possible layout cause, request detail on the indicated x or y shift to see measured paths, inferred rule and gaps.',
     inputSchema:z.strictObject({
-      referenceUrl:pageUrl.optional(),
+      accessId, referenceUrl:pageUrl.optional(),
       referenceHandle:z.string().uuid().optional(),
       targetUrl:pageUrl,
       region:regionSelector.optional().describe('Required with referenceUrl. Omit with referenceHandle to reuse the saved selector.'),
@@ -117,15 +164,16 @@ export function createInspectionServer() {
       }).optional().describe('Reuse matching measurements with referenceHandle. Omit detail to force a fresh target read.'),
     }),
     annotations,
-  }, (input, {signal}) => run(signal, async () => {
-    const {referenceUrl, referenceHandle, targetUrl, region, targetRegion, widths} = input;
+  }, (input, {signal}) => run(signal, input.accessId, async () => {
+    const {accessId:id, referenceUrl, referenceHandle, targetUrl, region, targetRegion, widths} = input;
     if (referenceHandle ? referenceUrl || region || widths : !referenceUrl || !region) {
       return reply({status:'invalid-input', message:'Supply referenceUrl and region, or only referenceHandle for the reference.'}, true);
     }
     const reference: SavedReference | undefined = referenceUrl && region
-      ? {handle:randomUUID(), region, samples:new Map<string, Sample>()}
+      ? {accessId:id, signed:access.comparisonSide(id, referenceUrl, targetUrl) === 'reference',
+         handle:randomUUID(), region, samples:new Map<string, Sample>()}
       : saved;
-    if (!reference || (referenceHandle && reference.handle !== referenceHandle)) {
+    if (!reference || reference.accessId !== id || (referenceHandle && reference.handle !== referenceHandle)) {
       return reply({status:'reference-unavailable', message:'Capture a new reference in this session.'}, true);
     }
     // A handle pins the reference selector, widths and samples. Only a
@@ -139,19 +187,20 @@ export function createInspectionServer() {
     const targetWidths = cached?.widths ?? new Set<number>();
     // A failed refresh must not make earlier evidence look current.
     if (saved && !cached) saved.target = undefined;
-    const referenceLoads = referenceUrl ? await withReadOnlyPage(referenceUrl, page => readPage(
+    const referenceLoads = referenceUrl ? await access.read(referenceUrl, reference.signed ? id : undefined, signal, page => readPage(
       page, 'reference', referenceUrl, {region:reference.region, widths}, false,
       async ({key, sample}) => { reference.samples.set(key, sample); },
-    ), {signal}) : 0;
-    const targetLoads = cached ? 0 : await withReadOnlyPage(targetUrl, page => readPage(
+    )) : 0;
+    const targetLoads = cached ? 0 : await access.read(targetUrl, reference.signed ? undefined : id, signal, page => readPage(
       page, 'target', targetUrl, {region:selector, widths:[...reference.samples.keys()].map(Number)}, true,
       async ({key, sample, probe}) => {
         targetWidths.add(sample.width);
         results.set(key, await compareSample(reference.samples.get(key)!, sample, selector, {}, probe));
       },
-    ), {signal});
+    ));
     const loads = {reference:referenceLoads, target:targetLoads};
     signal.throwIfAborted();
+    access.check(id);
     reference.target = {key, selector, widths:targetWidths, results};
     saved = reference;
     const {lines, truncated} = summary(results);

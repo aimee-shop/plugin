@@ -46,11 +46,14 @@ function unavailable(res:ServerResponse,status:number) {
  * Resolve once per new upstream connection and dial that checked address,
  * not the hostname. A selected private site does not grant access to its
  * neighboring ports, other aliases, DNS rebinds or local services. */
-export async function siteEgress(start:string) {
+export async function siteEgress(start:string, sameOrigin = false) {
   const root=webUrl(start);
   const initial=await addresses(root).catch(()=>[]);
   const initiallyPrivate=new Set(initial.every(privateIP)?initial.map(a=>a.address):[]);
   async function destination(url:URL) {
+    // Route callbacks only see the first hop. Enforce the boundary on
+    // every tunnel, including redirects and same-host port changes.
+    if (sameOrigin && url.origin !== root.origin) throw new InputError('Outside the approved origin.');
     const resolved=await addresses(url);
     const selectedPrivate=initiallyPrivate.size>0 && url.hostname===root.hostname && port(url)===port(root);
     const selected=resolved.find(a=>selectedPrivate ? initiallyPrivate.has(a.address) : !privateIP(a));

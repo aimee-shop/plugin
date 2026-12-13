@@ -62,7 +62,9 @@ export function validateDevArchive(archive, version, playwrightVersion) {
 
   const bundle = unzipSync(read(plugin, manifest.mcpServers.slice(2)));
   const local = json(bundle, "manifest.json");
-  if (local.name !== "aimee-inspection" || local.version !== version || !isDeepStrictEqual(local.server, {
+  if (local.name !== "aimee-inspection" || local.version !== version ||
+      !isDeepStrictEqual(local.tools, [{name:"inspect"}, {name:"compare"}, {name:"storefront_access"}]) ||
+      !isDeepStrictEqual(local.server, {
     type: "node",
     entry_point: "server/index.cjs",
     mcp_config: { command: "node", args: ["${__dirname}/server/index.cjs"] },
