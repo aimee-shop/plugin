@@ -262,7 +262,8 @@ test("[PBT-02] supports multiple browsers and continues without one", () => {
 });
 
 test("[PBT-04] chooses one browser by preference, access and task", () => {
-  assert.match(visual, /one browser throughout.*explicit choice.*required sign-in or open pages.*Never transfer sign-in state/);
+  assert.match(flatten(skill), /Keep the user's chosen browser even if it cannot resize.*manual checks for missing widths without proposing a switch/);
+  assert.match(visual, /one browser throughout.*explicit choice.*Do not recommend a switch.*required sign-in or open pages.*Never transfer sign-in state/);
   assert.match(visual, /new multi-width check with equal access, prefer connected Playwright MCP.*simple check use the current capable browser/);
   assert.match(visual, /Do not start a second browser.*sign in there and wait.*Never repeat a denied action/);
 });
@@ -342,6 +343,7 @@ test("[PCEQ-39] routes workflow, field and known edits to scoped sources", () =>
 
 test("[PCEQ-40] confirms the owner before block reads and skips them for menus", () => {
   assert.match(flatten(skill), /Confirm the owner in the scoped CMS before any block lookup.*menu-only edits.*cms.navigation.getTree.*no block lookup.*cms.content.search.*cms.entries.outline.*cms.blocks.get.*state the confirmed destination, scope and reasoning once/);
+  assert.match(flatten(skill), /For one page, style its `module` placement.*fields and overrides first.*block CSS to that module.*Never copy the section/);
   assert.doesNotMatch(flatten(skill), /then find the one block/i);
 });
 

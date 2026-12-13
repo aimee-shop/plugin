@@ -16,8 +16,10 @@ local source checkouts or infrastructure. Never repeat a denied action.
 
 For a visual request, read the relevant parts of `references/visual-changes.md`
 before investigating. Confirm the CMS owner, fields and style sources before
-exploring widths. For nonvisual requests, including ordinary text or menu-only
-edits, skip browser discovery, setup and inspection.
+exploring widths. Keep the user's chosen browser even if it cannot resize.
+Give manual checks for missing widths without proposing a switch.
+For nonvisual requests, including ordinary text or menu-only edits, skip
+browser discovery, setup and inspection.
 
 ## 1. Pick the store
 
@@ -85,7 +87,9 @@ type to add. Follow all pages for the pinned store (`references/cms-reads.md`).
 Neither a partial search nor a partial catalog proves absence. Never infer
 store availability from the map. Check placement, visibility, rendering and
 shared uses (`cms.entries.usage`). Ask "everywhere or only this page" for
-shared sections. Headers and footers are site-wide.
+shared sections. For one page, style its `module` placement. Check its fields
+and overrides first, then scope any needed block CSS to that module. Never
+copy the section for a style change. Headers and footers are site-wide.
 
 For styling, read `stores.stylesheet.get` before choosing the change. Compare
 pending and live versions, selectors, relevant block fields and overrides.

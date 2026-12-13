@@ -4,7 +4,8 @@
 
 Use one browser throughout. Choose from connected tools without setup.
 
-1. Honor the user's explicit choice. Otherwise keep a capable browser
+1. Honor the user's explicit choice. Do not recommend a switch or ask
+   them to choose again for a missing check. Otherwise keep a capable browser
    with the required sign-in or open pages. Never transfer sign-in state.
 2. For a new multi-width check with equal access, prefer connected
    Playwright MCP for repeatable resizing. For a simple check use the
@@ -15,8 +16,9 @@ Use one browser throughout. Choose from connected tools without setup.
    repeat a denied action.
 
 If the requested checks work, omit installation advice. Without a browser
-or with a missing capability, name the missing check and suggest an optional
-tool at most once per session. Say what it would let you verify yourself.
+or with a missing capability, name the missing check. Unless the user
+already chose a browser, suggest an optional tool at most once per session.
+Say what it would let you verify yourself.
 Never install anything. Continue the CMS work
 and supported checks. Without resize, check the actual width only. Give the
 draft preview link when available and precise steps for the unchecked widths
