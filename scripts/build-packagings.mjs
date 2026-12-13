@@ -8,8 +8,7 @@
 //                                  .dev-pack/ (gitignored): the same skills,
 //                                  agents and assets, plugin and marketplace
 //                                  named aimee-dev, MCP at the dev gateway.
-//                                  AIMEE_INSPECTION_TESTING_DIR opts in to
-//                                  the private local inspection server.
+//                                  Includes the bundled inspection server.
 //
 // Outputs (committed to the repo so git-based installs work from main):
 //   dist/agent-plugins/aimee-shop/ Agent Plugins 1.0 (Cursor, Codex, VS Code,
@@ -25,11 +24,11 @@
 //                                  (skills + MCP from dist/agent-plugins)
 //   .agents/plugins/marketplace.json  ChatGPT desktop / Codex repo marketplace
 
-import { readFileSync, readdirSync, rmSync, mkdirSync, writeFileSync, copyFileSync, existsSync, statSync } from "node:fs";
+import { readFileSync, readdirSync, rmSync, mkdirSync, writeFileSync, copyFileSync, existsSync } from "node:fs";
 import { execFileSync } from "node:child_process";
-import { join, dirname, relative, resolve } from "node:path";
+import { join, dirname, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { validateGeneratedRepo, HOSTED_MCP_URL, DEV_MCP_URL } from "./validate-packagings.mjs";
+import { validateGeneratedRepo, validateDevArchive, HOSTED_MCP_URL, DEV_MCP_URL } from "./validate-packagings.mjs";
 import { staleReferences, writeReferences } from "./generate-references.mjs";
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -199,29 +198,12 @@ function copyDevTree(srcDir, destDir) {
   }
 }
 
-function inspectionServer(testingDir) {
-  const root = resolve(testingDir);
-  const args = [
-    join(root, "node_modules", "ts-node", "dist", "bin.js"),
-    join(root, "scripts", "studio", "inspection", "mcp-server.ts"),
-  ];
-  if (args.some((file) => !statSync(file, { throwIfNoEntry: false })?.isFile())) {
-    fail("AIMEE_INSPECTION_TESTING_DIR must point to the testing checkout with the inspection server and its dependencies installed.");
-  }
-  // The pack is local. Keep the paths usable after Desktop copies the plugin
-  // into its cache and use the same Node binary even if Desktop has a different PATH.
-  return { type: "stdio", command: process.execPath, args, env: { AWS_PROFILE: "aimee-dev" } };
-}
-
-function buildDevPack() {
-  const mcpServers = { aimee: { type: "http", url: DEV_MCP_URL } };
-  const testingDir = process.env.AIMEE_INSPECTION_TESTING_DIR;
-  if (testingDir) mcpServers["aimee-inspection"] = inspectionServer(testingDir);
-  // Use the next patch for this dev skill, with separate cache versions for
-  // the two MCP configurations.
+async function buildDevPack() {
+  const { buildInspection, zipPlugin } = await import("./build-inspection.mjs");
   const [major, minor, patch] = plugin.version.split(".");
-  const previewVersion = `${major}.${minor}.${Number(patch) + 1}`;
-  const version = testingDir ? previewVersion : `${previewVersion}-browser`;
+  const version = `${major}.${minor}.${Number(patch) + 1}`;
+  const mcpServers = { aimee: { type: "http", url: DEV_MCP_URL } };
+  const bundle = buildInspection(ROOT, version, plugin.author);
 
   rmSync(DEV_ROOT, { recursive: true, force: true });
   const pluginDir = join(DEV_ROOT, DEV_NAME);
@@ -233,9 +215,11 @@ function buildDevPack() {
     ...plugin,
     name: DEV_NAME,
     version,
+    mcpServers: "./aimee-inspection.mcpb",
     displayName: "Aimee Dev",
     description: `${plugin.description} Dev pack: MCP at ${DEV_MCP_URL}. Local only.`,
   });
+  write(join(pluginDir, "aimee-inspection.mcpb"), bundle);
   writeJson(join(pluginDir, ".mcp.json"), { mcpServers });
   const references = join(pluginDir, "skills", "content", "references");
   copyFileSync(join(ROOT, "scripts", "dev-inspection.md"), join(references, "dev-inspection.md"));
@@ -264,13 +248,17 @@ function buildDevPack() {
       },
     ],
   });
+  const archive = zipPlugin(pluginDir);
+  validateDevArchive(archive, version, readJson(join(ROOT, "package.json")).devDependencies["playwright-core"]);
+  write(join(DEV_ROOT, `${DEV_NAME}-${version}.zip`), archive);
+  write(join(DEV_ROOT, `${DEV_NAME}.zip`), archive);
   console.log(`built dev pack ${DEV_NAME} ${version} in ${DEV_ROOT}`);
 }
 
 if (process.argv.includes("--dev")) {
   const stale = await staleReferences();
   if (stale.length) fail(`stale: ${stale.join(", ")}. Run node scripts/build-packagings.mjs`);
-  buildDevPack();
+  await buildDevPack();
   process.exit(0);
 }
 

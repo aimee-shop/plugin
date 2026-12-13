@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import assert from "node:assert/strict";
 import { cpSync, symlinkSync, readFileSync, readdirSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { execFileSync } from "node:child_process";
@@ -24,6 +25,7 @@ import {
   DEV_MCP_URL,
   scanTrackedDevHost,
   validateGeneratedRepo,
+  validateDevArchive,
 } from "./validate-packagings.mjs";
 
 const FIX = join(dirname(fileURLToPath(import.meta.url)), "fixtures", "packagings");
@@ -336,10 +338,9 @@ test("[CBG-03] custom block guidance separates deployment, schema, visibility an
 const DEV_PACK = join(REPO, ".dev-pack");
 const DEV_PLUGIN = join(DEV_PACK, "aimee-dev");
 
-function buildDev(testingDir = "") {
+function buildDev() {
   execFileSync(process.execPath, ["scripts/build-packagings.mjs", "--dev"], {
     cwd: REPO,
-    env: { ...process.env, AIMEE_INSPECTION_TESTING_DIR: testingDir },
     stdio: "pipe",
   });
 }
@@ -446,35 +447,38 @@ test("[PLGD-03] the dev folder is gitignored, ignored by --check and the validat
   }
 });
 
-test("[PBT-21] the dev pack adds an optional local server and selects the inspection workflow at runtime", (t) => {
-  const testingDir = mkdtempSync(join(tmpdir(), "testing checkout "));
-  t.after(() => rmSync(testingDir, { recursive: true, force: true }));
-  const tsNode = join(testingDir, "node_modules", "ts-node", "dist", "bin.js");
-  const server = join(testingDir, "scripts", "studio", "inspection", "mcp-server.ts");
-  for (const file of [tsNode, server]) {
-    mkdirSync(dirname(file), { recursive: true });
-    writeFileSync(file, "");
-  }
-
-  buildDev(testingDir);
-  const readMcp = () => JSON.parse(readFileSync(join(DEV_PLUGIN, ".mcp.json"), "utf8")).mcpServers;
-  const readPlugin = () => JSON.parse(readFileSync(join(DEV_PLUGIN, ".claude-plugin", "plugin.json"), "utf8"));
-  assert.deepEqual(readMcp(), {
-    aimee: { type: "http", url: DEV_MCP_URL },
-    "aimee-inspection": {
-      type: "stdio",
-      command: process.execPath,
-      args: [tsNode, server],
-      env: { AWS_PROFILE: "aimee-dev" },
-    },
-  });
-  const plugin = readPlugin();
+test("[PBT-33] Dev ZIP contains a portable inspection bundle beside hosted MCP", () => {
+  buildDev();
+  const archive = readFileSync(join(DEV_PACK, "aimee-dev.zip"));
+  const files = unzipSync(archive);
+  const plugin = JSON.parse(strFromU8(files[".claude-plugin/plugin.json"]));
   const market = JSON.parse(readFileSync(join(DEV_PACK, ".claude-plugin", "marketplace.json"), "utf8"));
-  const sourceVersion = JSON.parse(readSource(".claude-plugin", "plugin.json")).version;
-  const lastDot = sourceVersion.lastIndexOf(".");
-  assert.equal(plugin.version, sourceVersion.slice(0, lastDot + 1) + (Number(sourceVersion.slice(lastDot + 1)) + 1));
-  assert.equal(market.plugins[0].version, plugin.version);
+  const [major, minor, patch] = JSON.parse(readSource(".claude-plugin", "plugin.json")).version.split(".");
+  assert.equal(plugin.version, `${major}.${minor}.${Number(patch) + 1}`);
+  assert.equal(plugin.version, market.plugins[0].version);
+  assert.deepEqual(archive, readFileSync(join(DEV_PACK, `aimee-dev-${plugin.version}.zip`)));
+  assert.deepEqual(Object.keys(files).sort(), listFiles(DEV_PLUGIN));
+  assert.equal(plugin.mcpServers, "./aimee-inspection.mcpb");
+  const bundle = unzipSync(files["aimee-inspection.mcpb"]);
+  const notices = strFromU8(bundle["THIRD_PARTY_NOTICES.txt"]);
+  for (const name of ["@aimee.shop/blocks", "@modelcontextprotocol/sdk", "zod"]) {
+    assert.ok(notices.includes(name + "@"), name);
+  }
+  const pin = JSON.parse(readFileSync(join(REPO, "package.json"))).devDependencies["playwright-core"];
+  assert.match(pin, /^\d+\.\d+\.\d+$/);
+  assert.equal(JSON.parse(strFromU8(bundle["node_modules/playwright-core/package.json"])).version, pin);
+  assert.ok(!strFromU8(bundle["server/index.cjs"]).includes(REPO));
+  assert.ok(!Object.keys(bundle).some(file => file.endsWith(".ts")));
+  const validate = changes => validateDevArchive(zipSync({ ...files, ...changes }), plugin.version, pin);
+  const absolute = { ...plugin, mcpServers: "/local.mcpb" };
+  assert.throws(() => validate({ ".claude-plugin/plugin.json": strToU8(JSON.stringify(absolute)) }), /bundle path/);
+  assert.throws(() => validate({ ".mcp.json": strToU8('{"mcpServers":{}}') }), /hosted Dev/);
+  delete bundle["server/parts.json"];
+  assert.throws(() => validate({ "aimee-inspection.mcpb": zipSync(bundle) }), /parts\.json/);
+});
 
+test("[PBT-21] the dev pack selects the inspection workflow at runtime with browser fallback", () => {
+  buildDev();
   const refs = join(DEV_PLUGIN, "skills", "content", "references");
   const guide = flat(readFileSync(join(refs, "visual-changes.md"), "utf8"));
   assert.match(guide, /After the CMS reads above.*`inspect` and `compare`.*`dev-inspection\.md`.*Otherwise follow the browser workflow below/);
@@ -485,15 +489,6 @@ test("[PBT-21] the dev pack adds an optional local server and selects the inspec
   assert.match(workflow, /existing browser path if the helper is unavailable/);
   assert.ok(!listFiles(DEV_PLUGIN).some((file) => file.endsWith("mcp-server.ts")));
   assert.ok(validateGeneratedRepo(REPO).ok);
-
-  assert.throws(() => buildDev(join(testingDir, "missing")),
-    (error) => error.status === 1 && error.stderr.toString().includes("AIMEE_INSPECTION_TESTING_DIR"));
-  assert.ok(readMcp()["aimee-inspection"]);
-  buildDev();
-  assert.deepEqual(Object.keys(readMcp()), ["aimee"]);
-  assert.equal(readPlugin().version, `${plugin.version}-browser`);
-  assert.equal(flat(readFileSync(join(refs, "visual-changes.md"), "utf8")), guide);
-  assert.equal(flat(readFileSync(join(refs, "dev-inspection.md"), "utf8")), workflow);
 });
 
 test("[PBT-29] styling proposals check CMS controls and neighbouring CSS and target inspection gaps", () => {
@@ -525,11 +520,15 @@ test("[PBT-21] public validation rejects a local server and inspection files", (
 
   const tmp = mkdtempSync(join(tmpdir(), "public-pack-"));
   t.after(() => rmSync(tmp, { recursive: true, force: true }));
+  writeFileSync(join(tmp, "bundle.mcpb"), Buffer.from([0xff]));
   writeFileSync(join(tmp, "dev-inspection.md"), "private workflow");
+  writeFileSync(join(tmp, "plugin.json"), JSON.stringify({ mcpServers: "./local.mcpb" }));
   writeFileSync(join(tmp, "loader.ts"), "export function readCfAccessToken() {}");
   assert.deepEqual(scanTreePrivateContent(tmp), [
+    "bundle.mcpb: private-content dev-inspection",
     "dev-inspection.md: private-content dev-inspection",
     "loader.ts: private-content dev-inspection",
+    "plugin.json: private-content dev-inspection",
   ]);
 });
 

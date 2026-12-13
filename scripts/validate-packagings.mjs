@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Schema, source, duplicate-skill, and private-content checks for generated
-// packagings. No npm dependencies -- JSON Schema 2020-12 subset only.
+// packagings. JSON Schema 2020-12 subset only.
 //
 //   node scripts/validate-packagings.mjs           validate this repo
 //   node --test scripts/validate-packagings.test.mjs
@@ -8,7 +8,9 @@
 import { readFileSync, readdirSync, existsSync, statSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { dirname, join, relative, extname } from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import { fileURLToPath } from "node:url";
+import { unzipSync, strFromU8 } from "fflate";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const DEFAULT_ROOT = dirname(HERE);
@@ -43,6 +45,42 @@ export const HOSTED_MCP_URL = "https://mcp.aimee.shop/mcp";
 export const DEV_MCP_HOST = ["mcp-dev", "aimee", "shop"].join(".");
 export const DEV_MCP_URL = `https://${DEV_MCP_HOST}/mcp`;
 
+// Check the bytes that will be installed, including the nested MCP bundle.
+export function validateDevArchive(archive, version, playwrightVersion) {
+  const read = (files, path) => {
+    if (!files[path]?.length) fail(`Missing Dev asset: ${path}`);
+    return files[path];
+  };
+  const json = (files, path) => JSON.parse(strFromU8(read(files, path)));
+  const plugin = unzipSync(archive);
+  const manifest = json(plugin, ".claude-plugin/plugin.json");
+  if (manifest.name !== "aimee-dev" || manifest.version !== version ||
+      manifest.mcpServers !== "./aimee-inspection.mcpb") fail("Invalid Dev plugin or bundle path");
+  if (!isDeepStrictEqual(json(plugin, ".mcp.json"), {
+    mcpServers: { aimee: { type: "http", url: DEV_MCP_URL } },
+  })) fail("Expected only the hosted Dev connection in .mcp.json");
+
+  const bundle = unzipSync(read(plugin, manifest.mcpServers.slice(2)));
+  const local = json(bundle, "manifest.json");
+  if (local.name !== "aimee-inspection" || local.version !== version || !isDeepStrictEqual(local.server, {
+    type: "node",
+    entry_point: "server/index.cjs",
+    mcp_config: { command: "node", args: ["${__dirname}/server/index.cjs"] },
+  })) fail("Invalid local inspection server");
+  const server = strFromU8(read(bundle, local.server.entry_point));
+  if (/readCfAccessToken|AWS_PROFILE|AIMEE_INSPECTION_TESTING_DIR|@aws-sdk|\/Users\/|[\\/]studio[\\/]inspection[\\/]/.test(server)) {
+    fail("Local inspection must run without credentials or a checkout");
+  }
+  read(bundle, "server/inspect.iife.js");
+  if (!Object.keys(json(bundle, "server/parts.json")).length) fail("Missing Blocks part map");
+  read(bundle, "THIRD_PARTY_NOTICES.txt");
+  const runtime = "node_modules/playwright-core/";
+  if (json(bundle, runtime + "package.json").version !== playwrightVersion) fail("Expected pinned playwright-core");
+  for (const path of ["index.js", "lib/coreBundle.js", "browsers.json", "LICENSE", "NOTICE", "ThirdPartyNotices.txt"]) {
+    read(bundle, runtime + path);
+  }
+}
+
 const TEXT_EXT = new Set([
   ".md",
   ".json",
@@ -76,7 +114,7 @@ const PRIVATE_PATTERNS = [
   { name: "cognito", re: /cognito-idp\./i },
   { name: "bearer-token", re: /\bBearer\s+[A-Za-z0-9._\-]+/ },
   { name: "openai-key", re: /\bsk-[A-Za-z0-9]{10,}\b/ },
-  { name: "dev-inspection", re: /\baimee-inspection\b|\breadCfAccessToken\b|\bAIMEE_INSPECTION_TESTING_DIR\b|\bplaywright-core\b/ },
+  { name: "dev-inspection", re: /\breadCfAccessToken\b|\bAIMEE_INSPECTION_TESTING_DIR\b/ },
 ];
 
 export function fail(errors) {
@@ -310,8 +348,11 @@ export function findMissingSource(generatedSkillsRoot, sourceSkillsRoot) {
   return errors;
 }
 
-export function scanPrivateContent(text, path) {
+export function scanPrivateContent(text, path, isBuildInput = false) {
   const hits = [];
+  if (!isBuildInput && /\baimee-inspection\b|\bplaywright-core\b|\.(?:mcpb|dxt)\b/i.test(text)) {
+    hits.push(`${path}: private-content dev-inspection`);
+  }
   for (const { name, re } of PRIVATE_PATTERNS) {
     if (re.test(text)) hits.push(`${path}: private-content ${name}`);
   }
@@ -392,14 +433,15 @@ export function scanTreePrivateContent(root, extraSkip = []) {
   const skipAbs = extraSkip.map((p) => join(root, p));
   for (const file of walkFiles(root)) {
     if (skipAbs.some((s) => file === s || file.startsWith(s + "/"))) continue;
-    const rel = relative(root, file);
-    if (/(?:^|\/)dev-inspection\.md$|(?:^|\/)studio\/inspection\//.test(rel)) {
+    const rel = relative(root, file).replaceAll("\\", "/");
+    const isBuildInput = rel.startsWith("inspection/") || ["package.json", "package-lock.json"].includes(rel);
+    if (/\.(mcpb|dxt)$|(?:^|\/)dev-inspection\.md$|\/inspection\//i.test(rel)) {
       errors.push(`${rel}: private-content dev-inspection`);
     }
     if (!TEXT_EXT.has(extname(file).toLowerCase()) && !file.endsWith("SKILL.md")) continue;
     if (rel.startsWith("scripts/fixtures/")) continue;
     const text = readFileSync(file, "utf8");
-    errors.push(...scanPrivateContent(text, rel));
+    errors.push(...scanPrivateContent(text, rel, isBuildInput));
   }
   return errors;
 }
