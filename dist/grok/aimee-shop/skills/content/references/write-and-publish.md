@@ -1,5 +1,23 @@
 # Preview and write notes
 
+## Order of a draft change
+
+On Claude Code a local hook enforces three rules: this skill is loaded
+before a CMS or theme edit, no block tree nests deeper than 3 levels, and a
+publish has a current draft check for each entry. A block from the hook
+names a missing step, not a user denial: do the step, then make the call
+once.
+
+1. Finish every edit: add, update, delete and reorder blocks, on every
+   entry in scope.
+2. Read `cms.entries.check` with `query.version: "draft"` for each entry.
+3. Generate the preview link for the entry you changed.
+4. Verify the page, then report.
+
+An edit after step 2 or 3 makes that check and link stale. Run both again
+before you tell the user what you saw or ask to publish. Never reuse a check
+or link from before a reorder.
+
 ## Draft preview
 
 Draft preview: call `cms.entries.generatePreviewToken` with the id of the
@@ -11,6 +29,10 @@ the footer and sections the storefront shows on every page, otherwise the
 first published page that places it. Do not build `/<section slug>`: that is
 not a page. The link works for 24 hours and shows the held draft of every
 published entry in the store, so check the draft before publishing.
+The returned path is what the store serves: use it as given. If it does
+not load, or differs from the path you expected (for example `/homepage`
+where the storefront serves the home page at `/`), report the routing as
+unresolved. Do not guess another path.
 Open the link yourself only for visual checks with a connected browser.
 Nothing goes live until the publish. Before treating a check as draft
 verification, confirm the page shows the draft: find a change only the draft
@@ -50,7 +72,10 @@ with `cms.blocks.get`.
   `module` placement, not the section.
 - After a composition write, read back the draft tree with
   `cms.entries.outline` and check links, order and visibility at phone and
-  desktop widths.
+  desktop widths. Say which you observed on the draft page at each width and
+  which you only read from settings (for example `mobileOrder` set to
+  `reverse`). A setting is configured behaviour, not an observed result. If a
+  width was not viewed, report it as unverified.
 - A product template changes every product that uses it. To change one
   product, use its sections. `products.sections.replace` replaces the whole
   list.

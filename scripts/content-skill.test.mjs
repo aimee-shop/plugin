@@ -563,6 +563,28 @@ test("[PCEQ-62] publish approval names the exact current scope and never retries
   assert.match(checks, /denied or refused call ends the attempt.*another tool or method/);
 });
 
+test("[PCEQ-62] a draft change is finished, checked, previewed and verified in that order; a later edit voids both", () => {
+  const write = flatten(refText("write-and-publish.md"));
+  const order = write.slice(write.indexOf("## Order of a draft change"), write.indexOf("## Draft preview"));
+  const at = (text) => order.indexOf(text);
+  assert.ok(at("Finish every edit") < at("cms.entries.check") && at("cms.entries.check") < at("Generate the preview link") && at("Generate the preview link") < at("Verify the page"));
+  assert.match(order, /after step 2 or 3 makes that check and link stale.*Run both again.*Never reuse a check or link from before a reorder/);
+  assert.match(write, /Say which you observed on the draft page at each width and which you only read from settings.*configured behaviour, not an observed result.*not viewed, report it as unverified/);
+  assert.match(write, /report the routing as unresolved\. Do not guess another path/);
+  assert.match(flatten(skill), /finish every edit, run `cms\.entries\.check`.*then share the preview.*A later edit makes both stale: rerun them/);
+});
+
+test("[PCEQ-57] a hook block names a missing step; the call is made once after it is done", () => {
+  const write = flatten(refText("write-and-publish.md"));
+  assert.match(write, /skill is loaded before a CMS or theme edit, no block tree nests deeper than 3 levels, and a publish has a current draft check for each entry.*not a user denial: do the step, then make the call once/);
+  const checks = flatten(refText("publish-checks.md"));
+  assert.match(checks, /blocks a publish call when an entry has no `cms\.entries\.check` read since the last edit.*Do not resend the same blocked call.*check is unavailable/);
+});
+
+test("[PCEQ-58] a composition counts its levels before it is sent", () => {
+  assert.match(flatten(refText("target.md")), /at most 3 levels deep \(a root block and two levels of children\).*count the levels before you send it.*wrapper `container` that adds no layout.*reusable section starts a new count/);
+});
+
 test("[PCEQ-60] inspection guide treats incomplete border checks as unverified and claims winners only from declarations", () => {
   const guide = flatten(refText("inspection.md"));
   assert.match(guide, /`border`, `border-width`, `border-style`, `border-color` or `border-radius`/);

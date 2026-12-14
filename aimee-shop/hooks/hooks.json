@@ -1,7 +1,15 @@
 {
   "hooks": {
     "PreToolUse": [{
-      "matcher": "^(Skill|mcp__(plugin_aimee(-dev)?_)?aimee(-dev|-prod)?__(sdk_(read|write|destructive)|inspect_cms))$",
+      "matcher": "^(mcp__(plugin_aimee(-dev)?_)?aimee(-dev|-prod)?__(sdk_(read|write|destructive)|inspect_cms))$",
+      "hooks": [{
+        "type": "command",
+        "command": "exec sh \"$CLAUDE_PLUGIN_ROOT/hooks/content.sh\"\n& \"$env:CLAUDE_PLUGIN_ROOT/hooks/content.ps1\"",
+        "onFailure": "continue"
+      }]
+    }],
+    "PostToolUse": [{
+      "matcher": "^(Skill|mcp__(plugin_aimee(-dev)?_)?aimee(-dev|-prod)?__(sdk_(read|write|destructive)|set_scope|list_sdk_methods))$",
       "hooks": [{
         "type": "command",
         "command": "exec sh \"$CLAUDE_PLUGIN_ROOT/hooks/content.sh\"\n& \"$env:CLAUDE_PLUGIN_ROOT/hooks/content.ps1\"",
