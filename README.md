@@ -19,7 +19,7 @@ do not do on their own:
   `whoami`, knowledge search (`search_knowledge`), SDK method lookup, API
   introspection, and live store operations (`sdk_read`, `sdk_write`,
   `sdk_destructive` when enabled)
-- Six skills. Each one covers work the MCP tools do not do on their own:
+- Seven skills cover work the MCP tools do not do on their own.
   - `setup`: sign in, pick the store, create store settings, shipping and
     taxes in the order that works, and a read-only launch check
   - `products`: add one product or a list (product, variant SKU, price in
@@ -27,6 +27,9 @@ do not do on their own:
   - `build-storefront`: a Next.js storefront from the public starter or the
     SDK in an existing app, keys, local preview, sandbox test checkout and
     accessibility checks
+  - `inspect-storefront` traces a region to a CMS source or code file
+    and reports the evidence and what remains unknown. It works with
+    store access, project access, both or neither.
   - `content`: change pages, sections, product pages, menus, footer,
     redirects and styling in the store's CMS, and name what the CMS cannot
     do yet
@@ -190,6 +193,9 @@ Runs on your machine:
   a definition with a component in your storefront project. `setup` gives you the
   Aimee signup link when the account has no organization.
   Packages come from the public npm registry; no npm token is used.
+- When you request storefront development or inspection, `inspect-storefront`
+  can read relevant files in your authorized workspace. It skips secrets,
+  credentials and environment files. It makes no file or store changes.
 - The review agent reads your project files and may run read-only checks
   such as `npm run lint`.
 
@@ -242,8 +248,8 @@ what to check.
 
 ## Status
 
-Current version is **0.0.52**. If a client still has a 0.5.x Aimee pack
-cached, reinstall; 0.0.x is not an older 0.5 release.
+Current version is **0.1.0**. If a client still has a 0.5.x Aimee pack
+cached, reinstall to pick up this release.
 
 This repository is a source install. It does not imply a listing in any
 plugin directory (Anthropic, OpenAI, Cursor / Grok Bot).
@@ -273,7 +279,7 @@ plugin directory (Anthropic, OpenAI, Cursor / Grok Bot).
 aimee-shop/                       -- SOURCE OF TRUTH for all packagings
   .claude-plugin/plugin.json      -- plugin manifest
   .mcp.json                       -- remote pointer to the hosted MCP server
-  skills/                         -- setup, products, build-storefront, build-app, content, custom-block
+  skills/                         -- setup, products, build-storefront, inspect-storefront, build-app, content, custom-block
   agents/                         -- aimee-code-reviewer
   assets/                         -- listing logo and composer icon
 scripts/build-packagings.mjs      -- generates dist/ + marketplace packs from aimee-shop/
