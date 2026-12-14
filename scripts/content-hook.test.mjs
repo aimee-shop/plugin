@@ -149,7 +149,7 @@ test("[PCEQ-56] every packaged hooks.json carries the source hooks", () => {
   }
 });
 
-test("[PCEQ-56] sh and ps1 share the tool, method, depth and message rules", () => {
+test("[PCEQ-56] sh and ps1 share the tool, method, target and message rules", () => {
   const ps = readFileSync("aimee-shop/hooks/content.ps1", "utf8");
   const sh = readFileSync("aimee-shop/hooks/content.sh", "utf8");
   for (const tool of ["sdk_read", "sdk_write", "sdk_destructive", "inspect_cms", "set_scope", "list_sdk_methods"]) {
@@ -159,12 +159,10 @@ test("[PCEQ-56] sh and ps1 share the tool, method, depth and message rules", () 
   assert.match(sh, /cms\.\*\|stores\.configuration\.\*\|stores\.stylesheet\.\*/);
   const publish = "cms.entries.(publish|publishDraft|approve)";
   assert.ok(ps.includes(publish.replace(/\./g, "\\.")) && sh.includes("cms.entries.publish|cms.entries.publishDraft|cms.entries.approve"));
-  assert.match(ps, /\$hgt -gt 3/);
-  assert.match(sh, /"\$hgt" -gt 3/);
   assert.match(ps, /catch \{ exit 0 \}/);
   assert.match(sh, /\|\| exit 0/);
   const messages = (src) =>
-    [...src.matchAll(/(?:Write-Deny |deny )"([^"]+)"|Write-Deny '([^']+)'/g)].map((m) => (m[1] ?? m[2]).replace(/\$hgt|\$\{missing\}|\$missing/g, "X"));
+    [...src.matchAll(/(?:Write-Deny |deny )"([^"]+)"|Write-Deny '([^']+)'/g)].map((m) => (m[1] ?? m[2]).replace(/\$\{missing\}|\$missing/g, "X"));
   assert.deepEqual(messages(ps), messages(sh));
   assert.equal(messages(sh).length, 3);
 });
@@ -375,26 +373,26 @@ const tree = (levels) => {
   return node;
 };
 
-function depthCases(run) {
+function targetCases(run) {
   loadSkill(run, "d");
   const add = (data, args = { entryId: "e1", data }) =>
     run("d", write, { method: "cms.entries.addBlock", args });
-  // Valid three-level layout, named and positional.
-  assert.equal(add(tree(3)), "");
-  assert.equal(add(tree(3), ["e1", tree(3)]), "");
-  assert.equal(add(tree(1)), "");
-  // An extra container makes a fourth level.
-  const over = add(tree(4));
-  assert.ok(denied(over));
-  assert.match(over.permissionDecisionReason, /4 levels deep.*allows 3.*Nothing was sent/);
-  assert.ok(denied(add(tree(4), ["e1", tree(4)])));
-  assert.ok(denied(add(tree(5))));
-  // Whole-tree writes: roots in a blocks list, and sibling branches only count their own depth.
-  const save = (blocks) => run("d", write, { method: "cms.entries.saveDraft", args: { entryId: "e1", blocks } });
-  assert.equal(save([tree(3), tree(3), tree(2)]), "");
-  assert.ok(denied(save([tree(3), tree(4)])));
-  assert.ok(denied(run("d", write, { method: "cms.entries.create", args: { collection: "pages", blocks: [tree(4)] } })));
-  assert.ok(denied(run("d", write, { method: "cms.entries.update", args: ["e1", { blocks: [tree(4)] }] })));
+  // A local hook cannot infer the active limit or full tree from an add.
+  assert.equal(add(tree(4)), "");
+  const options = { catalogRevision: "rev-7" };
+  const target = { parentBlockId: "account", expectedSlotRevision: "tree-8" };
+  for (const [slotIndex, type] of ["account_identity", "account_links", "account_label", "account_links"].entries()) {
+    const data = { ...target, type, slotIndex, content: type === "account_links" ? { menuHandle: "account" } : {} };
+    assert.equal(add(data, { entryId: "header", data, options }), "");
+    assert.equal(add(data, ["header", data, options]), "");
+    for (const patch of [{ slotIndex: undefined }, { slotIndex: -1 }, { slotIndex: "0" },
+      { expectedSlotRevision: "" }, { parentBlockId: undefined }]) {
+      const bad = { ...data, ...patch };
+      assert.ok(denied(add(bad, { entryId: "header", data: bad, options })));
+      assert.ok(denied(add(bad, ["header", bad, options])));
+    }
+    assert.ok(denied(add(data)));
+  }
   // A wide tree stays valid; fields named type outside content.blocks, and text that looks like a tree, are inert.
   const wide = { type: "columns", content: { blocks: [tree(2), tree(2), tree(2)] } };
   assert.equal(add(wide), "");
@@ -411,13 +409,13 @@ function depthCases(run) {
   assert.deepEqual(stateFiles(run, "d"), ["loaded"]);
 }
 
-test("[PCEQ-58] block trees up to three levels pass and deeper ones are refused before sending, named or positional", (t) => {
-  depthCases(hook(t));
+test("[BCMP-10] require complete account slot targets in named and positional adds", (t) => {
+  targetCases(hook(t));
 });
 
-test("[PCEQ-58] ps1 hook refuses block trees deeper than three levels", (t) => {
+test("[BCMP-10] PowerShell checks account slot targets", (t) => {
   if (!PWSH) return t.skip("pwsh and powershell are not on PATH");
-  depthCases(ps1Hook(t));
+  targetCases(ps1Hook(t));
 });
 
 test("[PCEQ-62] hook state holds only ids: no preview link, token or merchant text, and a refusal says to publish once", (t) => {

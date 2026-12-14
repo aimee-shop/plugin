@@ -4,15 +4,13 @@
 # session temp folder: no tokens, URLs or merchant content.
 #
 # Pre:  remind once on CMS and theme reads. Block CMS and theme writes until
-#       the content skill loaded. Block block trees nested deeper than the
-#       store allows. Block a publish with no current draft check.
+#       the content skill loaded. Block incomplete nested adds. Block a publish with no current draft check.
 # Post: record a loaded skill, successful edits, draft checks and previews.
 #
 # Strip escaped characters before scanning so quoted argument text cannot
 # impersonate a field. Strings are consumed whole.
 out=$(awk '
   function safe(s) { return (s ~ /^[a-zA-Z0-9_.:@,-]*$/) ? s : "" }
-  function max(a, b) { return a > b ? a : b }
   { json = json $0 }
   END {
     gsub(/\\./, "?", json)
@@ -28,24 +26,9 @@ out=$(awk '
         d++
         kind[d] = (c == "{") ? "o" : "a"
         key[d] = ""; idx[d] = 0; ek[d] = 1
-        typed[d] = 0; any[d] = 0; vc[d] = 0; vb[d] = 0; am[d] = 0
       } else if (c == "}" || c == "]") {
         if (d < 1) continue
-        pk = (d > 1 && kind[d-1] == "o") ? key[d-1] : ""
-        if (kind[d] == "a") r = am[d]
-        else if (pk == "content") r = vb[d]
-        else if (typed[d]) r = 1 + vc[d]
-        else r = any[d]
-        if (d == 2 && key[1] == "tool_input") hgt = r
         d--
-        if (d >= 1) {
-          if (kind[d] == "a") am[d] = max(am[d], r)
-          else {
-            any[d] = max(any[d], r)
-            if (key[d] == "content") vc[d] = max(vc[d], r)
-            if (key[d] == "blocks") vb[d] = max(vb[d], r)
-          }
-        }
       } else if (c == ":") {
       } else if (c == ",") {
         if (d >= 1) { if (kind[d] == "a") idx[d]++; else ek[d] = 1 }
@@ -56,7 +39,6 @@ out=$(awk '
         str = (c == "\"")
         v = str ? substr(t, 2, length(t) - 2) : t
         k = (kind[d] == "o") ? key[d] : ""
-        if (str && k == "type") typed[d] = 1
         if (d == 1) {
           if (k == "session_id") sid = v
           else if (k == "tool_name") tool = v
@@ -66,6 +48,15 @@ out=$(awk '
           else if (d == 2 && k == "skill") skill = v
           else if (d == 2 && (k == "tenant" || k == "store")) scoped = 1
           else if (key[2] == "args") {
+            # Named data/options or positional args[1]/args[2].
+            if (d == 4 && kind[d] == "o") {
+              data = kind[3] == "o" ? key[3] == "data" : idx[3] == 1
+              opts = kind[3] == "o" ? key[3] == "options" : idx[3] == 2
+              if (data && k == "parentBlockId") { nested = 1; parent = str && v ~ /[^[:space:]]/ }
+              if (data && k == "slotIndex") { nested = 1; slot = !str && v ~ /^[0-9]+$/ }
+              if (data && k == "expectedSlotRevision") { nested = 1; rev = str && v ~ /[^[:space:]]/ }
+              if (opts && k == "catalogRevision") catalog = str && v ~ /[^[:space:]]/
+            }
             if (d == 3 && kind[3] == "o" && (k == "entryId" || k == "id") && v ~ /^[a-zA-Z0-9_-]+$/ && !(v in seen)) {
               seen[v] = 1; ids = ids (ids == "" ? "" : ",") v
             } else if (d == 3 && kind[3] == "a" && idx[3] == 0 && str && v ~ /^[a-zA-Z0-9_-]+$/ && !(v in seen)) {
@@ -99,9 +90,9 @@ out=$(awk '
     server = tool
     sub(/^mcp__/, "", server)
     sub(/__[a-z_]+$/, "", server)
-    printf "ev=%s kind=%s server=%s method=%s skill=%s ids=%s ver=%s act=%s hgt=%d err=%d chk=%d cms=%d scoped=%d bad=%d sid=%s\n",
+    printf "ev=%s kind=%s server=%s method=%s skill=%s ids=%s ver=%s act=%s incomplete=%d err=%d chk=%d cms=%d scoped=%d bad=%d sid=%s\n",
       safe(ev), kindname, safe(server), safe(method), safe(skill), safe(ids), safe(ver), safe(act),
-      hgt, err, chk, cms, scoped, bad, sid
+      (nested && !(parent && slot && rev && catalog)), err, chk, cms, scoped, bad, sid
   }
 ') || exit 0
 [ -n "$out" ] || exit 0
@@ -166,8 +157,8 @@ PreToolUse)
     exit 0
   fi
   case "$kind" in write|destructive) ;; *) exit 0 ;; esac
-  if [ "$hgt" -gt 3 ]; then
-    deny "This call nests blocks $hgt levels deep. A store allows 3 (a root block plus two levels of children), and a reusable section starts a new count. Nothing was sent. Remove the extra wrapper or move the inner group into a reusable section placed with a module block, then send it again."
+  if [ "$method" = cms.entries.addBlock ] && [ "$incomplete" = 1 ]; then
+    deny "Nested adds need parentBlockId, slotIndex, expectedSlotRevision and catalogRevision. Read the draft parent and catalog again. Nothing was sent."
   fi
   if [ "$publish" = 1 ] && [ -n "$ids" ] && [ ! -e "$state/$server.nocheck" ]; then
     missing=$(unchecked)
