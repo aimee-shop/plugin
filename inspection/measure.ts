@@ -419,7 +419,8 @@ export async function measure(page: Page, region: string, probe?: JSHandle<Probe
 }
 
 export async function explain(probe: JSHandle<Probe>, region: string, index: number, properties: string[], depth = 0) {
-  const styles = properties.filter(name => fields.includes(name) || layoutFields.includes(name) ||
+  const styles = properties.filter(name => fields.includes(name) || layoutFields.includes(name) || name.startsWith('--') ||
+    ['min-width','max-width','min-height','max-height'].includes(name) ||
     ['clip','clip-path','clipping','visible','background-origin','background-size','background-position','object-position'].includes(name));
   if (!styles.length) return {};
   return probe.evaluate(explainInPage, {region, selectors, index, styles, depth});

@@ -113,7 +113,7 @@ export class StorefrontAccess {
       } catch (error) {
         if (this.session !== session) throw new AccessUnavailable();
         const failure = error instanceof PageReadError ? error :
-          new PageReadError(side, 'page-error', 'Page navigation failed.');
+          new PageReadError(side, 'page-error', 'Page navigation failed.', 'page-load-failed');
         if (failure.status === 'access-required') await this.end();
         else this.invalidate({url, signed:true});
         failure.site = origin;

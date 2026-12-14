@@ -56,6 +56,85 @@ test('[PBT-12] identifies the winning declaration and reports unreadable styles 
   assert.doesNotMatch(JSON.stringify([report,color]),/PRIVATE/);
 });
 
+test('[PBT-24] unreadable font sheets and imports preserve store and block winners at 1280', async t => {
+  const {trial,reference,target} = await pages(t);
+  await target.page.route('https://*.typekit.net/**', route => route.fulfill({
+    contentType:'text/css', body:'@font-face{font-family:Fixture;src:local(Fixture)}',
+  }));
+  await target.page.setContent(header + `<link rel="stylesheet" href="https://use.typekit.net/fixture.css?key=PRIVATE">
+    <style>@import url("https://p.typekit.net/p.css?query=PRIVATE");
+      @layer aimee-store {a{color:red;font-family:monospace}}
+      @layer aimee-block-css {a{font-size:23px}}
+    </style>`);
+  const report = await trial.compare(reference,target,{region:'header',widths:[1280]});
+  for (const [property,origin] of [['color','store_stylesheet'],['font-size','block_css']]) {
+    const change = trial.detail(report.handle,'link1',property,'1280');
+    assert(change && 'owner' in change && change.owner);
+    assert.equal(change.owner.origin,origin);
+    assert.equal(change.owner.declaration?.selector,'a');
+    assert.deepEqual(change.owner.unreadableHosts,['use.typekit.net','p.typekit.net']);
+    assert.equal(change.owner.unreadable,2);
+    assert(!change.owner.uncertain);
+    assert.doesNotMatch(JSON.stringify(change),/PRIVATE|fixture\.css|p\.css/);
+  }
+  assert.equal(report.incomplete,false);
+  assert.match(report.lines.join(' '),/1 matched/);
+  assert.doesNotMatch(JSON.stringify(report),/unchecked unreadable|PRIVATE/);
+  const single = await trial.compare(reference,target,{region:'header a',widths:[1280]});
+  assert.match(single.lines.join(' '),/region matched, no matching descendants/);
+  assert.doesNotMatch(single.lines.join(' '),/unchecked unreadable|0 matched/);
+});
+
+test('[PBT-24] never names print or inactive mobile rules as desktop winners alongside a font kit', async t => {
+  const {trial,reference,target} = await pages(t);
+  await target.page.route('https://use.typekit.net/**', route => route.fulfill({
+    contentType:'text/css', body:'@font-face{font-family:Fixture;src:local(Fixture)}',
+  }));
+  await target.page.setContent(header + `<link rel="stylesheet" href="https://use.typekit.net/fixture.css">
+    <style>@layer aimee-store {a{color:red;font-size:23px;letter-spacing:2px}}</style>
+    <style media="print">a{color:blue}</style>
+    <style media="(max-width:500px)">a{font-size:18px}</style>`);
+  const report = await trial.compare(reference,target,{region:'header',widths:[390,1280]});
+  const owner = (property:string, sample:string) => {
+    const change = trial.detail(report.handle,'link1',property,sample);
+    assert(change && 'owner' in change && change.owner);
+    return change.owner;
+  };
+  assert.equal(owner('color','1280').computed,'rgb(255, 0, 0)');
+  assert.equal(owner('font-size','1280').computed,'23px');
+  for (const property of ['color','font-size']) {
+    assert(owner(property,'1280').unsupported);
+    assert(!owner(property,'1280').declaration);
+  }
+  assert.equal(owner('font-size','390').declaration?.value,'18px');
+  assert.equal(owner('letter-spacing','1280').origin,'store_stylesheet');
+  assert(report.incomplete);
+});
+
+test('[PBT-24] names readable candidates when an opaque sheet could compete and protects inline important', async t => {
+  const {trial,reference,target} = await pages(t);
+  await target.page.route('https://assets.example.org/**', route => route.fulfill({
+    contentType:'text/css', body:'a {color:blue; font-size:24px !important}',
+  }));
+  await target.page.setContent(header.replace('<a ', '<a style="font-size:21px !important" ') +
+    '<style>@layer aimee-store {a{color:red}}</style><link rel="stylesheet" href="https://assets.example.org/PRIVATE">');
+  const report = await trial.compare(reference,target,scope);
+  const color = trial.detail(report.handle,'link1','color','390');
+  assert(color && 'owner' in color && color.owner);
+  assert.equal(color.owner.origin,'store_stylesheet');
+  assert.equal(color.owner.declaration?.value,'red');
+  assert.equal(color.owner.computed,'rgb(0, 0, 255)');
+  assert(color.owner.uncertain);
+  assert.deepEqual(color.owner.unreadableHosts,['assets.example.org']);
+  const size = trial.detail(report.handle,'link1','font-size','390');
+  assert(size && 'owner' in size && size.owner);
+  assert.equal(size.owner.origin,'style_field');
+  assert(!size.owner.uncertain);
+  assert(report.incomplete);
+  assert.match(report.lines.join(' '),/store_stylesheet \(uncertain\)/);
+  assert.doesNotMatch(JSON.stringify([report,color,size]),/PRIVATE/);
+});
+
 test('[PBT-12] flags duplicate matches, node and output limits',async t => {
   const html = '<header>' + '<button>Menu</button>'.repeat(26) + '</header>';
   const {trial,reference,target} = await pages(t,html);

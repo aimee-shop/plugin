@@ -513,6 +513,11 @@ test("[PBT-27] Claude chooses inspection after ownership reads and keeps the Cha
   }
 });
 
+test("[PBT-49] Claude loads all three deferred tools together before inspection and browser fallback", () => {
+  assert.match(visual, /After the CMS reads.*before the first inspection.*one `ToolSearch` call.*`select:inspect,compare,storefront_access`.*full name.*plugin before any other browser.*Otherwise follow the browser workflow/);
+  assert.equal(visual.match(/select:/g)?.length, 1);
+});
+
 test("[PBT-34] footer comparison reuses different selectors and limits browser checks to gaps", () => {
   const scenario = flatten(readFileSync(join(ROOT, "scripts/fixtures/content/footer.md"), "utf8"));
   assert.match(scenario, /#footer.*#store-footer.*1100 only.*sign-in/);

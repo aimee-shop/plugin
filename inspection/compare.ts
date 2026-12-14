@@ -109,7 +109,6 @@ export async function compareSample(
     const owners: Record<string,Owner> = probe ? await explain(probe,region,other.ordinal,properties) : {};
     for (const property of properties) {
       const owner = owners[property];
-      if (owner?.unreadable) missing.push('unreadable stylesheet');
       if (owner?.unsupported) missing.push('unsupported CSS condition');
       changes.push({element, property, from:reported(property,node.values[property]),
         to:reported(property,other.values[property]), owner});
@@ -203,6 +202,8 @@ export async function compareSample(
     }
     missing.unshift(...trace.missing);
   }
+  const owners = [...changes.map(change => change.owner), result.lead?.trace?.inference?.owner];
+  if (owners.some(owner => owner?.uncertain)) missing.push('unreadable stylesheet');
   return result;
 }
 
@@ -276,11 +277,15 @@ export function summary(results: Map<string,Comparison>) {
       if (!coverage.has(line)) coverage.set(line,new Set());
       coverage.get(line)!.add(key);
     };
-    note(result.matched + ' matched' + (result.extra.length ? ', intentional ' + result.extra.join(',') : '') +
+    const matched = result.matched ? result.matched + ' matched' : 'region matched, no matching descendants';
+    note(matched + (result.extra.length ? ', intentional ' + result.extra.join(',') : '') +
       (result.subregions ? ', ' + result.subregions + ' subregions' : ''));
     for (const reason of new Set(result.missing)) note('unchecked ' + reason);
     const lead = result.lead;
     const inference = lead?.trace?.inference;
+    const hosts = result.changes.find(change => change.owner?.unreadableHosts)?.owner?.unreadableHosts ??
+      inference?.owner?.unreadableHosts;
+    if (hosts) note('unreadable hosts ' + hosts.join(', '));
     if (lead && inference) {
       const affected = lead.trace!.affected;
       const line = 'possible ' + inference.element + ' ' + inference.property + ' ' +
@@ -307,7 +312,7 @@ export function summary(results: Map<string,Comparison>) {
       if (!byElement.has(id)) byElement.set(id,{element,property,description,samples:new Set(),origins:new Set()});
       const finding = byElement.get(id)!;
       finding.samples.add(key);
-      if (owner) finding.origins.add(owner.origin);
+      if (owner) finding.origins.add(owner.origin + (owner.uncertain ? ' (uncertain)' : ''));
     }
   }
 
