@@ -56,8 +56,12 @@ Use one browser throughout. Choose from connected tools without setup.
    current capable browser. Desktop Browser, Claude in Chrome or another
    capable browser can do the same work. Do not start a second
    browser if you discover Playwright later.
-3. If access is gated, ask the user to sign in there and wait. Never
-   repeat a denied action.
+3. If access is gated, ask the user to sign in there and wait. Ask once
+   per origin for the task and reuse that signed-in browser for later pages
+   on the same origin. If the user declines, the sign-in expires or a gate
+   remains, stop those checks and mark them unverified. Never look up, type
+   or store credentials. Never repeat a denied action or switch tools to
+   get around it.
 
 If the requested checks work, omit installation advice. Without a browser
 or with a missing capability, name the missing check. Unless the user
@@ -127,6 +131,19 @@ extraction on both sides.
 Screenshot the region before the first write and again after, at each
 agreed width. Keep images local where supported. Show only relevant crops
 for visual checks, unresolved differences or on request.
+
+Keep three kinds of evidence apart. A measured value is the computed
+style the browser reports. A winning declaration is the rule that set it,
+proven by browser or helper evidence that names it. A supported CMS edit is
+a control in the selected store's definition. A computed value does not
+name its rule, and a winning rule is not editable in the CMS unless a
+control owns it. Say which kind each finding is.
+
+If an element or selector is not found, use the nearest parent or CMS part
+already verified, retry once with a narrower target taken from that
+evidence, then report the element as missing. Never guess selectors in a
+loop or rerun the whole comparison for one gap. A property with no value
+at a width is unverified there, not a match.
 
 Report differences first. For each, identify the CMS owner and control,
 the winning declaration and where to make the smallest supported change

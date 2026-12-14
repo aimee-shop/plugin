@@ -139,9 +139,10 @@ test('[PBT-20] reuses a reference across MCP calls, returns style evidence and d
     width, role:'heading', values:{'font-size':'24px'},
     styles:{'font-size':{origin:'style_field', computed:'24px',
       declaration:{property:'font-size', value:'24px', selector:'inline', layer:null, important:false},
-      blocks:0, section:false, entry:false, unreadable:0, unsupported:false}},
-    missing:['Blocks snapshot truncated'], truncated:false,
+      blocks:0, section:false, entry:false, unreadable:0, unsupported:false, evidence:'declaration'}},
+    missing:['Blocks snapshot truncated'], truncated:false, complete:true,
   }])));
+  assert.equal(inspection.structuredContent?.incomplete, false);
   assert.equal(referenceRequests, 1);
   assert.equal(profiles.length, 1);
   assert.equal(profiles[0].sandbox, true);
@@ -167,10 +168,10 @@ test('[PBT-20] reuses a reference across MCP calls, returns style evidence and d
   assert.deepEqual(comparison.structuredContent?.loads, {reference:0, target:1});
   assert.match(JSON.stringify(comparison.structuredContent?.lines), /heading27 font-size 24px -> 36px style_field/);
   assert.deepEqual(comparison.structuredContent?.detail, {
-    element:'heading27', property:'font-size', from:'24px', to:'36px',
+    element:'heading27', property:'font-size', from:'24px', to:'36px', status:'different',
     owner:{origin:'style_field', computed:'36px',
       declaration:{property:'font-size', value:'36px', selector:'inline', layer:null, important:false},
-      blocks:0, section:false, entry:false, unreadable:0, unsupported:false},
+      blocks:0, section:false, entry:false, unreadable:0, unsupported:false, evidence:'declaration'},
   });
   assert.equal(referenceRequests, 1);
   const freshComparison = CallToolResultSchema.parse(await client.callTool({name:'compare', arguments:{
@@ -464,4 +465,140 @@ test('[PBT-44] protected preview URLs stay out of inspect and both compare input
     }
   }
   assert.equal(attempts.length, 0);
+});
+
+async function inspectWith(client: Client, args: Record<string,unknown>) {
+  const result = CallToolResultSchema.parse(await client.callTool({name:'inspect', arguments:args}));
+  assert.equal(result.isError,false);
+  return result.structuredContent as {incomplete:boolean; samples:Record<string,{
+    values:Record<string,unknown>; styles:Record<string,Record<string,unknown>>; missing:string[];
+    complete:boolean; unchecked?:Record<string,string>;
+  }>};
+}
+
+test('[PCEQ-60] inspect measures four border sides and corners with shorthand winners per width and default sources', async t => {
+  const {base,client} = await fixtureClient(t, () => `<style>
+    main {border:1px solid rgb(10, 20, 30);border-radius:4px}
+    @media (min-width:800px) {main {border-top-width:3px;border-top-left-radius:12px}}
+  </style><main><p>Text</p></main>`);
+  const region = await inspectWith(client, {url:base, region:'main', widths:[390,1280], include:['border','border-radius']});
+  assert.equal(region.incomplete,false);
+  for (const [width,top,corner] of [['390','1px','4px'],['1280','3px','12px']]) {
+    const sample = region.samples[width];
+    assert.equal(sample.complete,true);
+    assert.equal(sample.unchecked,undefined);
+    assert.equal(Object.keys(sample.values).length,16);
+    assert.partialDeepStrictEqual(sample.values, {
+      'border-top-width':top, 'border-right-width':'1px', 'border-bottom-width':'1px', 'border-left-width':'1px',
+      'border-top-style':'solid', 'border-left-style':'solid', 'border-bottom-color':'rgb(10, 20, 30)',
+      'border-top-left-radius':corner, 'border-top-right-radius':'4px', 'border-bottom-right-radius':'4px',
+      'border-bottom-left-radius':'4px',
+    });
+    assert.partialDeepStrictEqual(sample.styles['border-top-width'], {computed:top, evidence:'declaration',
+      declaration:{property:'border-top-width', value:top, selector:'main'}});
+    assert.partialDeepStrictEqual(sample.styles['border-left-style'], {evidence:'declaration',
+      declaration:{property:'border-left-style', value:'solid', selector:'main'}});
+  }
+  const child = await inspectWith(client, {url:base, region:'main', widths:[390], element:1, include:['border-top-style','border-top-width']});
+  assert.deepEqual(child.samples['390'].values, {'border-top-style':'none','border-top-width':'0px'});
+  const owner = child.samples['390'].styles['border-top-style'];
+  assert.equal(owner.evidence,'default');
+  assert.equal(owner.origin,'unknown');
+  assert.equal(owner.declaration,undefined);
+});
+
+test('[PCEQ-60] a border hidden by an ancestor at one width is unchecked there and measured at the other', async t => {
+  const {base,client} = await fixtureClient(t, () => `<style>
+    p {border:2px solid red}
+    @media (max-width:500px) {div {display:none}}
+  </style><main><div><p>Text</p></div></main>`);
+  const result = await inspectWith(client, {url:base, region:'main', widths:[390,1280], element:2, include:['border-width','color']});
+  assert.equal(result.incomplete,true);
+  const narrow = result.samples['390'];
+  assert.equal(narrow.complete,false);
+  assert.deepEqual(Object.keys(narrow.values),['color']);
+  assert.deepEqual(narrow.unchecked, Object.fromEntries(['top','right','bottom','left'].map(side =>
+    ['border-' + side + '-width','element-hidden'])));
+  assert(narrow.missing.includes('border-top-width: element hidden at this width'));
+  assert.equal(narrow.styles['border-top-width'],undefined);
+  const wide = result.samples['1280'];
+  assert.equal(wide.complete,true);
+  assert.partialDeepStrictEqual(wide.values, {'border-top-width':'2px','border-left-width':'2px'});
+});
+
+test('[PCEQ-61] separates proven border winners from logical and var() shorthand evidence', async t => {
+  const {base,client} = await fixtureClient(t, () => `<style>
+    main {border-left:1px solid; --edge:4px dashed; border-bottom:var(--edge); border-top:2px solid}
+    main {border-inline-start-width:5px}
+  </style><main></main>`);
+  const {samples} = await inspectWith(client, {url:base, region:'main', widths:[1280],
+    include:['border-left-width','border-bottom-width','border-top-width']});
+  const {values,styles} = samples['1280'];
+  assert.deepEqual(values, {'border-left-width':'5px','border-bottom-width':'4px','border-top-width':'2px'});
+  assert.partialDeepStrictEqual(styles['border-left-width'], {computed:'5px', evidence:'uncertain', reason:'logical-property', unsupported:true});
+  assert.equal(styles['border-left-width'].declaration,undefined);
+  assert.partialDeepStrictEqual(styles['border-bottom-width'], {computed:'4px', evidence:'uncertain', reason:'shorthand-variable'});
+  assert.partialDeepStrictEqual(styles['border-top-width'], {evidence:'declaration', declaration:{value:'2px'}});
+  assert.equal(styles['border-top-width'].reason,undefined);
+});
+
+test('[PCEQ-61] a missing element, selector or hidden side never reports a border match', async t => {
+  const {base,client,compare} = await fixtureClient(t, () => `<style>
+    p {border:1px solid red}
+    @media (max-width:500px) {p {display:none}}
+  </style><main><p>Text</p></main>`);
+  const absent = await inspectWith(client, {url:base, region:'main', widths:[390], element:99, include:['border-top-width']});
+  assert.equal(absent.incomplete,true);
+  assert.deepEqual(absent.samples['390'].values,{});
+  assert.deepEqual(absent.samples['390'].unchecked,{'border-top-width':'element-unavailable'});
+  const noMatch = CallToolResultSchema.parse(await client.callTool({name:'compare', arguments:{
+    referenceUrl:base, targetUrl:base, region:'main', targetRegion:'#absent', widths:[390],
+  }}));
+  assert.equal(noMatch.isError,true);
+  assert.equal(noMatch.structuredContent?.code,'no-match');
+  assert.equal(noMatch.structuredContent?.lines,undefined);
+  const first = await compare({referenceUrl:base + '/reference', targetUrl:base + '/target', region:'main', widths:[390,1280]});
+  const read = (element: string, property: string, sample: string) =>
+    compare({referenceHandle:first.handle, targetUrl:base + '/target', detail:{element, property, sample}});
+  const hidden = await read('paragraph1','border-top-width','390');
+  assert.partialDeepStrictEqual(hidden.detail, {status:'unchecked', reason:'element-hidden'});
+  const shown = await read('paragraph1','border-width','1280');
+  assert.partialDeepStrictEqual(shown.detail, {status:'match', longhands:{'border-top-width':{from:'1px', to:'1px', status:'match'}}});
+  const missing = await read('heading42','border-top-width','1280');
+  assert.equal(missing.detail,null);
+  assert.equal(missing.detailReason,'element-unavailable');
+});
+
+test('[PCEQ-60] compare reports border changes once per shorthand and a cached detail returns border fields', async t => {
+  let reads = 0;
+  const {base,compare} = await fixtureClient(t, path => {
+    if (path === '/target') reads++;
+    return path === '/target'
+      ? '<style>main{border:2px dashed rgb(0, 0, 0);border-radius:8px;color:red}</style><main><p>Text</p></main>'
+      : '<style>main{border:1px solid rgb(0, 0, 0);border-radius:2px}</style><main><p>Text</p></main>';
+  });
+  const targetUrl = base + '/target';
+  const first = await compare({referenceUrl:base + '/reference', targetUrl, region:'main', widths:[390,1440]});
+  const lines = JSON.stringify(first.lines);
+  assert.match(lines,/region0 border-width 1px -> 2px storefront_unlayered @all/);
+  assert.match(lines,/region0 border-style solid -> dashed/);
+  assert.match(lines,/region0 border-radius 2px -> 8px/);
+  assert.doesNotMatch(lines,/border-top-|border-color|border-\w+-color/);
+  const cached = await compare({referenceHandle:first.handle, targetUrl,
+    detail:{element:'region0', property:'border-top-width', sample:'390'}});
+  assert.deepEqual(cached.loads,{reference:0,target:0});
+  assert.equal(cached.referenceReads,0);
+  assert.partialDeepStrictEqual(cached.detail, {element:'region0', property:'border-top-width', from:'1px', to:'2px',
+    status:'different', owner:{computed:'2px', evidence:'declaration',
+      declaration:{property:'border-top-width', value:'2px', selector:'main'}}});
+  const radius = await compare({referenceHandle:first.handle, targetUrl,
+    detail:{element:'region0', property:'border-radius', sample:'1440'}});
+  assert.deepEqual(radius.loads,{reference:0,target:0});
+  const corners = (radius.detail as {status:string; longhands:Record<string,{to:string}>});
+  assert.equal(corners.status,'different');
+  assert.deepEqual(Object.values(corners.longhands).map(corner => corner.to),['8px','8px','8px','8px']);
+  const color = await compare({referenceHandle:first.handle, targetUrl,
+    detail:{element:'region0', property:'border-top-color', sample:'390'}});
+  assert.partialDeepStrictEqual(color.detail, {status:'match', from:'rgb(0, 0, 0)', to:'rgb(0, 0, 0)'});
+  assert.equal(reads,1);
 });

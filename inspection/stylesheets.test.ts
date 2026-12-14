@@ -24,7 +24,8 @@ function transport(t: TestContext, css: Record<string,string>) {
   return requests;
 }
 
-async function capture(t: TestContext, html: string, css: Record<string,string>, signed = true) {
+async function capture(t: TestContext, html: string, css: Record<string,string>, signed = true,
+  properties = ['color','font-weight','width']) {
   const browser = await chromium.launch({channel:'chrome'}).catch(() => chromium.launch({channel:'msedge'}));
   t.after(() => browser.close());
   const page = await browser.newPage();
@@ -41,7 +42,7 @@ async function capture(t: TestContext, html: string, css: Record<string,string>,
   });
   const samples: Record<string, Record<string, Owner>> = {};
   await readPage(page,'page',url,{region:'main',widths:[390,1280],signed},true,async ({key,probe}) => {
-    samples[key] = await explain(probe!, 'main', 0, ['color','font-weight','width']);
+    samples[key] = await explain(probe!, 'main', 0, properties);
     assert(await page.evaluate(() => [...document.styleSheets].every(sheet => !Object.hasOwn(sheet,'cssRules'))));
   });
   return {samples, requests, browserRequests};
@@ -135,4 +136,52 @@ test('[PBT-24] stops reading a stylesheet over one MiB', async t => {
   const url = 'https://cdn.example.org/large.css';
   transport(t, {[url]:' '.repeat(1024 * 1024 + 1)});
   await assert.rejects(publicStylesheet(url),/too large/);
+});
+
+const borders = ['border-top-width','border-top-style','border-top-color','border-left-width','border-top-left-radius'];
+
+test('[PCEQ-60] a cross-origin linked stylesheet wins border longhands from its shorthand with host attribution', async t => {
+  const sheet = 'https://cdn.example.org/PRIVATE-borders.css?token=PRIVATE';
+  const {samples,requests} = await capture(t,
+    '<style>main{border:1px solid red;border-radius:2px}</style><link rel="stylesheet" href="' + sheet + '">',
+    {[sheet]:'main{border-top:4px dashed rgb(0, 0, 255)} @media(min-width:800px){main{border-radius:6px}}'}, true, borders);
+  assert.equal(requests.length,1);
+  for (const [width,radius] of [['390','2px'],['1280','6px']]) {
+    const sample = samples[width];
+    assert.deepEqual(sample['border-top-width'].declaration,
+      {property:'border-top-width', value:'4px', selector:'main', layer:null, important:false});
+    assert.equal(sample['border-top-width'].computed,'4px');
+    assert.equal(sample['border-top-width'].stylesheetHost,'cdn.example.org');
+    assert.equal(sample['border-top-width'].origin,'store_stylesheet');
+    assert.equal(sample['border-top-width'].evidence,'declaration');
+    assert.equal(sample['border-top-style'].declaration?.value,'dashed');
+    assert.equal(sample['border-top-color'].computed,'rgb(0, 0, 255)');
+    assert.equal(sample['border-top-color'].stylesheetHost,'cdn.example.org');
+    // The page's own shorthand still owns the other sides.
+    assert.equal(sample['border-left-width'].declaration?.value,'1px');
+    assert(!sample['border-left-width'].stylesheetHost);
+    assert.equal(sample['border-top-left-radius'].computed,radius);
+    assert.equal(sample['border-top-left-radius'].stylesheetHost,width === '1280' ? 'cdn.example.org' : undefined);
+    for (const owner of Object.values(sample)) {
+      assert.equal(owner.unreadable,0);
+      assert(!owner.uncertain);
+    }
+  }
+  assert.doesNotMatch(JSON.stringify(samples),/PRIVATE|borders\.css/);
+});
+
+test('[PCEQ-61] an unreadable stylesheet leaves the readable border winner uncertain', async t => {
+  const blocked = 'https://blocked.example.org/PRIVATE.css';
+  const {samples} = await capture(t,
+    '<style>main{border:2px solid red}</style><link rel="stylesheet" href="' + blocked + '">', {}, true, borders);
+  for (const sample of Object.values(samples)) {
+    const width = sample['border-top-width'];
+    assert.equal(width.computed,'2px');
+    assert.equal(width.declaration?.value,'2px');
+    assert.equal(width.uncertain,true);
+    assert.equal(width.evidence,'uncertain');
+    assert.equal(width.reason,'unreadable-stylesheet');
+    assert.deepEqual(width.unreadableHosts,['blocked.example.org']);
+  }
+  assert.doesNotMatch(JSON.stringify(samples),/PRIVATE/);
 });

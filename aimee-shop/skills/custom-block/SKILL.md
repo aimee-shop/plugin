@@ -25,8 +25,16 @@ A button that adds a product to the cart is built in: the `cta` block with
 skill (`/aimee:content`).
 
 Prefer a fitting built-in or clean composition, then a registered custom
-type with a deployed renderer. Check authorable fields, behavior and CMS
-placement, using the
+type with a deployed renderer. Compose first: break the request into
+visible pieces, layout, mobile order, actions, dynamic data and reuse
+scope. If a near-fit block lacks a control, check its siblings, its allowed
+child slots and a shared parent. For example, a hero that takes one button
+becomes a `columns` block with an `image` in one column and a `heading`, a
+`text` and two `cta` blocks in the other, with `mobileOrder` setting which
+column stacks first. Content shared by several pages is one reusable
+section placed with `module` blocks, never a custom block per page. Never
+flatten a region into custom markup, HTML or CSS. Check authorable fields,
+behavior and CMS placement, using the
 [Content Blocks reference](https://docs.aimee.shop/docs/sdk/content/blocks)
 and the storefront's installed version. If an existing block fits, stop
 here: name the type and destination and use the `content` skill
@@ -34,8 +42,10 @@ here: name the type and destination and use the `content` skill
 visibility (step 4), not a duplicate. If the matching custom type has no
 deployed renderer, ask a developer to map and deploy that exact type.
 
-Only continue for a new editor-placeable component. Name the behavior or
-data shape the catalog cannot supply. For checkout or other code-owned
+Only continue for a new editor-placeable component. Name the best
+composition you checked and the exact behavior or data shape the catalog
+cannot supply. An incomplete catalog or definition read leaves support
+unverified: say so instead of building. For checkout or other code-owned
 behavior, use the `content` skill (`/aimee:content`) to route the request
 instead.
 

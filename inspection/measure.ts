@@ -21,6 +21,30 @@ const fields = [
   'position', 'grid-template-columns', 'grid-template-rows', 'column-count', 'flex-direction',
   'flex-wrap', 'align-items', 'align-self', 'justify-content', 'justify-items', 'object-fit', 'aspect-ratio',
 ];
+const sides = ['top', 'right', 'bottom', 'left'];
+const corners = ['top-left', 'top-right', 'bottom-right', 'bottom-left'];
+// Computed border longhands on four sides and four corners. Every sampled
+// node carries them, so compare and inspect read the same measurement.
+export const borderFields = [
+  ...['width', 'style', 'color'].flatMap(part => sides.map(side => 'border-' + side + '-' + part)),
+  ...corners.map(corner => 'border-' + corner + '-radius'),
+];
+fields.push(...borderFields);
+// Shorthand requests expand to the longhands the browser computes.
+const borderShorthands: Record<string, string[]> = {
+  'border': borderFields.filter(name => !name.endsWith('-radius')),
+  'border-width': borderFields.filter(name => name.endsWith('-width')),
+  'border-style': borderFields.filter(name => name.endsWith('-style')),
+  'border-color': borderFields.filter(name => name.endsWith('-color')),
+  'border-radius': borderFields.filter(name => name.endsWith('-radius')),
+  ...Object.fromEntries(sides.map(side => ['border-' + side, ['width', 'style', 'color'].map(part => 'border-' + side + '-' + part)])),
+};
+export function expandProperty(name: string) {
+  return Object.hasOwn(borderShorthands, name) ? borderShorthands[name] : [name];
+}
+export const isBorderField = (name: string) => borderFields.includes(name);
+// Measured on every sampled node, so an absent value is a gap, not a change.
+export const isComputedField = (name: string) => fields.includes(name);
 export type Value = string | number | boolean;
 const layoutFields = ['position','top','left','right','bottom','width','height',
   'margin-top','margin-left','padding-top','padding-left','row-gap','column-gap'];

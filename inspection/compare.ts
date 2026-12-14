@@ -1,4 +1,4 @@
-import { explain, inspector, type NodeSample, type Owner, type Sample, type Value } from './measure.ts';
+import { expandProperty, explain, inspector, isBorderField, isComputedField, type NodeSample, type Owner, type Sample, type Value } from './measure.ts';
 import { sharesSource, traceShift, type Trace } from './layout.ts';
 
 export type Intent = {
@@ -7,6 +7,11 @@ export type Intent = {
   renamed?: [number, number][];
 };
 type Evidence = { element: string; property: string; from?: Value; to?: Value; owner?: Owner; trace?: Trace };
+// match and different compare two measured values. unchecked means a side
+// has no verified value, so the property is neither a match nor a change.
+export type Check = 'match' | 'different' | 'unchecked';
+export type Unchecked = 'element-unmatched' | 'element-hidden' | 'property-unavailable' | 'width-unavailable' | 'layout-unstable';
+type Detail = Evidence & {status?: Check; reason?: Unchecked; longhands?: Record<string, Detail>};
 export type Comparison = {
   matched: number;
   subregions: number;
@@ -21,12 +26,45 @@ function reported(property: string, value?: Value) {
   return value !== undefined && ['font-family', 'destination'].includes(property) ? 'withheld' : value;
 }
 
-export function detail(result: Comparison, element: string, property: string): Evidence | undefined {
-  const change = result.changes.find(c => c.element === element && c.property === property);
-  if (change) return structuredClone(change);
+// Sample-level gaps that leave every value at this width unverified.
+const sampleGaps: [string, Unchecked][] = [['viewport mismatch','width-unavailable'],
+  ['requested width unavailable','width-unavailable'],['fonts/layout timeout','layout-unstable']];
+
+function check(result: Comparison, pair: [NodeSample | undefined, NodeSample | undefined] | undefined, property: string) {
+  const [a, b] = pair ?? [];
+  if (!a || !b) return {status:'unchecked', reason:'element-unmatched'} as const;
+  // A hidden element still has computed borders, but none are painted.
+  if (isBorderField(property) && !(a.values.visible && b.values.visible)) return {status:'unchecked', reason:'element-hidden'} as const;
+  const gap = sampleGaps.find(([text]) => result.missing.includes(text));
+  if (gap) return {status:'unchecked', reason:gap[1]} as const;
+  if (!Object.hasOwn(a.values, property) || !Object.hasOwn(b.values, property)) {
+    // Optional values such as a link destination can legitimately disappear.
+    return isComputedField(property) ? {status:'unchecked', reason:'property-unavailable'} as const : {status:'different'} as const;
+  }
+  return {status:a.values[property] === b.values[property] ? 'match' : 'different'} as const;
+}
+
+export function detail(result: Comparison, element: string, property: string): Detail | undefined {
+  const longhands = expandProperty(property);
+  if (longhands.length > 1) {
+    const sides = Object.fromEntries(longhands.flatMap(name => {
+      const side = detail(result, element, name);
+      return side ? [[name, side]] : [];
+    }));
+    if (!Object.keys(sides).length) return;
+    const states = Object.values(sides).map(side => side.status);
+    const status: Check = states.length < longhands.length || states.includes('unchecked') ? 'unchecked'
+      : states.includes('different') ? 'different' : 'match';
+    const reason = status === 'unchecked'
+      ? Object.values(sides).find(side => side.reason)?.reason ?? 'property-unavailable' : undefined;
+    return {element, property, status, ...(reason && {reason}), longhands:sides};
+  }
   const pair = result.pairs.get(element);
+  const change = result.changes.find(c => c.element === element && c.property === property);
+  if (change) return {...structuredClone(change), ...(pair && check(result, pair, property))};
   if (!pair || !pair.some(n => n && Object.hasOwn(n.values, property))) return;
-  return {element, property, from: reported(property, pair[0]?.values[property]), to: reported(property, pair[1]?.values[property])};
+  return {element, property, from: reported(property, pair[0]?.values[property]), to: reported(property, pair[1]?.values[property]),
+    ...check(result, pair, property)};
 }
 
 // Keep cached page samples intact. Compare and detail child coordinates in
@@ -104,6 +142,9 @@ export async function compareSample(
       if (node.values[key] === other.values[key]) return false;
       if (!node.values.visible && !other.values.visible && !['link','destination'].includes(key)) return false;
       if (node.label !== other.label && ['width','available'].includes(key)) return false;
+      // A side without a border paints neither its style nor its color.
+      const side = /^border-(top|right|bottom|left)-(?:style|color)$/.exec(key)?.[1];
+      if (side && [node,other].every(n => n.values['border-' + side + '-width'] === '0px')) return false;
       return true;
     });
     const owners: Record<string,Owner> = probe ? await explain(probe,region,other.ordinal,properties) : {};
@@ -267,6 +308,34 @@ function insetImage(result: Comparison) {
     ' same positioning area, ' + to['object-fit'] + ' at ' + to['object-position']};
 }
 
+// Report one shorthand line when all four sides or corners change alike.
+// Detail still accepts each longhand, or the shorthand for all four.
+function collapseSides(changes: Evidence[]) {
+  const families = new Map<string, Evidence[]>();
+  const family = (property: string) => {
+    const corner = /^border-(?:top|bottom)-(?:left|right)-radius$/.test(property);
+    const side = /^border-(?:top|right|bottom|left)-(width|style|color)$/.exec(property);
+    return corner ? 'border-radius' : side ? 'border-' + side[1] : undefined;
+  };
+  for (const change of changes) {
+    const name = family(change.property);
+    if (!name) continue;
+    const key = JSON.stringify([change.element, name, change.from, change.to, change.owner?.origin, change.owner?.uncertain]);
+    if (!families.has(key)) families.set(key, []);
+    families.get(key)!.push(change);
+  }
+  const merged = new Map<Evidence, Evidence | undefined>();
+  for (const group of families.values()) {
+    if (group.length !== 4) continue;
+    group.forEach((change, index) => merged.set(change, index ? undefined : {...change, property:family(change.property)!}));
+  }
+  return changes.flatMap(change => {
+    if (!merged.has(change)) return [change];
+    const replacement = merged.get(change);
+    return replacement ? [replacement] : [];
+  });
+}
+
 export function summary(results: Map<string,Comparison>) {
   const byElement = new Map<string, Omit<Finding,'role'|'ordinals'> & {element: string}>();
   const leaders = new Set<string>();
@@ -297,7 +366,7 @@ export function summary(results: Map<string,Comparison>) {
     }
     const inset = insetImage(result);
     if (inset) note(inset.description);
-    for (const change of result.changes) {
+    for (const change of collapseSides(result.changes)) {
       if (lead && change.trace && change.element.replace(/\d+$/, '') !== lead.element.replace(/\d+$/, '')) continue;
       const {element,property,from,to,owner} = change;
       if (inset && ((element === inset.image && property === 'extra') ||

@@ -1,7 +1,7 @@
 # Decision tree steps 1, 4, 5 and 6
 
 Detail for the steps in `SKILL.md` step 4. Steps 2 and 3 are in
-`style-mapping.md`.
+`style-mapping.md`. Tell the user which step you chose and why.
 
 1. **Existing content.** The change is text, an image, a link, the order or
    structure of blocks, or a new block built from built-in blocks, in a
@@ -13,6 +13,53 @@ Detail for the steps in `SKILL.md` step 4. Steps 2 and 3 are in
    for fields and usage, not as proof of what is available on this store.
    Say where it goes: a reusable section for shared content, a product
    template for a product page layout, a page for a one-off.
+
+   Keep an edit to one existing block simple. Compose when a region needs
+   more than one block gives, before steps 4 to 6:
+   - Break the region into visible pieces (image, heading, text, buttons),
+     layout, mobile order, actions and links, dynamic data and reuse scope
+     (one page or several).
+   - Check the selected store's definitions for each piece: allowed
+     contexts, supported fields, the parent's child slots, and other
+     placements of any shared parent. If a near-fit block lacks a control,
+     check its siblings, its allowed child slots and a shared parent before
+     leaving step 1.
+   - One use: an inline layout on that page. The same content on several
+     pages: one reusable section built from standard blocks, placed by a
+     `module` block on each page. Never a section per page. A `module`
+     cannot go inside a section; check each block's contexts.
+   - Before writing, run the pre-write checks in `target.md` and map the
+     proposed parent, ordered children, slots and section references to the
+     scoped definitions. After writing, read back the draft tree and check
+     links, order and visibility at mobile and desktop widths.
+   - Never flatten the region into custom markup, or into HTML or CSS in a
+     `code` or `embed` block.
+   - Example: "Add a promo region with an image, a heading, text and two
+     buttons" when the store's `hero` definition takes one CTA: do not drop
+     a button and do not ask for a custom block or a developer. Place a
+     `columns` block on that page. First column: an `image`. Second column:
+     a `heading`, a `text` and two `cta` blocks, one per destination. With
+     the image in the first column it stacks first on mobile; if the image
+     sits in the last column on desktop, set `mobileOrder` to `reverse`.
+     Check `stackBelow`. Read back the draft tree, both button links and
+     the stacked and side-by-side order.
+   - Example: "Show the same delivery message, image and link on the home
+     page and the shipping page": search `sections` for an existing section
+     with that content and read its uses (`cms.entries.usage`) before
+     reusing it. Otherwise build one section from `image`, `text` and `cta`
+     blocks and place it with a `module` block on each page. Make one draft
+     edit to the section and check that both pages show it and nothing else
+     changed. A change for one page only must not alter every placement:
+     style that page's `module` placement, or, after the user agrees, put
+     inline blocks on that page in place of its `module`. Do not edit the
+     shared section for it.
+   - Example: "Add a Continue Shopping link to the cart and update totals
+     when shoppers change quantity" on a store with an older cart
+     definition: read the cart blocks with `cms.blocks.get`. Set the link
+     through the field the store's definition lists, read it back and
+     report that automatic quantity updates are not available on this
+     store. Do not hold the supported edit for the missing one. The cart
+     and checkout are payment pages: no block CSS and no stylesheet rules.
    - Header chrome (sign in, sign up, menu, search, cart, logo) is blocks in
      the store's header section. Restoring sign in and sign up is an
      `account_menu` block there, or `showSignUp` on the one that exists. The
@@ -41,7 +88,11 @@ Detail for the steps in `SKILL.md` step 4. Steps 2 and 3 are in
 
 4. **Custom block.** An editor-placeable component that the catalog cannot
    provide: new markup or behavior, with editors owning the values and
-   placement. Reuse a registered custom type first if its schema and
+   placement. Before this step, read the complete catalog (follow every
+   `catalog_cursor`, `cms-reads.md`), name the best composition from step 1
+   and the exact behavior it cannot provide. An incomplete or unavailable
+   catalog or definition read leaves support unverified: say so and do not
+   escalate on it. Reuse a registered custom type first if its schema and
    deployed renderer fit. A hidden match is not selectable: discuss showing
    it in the picker and get approval; do not create a duplicate. If a
    matching registered type lacks a renderer, ask a developer to map and

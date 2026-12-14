@@ -540,3 +540,32 @@ test("[PBT-44] protected previews and unreliable layouts use the existing browse
   assert.match(guide, /unreliable.*page-error.*existing browser or mark those checks unverified.*same `accessId`.*approved origin.*access-unavailable/);
   assert.match(guide, /`compare`.*`targetUrl` only for a public, token-free preview/);
 });
+
+test("[PCEQ-61] visual work separates measured values, winning rules and CMS controls and retries a missing target once", () => {
+  assert.match(visual, /measured value is the computed style.*winning declaration is the rule.*proven by browser or helper evidence.*supported CMS edit is a control in the selected store's definition/);
+  assert.match(visual, /not found.*nearest parent or CMS part already verified.*retry once.*report the element as missing.*Never guess selectors in a loop or rerun the whole comparison/);
+  assert.match(visual, /no value at a width is unverified there, not a match/);
+});
+
+test("[PCEQ-62] browser sign-in is reused per origin and stops on denial, expiry or a remaining gate", () => {
+  assert.match(visual, /Ask once per origin for the task and reuse that signed-in browser.*declines, the sign-in expires or a gate remains, stop those checks and mark them unverified.*Never look up, type or store credentials.*Never repeat a denied action or switch tools/);
+  const preview = flatten(refText("write-and-publish.md"));
+  assert.match(preview, /confirm the page shows the draft.*change only the draft has.*If nothing tells draft from live, say so/);
+  assert.match(preview, /exactly what you checked in the saved draft.*rendered page is unverified.*Never publish to preview/);
+});
+
+test("[PCEQ-62] publish approval names the exact current scope and never retries a denial", () => {
+  const checks = flatten(refText("publish-checks.md"));
+  assert.match(checks, /cms\.entries\.check.*for each entry/);
+  assert.match(checks, /Re-read each entry's draft.*every change it holds.*not made in this task.*Never drop or publish them silently/);
+  assert.match(checks, /what was verified.*still differs or is unverified.*exact entries and changes that would go live/);
+  assert.match(checks, /later turn.*draft changed after the check or the yes, check it again and ask again/);
+  assert.match(checks, /denied or refused call ends the attempt.*another tool or method/);
+});
+
+test("[PCEQ-60] inspection guide treats incomplete border checks as unverified and claims winners only from declarations", () => {
+  const guide = flatten(refText("inspection.md"));
+  assert.match(guide, /`border`, `border-width`, `border-style`, `border-color` or `border-radius`/);
+  assert.match(guide, /`ok` is not a verified check.*`incomplete` is true.*`unchecked` property and its reason as unverified/);
+  assert.match(guide, /`owner\.evidence` is `declaration`.*`default`.*`uncertain`.*`status` of `unchecked` is never a match/);
+});
