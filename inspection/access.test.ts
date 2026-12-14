@@ -4,9 +4,17 @@ import { test, type TestContext } from 'node:test';
 import { chromium, type LaunchOptions } from 'playwright-core';
 import { AccessUnavailable, StorefrontAccess } from './access.ts';
 import { PageReadError } from './read-page.ts';
+import { InputError, publicAsset } from './site-egress.ts';
 
 const url = 'https://127.0.0.1:4433/store';
 const signal = new AbortController().signal;
+
+test('[PBT-43] public asset reads cannot reuse private site access or URL credentials', async () => {
+  for (const asset of ['https://127.0.0.1:4433/styles.css', 'https://[::1]/image.svg',
+    'https://user:pass@example.com/font.ttf', 'http://example.com/image.jpg', 'https://admin.aimee.shop/style.css']) {
+    await assert.rejects(publicAsset(asset, new URL(url).origin, signal), InputError);
+  }
+});
 
 // Simulate the browser lifecycle without a desktop. The ZIP smoke test
 // exercises the same transitions with a real browser and HTTPS form.

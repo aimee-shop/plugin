@@ -1,9 +1,9 @@
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { chromium, type BrowserContext, type LaunchOptions, type Page, type Route } from 'playwright-core';
-import { siteEgress } from './site-egress.ts';
-import { isHttpRead, isLocalRead } from './capture.ts';
+import { chromium, type BrowserContext, type LaunchOptions, type Page } from 'playwright-core';
+import { publicAsset, siteEgress } from './site-egress.ts';
+import { isHttpRead, isLayoutAsset, isLocalRead } from './capture.ts';
 
 const removeProfile = (path: string) => rm(path, {recursive:true, force:true, maxRetries:3});
 
@@ -105,9 +105,11 @@ export async function openStorefront(url: string, signal: AbortSignal, onClosed:
   }
 
   const owned = browser;
+  const assets = new AbortController();
   let closing: Promise<void> | undefined;
   function close() {
     if (!closing) {
+      assets.abort();
       egress.close();
       closing = owned.close().catch(() => {});
     }
@@ -124,9 +126,20 @@ export async function openStorefront(url: string, signal: AbortSignal, onClosed:
     page.once('close', onClosed);
     owned.once('disconnected', onClosed);
     let interactive = true;
-    await context.route('**/*', route => {
+    await context.route('**/*', async route => {
       const request = route.request();
       const destination = new URL(request.url());
+      if (destination.origin !== origin && request.method() === 'GET' && isLayoutAsset(request)) {
+        try {
+          const headers = request.headers();
+          const cors = request.resourceType() === 'font' || headers.origin || headers['sec-fetch-mode'] === 'cors';
+          const asset = await publicAsset(request.url(), cors ? origin : undefined, assets.signal);
+          await route.fulfill(asset);
+        } catch {
+          await route.abort().catch(() => {});
+        }
+        return;
+      }
       const allowed = destination.origin === origin && !destination.username && !destination.password &&
         (isHttpRead(request) || (interactive && request.method() === 'POST'));
       return allowed ? route.continue() : route.abort();

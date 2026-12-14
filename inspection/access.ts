@@ -94,14 +94,14 @@ export class StorefrontAccess {
   }
 
   async read<T>(url: string, id: string | undefined, signal: AbortSignal,
-                run: (page: Page) => Promise<T>) {
+                run: (page: Page, signed: boolean) => Promise<T>) {
     this.check(id);
     const session = id ? this.session : undefined;
     const origin = new URL(url).origin;
     if (session && this.matches(id, url)) {
       if (!session.confirmed && session.url !== url) throw new AccessUnavailable();
       try {
-        const result = await session.window.read(run);
+        const result = await session.window.read(page => run(page, true));
         this.check(id);
         session.confirmed = true;
         return result;
@@ -112,7 +112,7 @@ export class StorefrontAccess {
       }
     }
     try {
-      return await withReadOnlyPage(url, run, {signal});
+      return await withReadOnlyPage(url, page => run(page, false), {signal});
     } catch (error) {
       if (error instanceof PageReadError) error.site = origin;
       if (error instanceof PageReadError && error.status === 'access-required' && !signal.aborted) {

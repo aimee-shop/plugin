@@ -12,18 +12,20 @@ import { AccessUnavailable, StorefrontAccess } from './access.ts';
 
 const MAX_WIDTHS = 16;
 const DEFAULT_PROPERTIES = ['width', 'height', 'visible', 'overflow', 'display', 'font-size', 'color'];
+const urlGuidance = 'Use an HTTP or HTTPS page URL without credentials, codes or signed links. ' +
+  'Open protected previews (?preview=) in the existing browser.';
 const pageUrl = z.string().trim().max(4096).refine(
   value => {
     try {
       const url = new URL(value);
-      const sensitive = /(?:token|passw(?:or)?d|secret|signature|^auth|credential|session|api[_-]?key|^(?:key|sig|code|jwt)$)/i;
+      const sensitive = /(?:token|passw(?:or)?d|secret|signature|^auth|credential|session|api[_-]?key|^(?:key|sig|code|jwt|preview)$)/i;
       const fragment = new URLSearchParams(url.hash.slice(1).split('?').pop());
       return isHttpPage(url) && ![...url.searchParams.keys(), ...fragment.keys()].some(key => sensitive.test(key));
     }
     catch { return false; }
   },
-  'Use an HTTP or HTTPS page URL without credentials, codes or signed links.',
-).describe('User-named HTTP or HTTPS page URL without credentials, codes or signed links.');
+  urlGuidance,
+).describe(urlGuidance);
 const regionSelector = z.string().trim().min(1).max(500).describe('CSS selector matching one region.');
 const viewportWidths = z.array(z.number().int().min(1).max(8192)).min(1).max(MAX_WIDTHS)
   .describe('CSS viewport widths. Defaults to 390 and 1440.');
@@ -124,7 +126,7 @@ export function createInspectionServer() {
   }, ({accessId:id, url, region, widths, element, include}, {signal}) => run(signal, id, async () => {
     const samples = new Map<string, Sample>();
     const evidence = new Map<string, unknown>();
-    const loads = await access.read(url, id, signal, reference => readPage(reference, 'page', url, {region, widths}, true,
+    const loads = await access.read(url, id, signal, (reference, signed) => readPage(reference, 'page', url, {region, widths, signed}, true,
       async ({key, sample, probe}) => {
         samples.set(key, sample);
         const missing = [...sample.missing];
@@ -187,12 +189,12 @@ export function createInspectionServer() {
     const targetWidths = cached?.widths ?? new Set<number>();
     // A failed refresh must not make earlier evidence look current.
     if (saved && !cached) saved.target = undefined;
-    const referenceLoads = referenceUrl ? await access.read(referenceUrl, reference.signed ? id : undefined, signal, page => readPage(
-      page, 'reference', referenceUrl, {region:reference.region, widths}, false,
+    const referenceLoads = referenceUrl ? await access.read(referenceUrl, reference.signed ? id : undefined, signal, (page, signed) => readPage(
+      page, 'reference', referenceUrl, {region:reference.region, widths, signed}, false,
       async ({key, sample}) => { reference.samples.set(key, sample); },
     )) : 0;
-    const targetLoads = cached ? 0 : await access.read(targetUrl, reference.signed ? undefined : id, signal, page => readPage(
-      page, 'target', targetUrl, {region:selector, widths:[...reference.samples.keys()].map(Number)}, true,
+    const targetLoads = cached ? 0 : await access.read(targetUrl, reference.signed ? undefined : id, signal, (page, signed) => readPage(
+      page, 'target', targetUrl, {region:selector, signed, widths:[...reference.samples.keys()].map(Number)}, true,
       async ({key, sample, probe}) => {
         targetWidths.add(sample.width);
         results.set(key, await compareSample(reference.samples.get(key)!, sample, selector, {}, probe));
