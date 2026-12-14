@@ -38,6 +38,13 @@ rules yourself.
 - If `cms.entries.check` is not in `list_sdk_methods`, say so, publish with
   the confirmation, and report any refusal or warnings from the publish.
 
+On Claude Code a local hook blocks a publish call when an entry has no
+`cms.entries.check` read since the last edit. That block is a missing step,
+not a user denial. Finish the edits, read the check for each entry, report
+it, get the user's yes, then publish once. Do not resend the same blocked
+call. If `cms.entries.check` is not in `list_sdk_methods`, the hook lets the
+publish through: say that the check is unavailable.
+
 ## Ask for approval of the exact scope
 
 Publishing a draft makes everything in it live. Before asking:

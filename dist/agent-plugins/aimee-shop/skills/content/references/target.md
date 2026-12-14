@@ -87,8 +87,11 @@ only what is missing.
    fetch it once. Each field you send is in the selected store's
    definition for that block type. Never send a write to find out whether
    a field or method works.
-4. **Child slots and contexts.** Each new child goes in a slot its parent
-   lists, and each block type is allowed in that context. A `module`
+4. **Child slots and contexts.** Each new child goes in a slot its
+   parent lists, and each block type is allowed in that context. A tree is
+   at most 3 levels deep (a root block and two levels of children); count
+   the levels before you send it and drop any wrapper `container` that adds
+   no layout. A reusable section starts a new count. A `module`
    cannot go inside a section.
 5. **Shared impact.** The section's usage count, and whether the user
    chose "everywhere" or "only this page".

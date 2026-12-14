@@ -160,10 +160,10 @@ unless you have new information. On long runs, post a one-line progress update.
 For visual work, try block CSS on the page before writing it when possible.
 Use one change set and at most one correction before saving each block once.
 
-For entries, draft and share the preview if available
-(`cms.entries.generatePreviewToken`) and run `cms.entries.check`
-(`references/publish-checks.md`) before publishing. Product, cart and checkout
-pages have no preview. Say so. For visual edits verify the preview against
+For entries, finish every edit, run `cms.entries.check`
+(`references/publish-checks.md`), then share the preview if available
+(`cms.entries.generatePreviewToken`). A later edit makes both stale: rerun
+them. Product, cart and checkout pages have no preview. Say so. For visual edits verify the preview against
 the request and any retained reference. Report remaining differences and
 stop. Never claim a match while any remain or save a second speculative draft.
 Give precise steps for missing checks. Await results before publishing.

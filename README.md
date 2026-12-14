@@ -173,9 +173,12 @@ Runs on your machine:
   the site itself. Access ends with the task or after inactivity.
 - Skills and agents are Markdown instructions the agent follows. In Claude
   Code, a local shell or PowerShell hook checks skill and Aimee SDK calls.
-  It creates an empty directory named for the session in temporary storage
-  to show at most one content reminder. It sends no data over the network
-  and makes no permission decisions.
+  It keeps a few ids (loaded skill, edited, checked and previewed entry ids)
+  in a folder named for the session in temporary storage. It shows at most
+  one content reminder, blocks a CMS or theme edit until the content skill
+  has loaded, blocks block trees nested deeper than the store allows, and
+  blocks a publish with no current draft check. It sends no data over the
+  network and stores no tokens, links or store content.
 - Commands a skill has the agent run, in your project directory, when you ask
   for that workflow: `build-storefront` downloads the public storefront
   starter (`aimee-shop/storefront-starter`, tag `v0.1.2`, from github.com by
@@ -239,7 +242,7 @@ what to check.
 
 ## Status
 
-Current version is **0.0.51**. If a client still has a 0.5.x Aimee pack
+Current version is **0.0.52**. If a client still has a 0.5.x Aimee pack
 cached, reinstall; 0.0.x is not an older 0.5 release.
 
 This repository is a source install. It does not imply a listing in any
