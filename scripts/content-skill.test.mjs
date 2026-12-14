@@ -233,9 +233,9 @@ test("[PCEQ-32] visual work is bounded: one measure per width, one change set, o
   assert.doesNotMatch(flatten(refText("visual-changes.md")), /until it does what was asked/);
 });
 
-test("[PCEQ-20] the content skill reads the catalog only to choose a block type to add and uses cms.blocks.get for an existing block", () => {
+test("[PCEQ-20] the content skill reads the catalog for type selection and structural edits and uses cms.blocks.get for an existing block", () => {
   const flat = flatten(skill);
-  assert.match(flat, /Use `cms\.blocks\.catalog` directly only to choose a block type to add/);
+  assert.match(flat, /Use `cms\.blocks\.catalog` to choose a type or check a structural edit/);
   assert.match(flatten(refText("target.md")), /`cms\.blocks\.get`, which returns its type fields/);
 });
 
@@ -576,13 +576,13 @@ test("[PCEQ-62] a draft change is finished, checked, previewed and verified in t
 
 test("[PCEQ-57] a hook block names a missing step; the call is made once after it is done", () => {
   const write = flatten(refText("write-and-publish.md"));
-  assert.match(write, /skill is loaded before a CMS or theme edit, no block tree nests deeper than 3 levels, and a publish has a current draft check for each entry.*not a user denial: do the step, then make the call once/);
+  assert.match(write, /skill is loaded before a CMS or theme edit, nested adds carry an explicit target, and a publish has a current draft check for each entry.*not a user denial: do the step, then make the call once/);
   const checks = flatten(refText("publish-checks.md"));
   assert.match(checks, /blocks a publish call when an entry has no `cms\.entries\.check` read since the last edit.*Do not resend the same blocked call.*check is unavailable/);
 });
 
 test("[PCEQ-58] a composition counts its levels before it is sent", () => {
-  assert.match(flatten(refText("target.md")), /at most 3 levels deep \(a root block and two levels of children\).*count the levels before you send it.*wrapper `container` that adds no layout.*reusable section starts a new count/);
+  assert.match(flatten(refText("target.md")), /composition\.md.*Check active limits.*before you send anything.*reusable section starts a new count/);
 });
 
 test("[PCEQ-60] inspection guide treats incomplete border checks as unverified and claims winners only from declarations", () => {

@@ -61,8 +61,9 @@ Detail for the steps in `SKILL.md` step 4. Steps 2 and 3 are in
      store. Do not hold the supported edit for the missing one. The cart
      and checkout are payment pages: no block CSS and no stylesheet rules.
    - Header chrome (sign in, sign up, menu, search, cart, logo) is blocks in
-     the store's header section. Restoring sign in and sign up is an
-     `account_menu` block there, or `showSignUp` on the one that exists. The
+     the store's header section. For sign in and sign up, check
+     `account_menu` and its display mode. Follow `composition.md` for
+     dropdowns. Use `showSignUp` only where defined and applicable. The
      promo bar is a promo banner block: its color is that block's own
      fields, not a Branding color.
    - Visibility driven by a store feature (a reviews link while reviews are

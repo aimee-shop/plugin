@@ -112,3 +112,74 @@ test("[PCEQ-59] a shared delivery promise is one section placed twice; one-page 
   assert.match(ref("target.md"), /A `module`\s+cannot go inside a section/);
   assert.match(customBlock, /one reusable section placed with `module` blocks, never a custom block per page/);
 });
+
+const composition = ref("composition.md");
+
+test("[BCMP-02] clearing an optional account panel preserves the empty list on readback", () => {
+  assertInOrder(composition, [
+    "Use insertion defaults only for new blocks", "Preserve explicit empty optional lists",
+    "Keep required triggers populated", "Never replace a parent to change one child",
+    "Read back the draft", "empty lists and untouched siblings",
+  ]);
+});
+
+test("[BCMP-03] stop for the wrong country, context or ambiguous owner and refuse payment page CSS", () => {
+  assertInOrder(composition, [
+    "country, language, page context and draft owner", "Stop on a mismatch or ambiguous owner",
+    "required parts", "minItems", "maxItems", "allowedTypes", "restrictions.childOnly",
+    "explicit permission on its immediate slot", "Never use it at root",
+  ]);
+  assert.match(ref("target.md"), /Cart and checkout pages refuse block CSS and the store stylesheet/);
+});
+
+test("[BCMP-09] reuse a named guest menu without copying its country-specific links", () => {
+  assertInOrder(composition, [
+    "published handle and country rules", "cms.navigation.list", "cms.navigation.getTree",
+    "account_links", "content.menuHandle", "guest panel", "Keep the reference",
+    "approved changes across its uses", "separate approved menu",
+  ]);
+});
+
+test("[BCMP-10] find the second row past an empty first area and re-resolve after stale revisions", () => {
+  assertInOrder(composition, [
+    "cms.blocks.get", "query.version", "draft", "block.id", "slots[].path", "including empty lists",
+    "Send zero only for a confirmed match", "first column may be empty", "content.columns[1].blocks",
+    "returned index even if it differs", "signedInTrigger", "signedInPanel", "signedOutTrigger", "signedOutPanel",
+    "data.parentBlockId", "data.slotIndex", "data.expectedSlotRevision", "slotRevision",
+    "options.catalogRevision", "effectiveRevision", "On conflict", "identify the owner and row again",
+    "Never replay a stale request",
+  ]);
+});
+
+test("[BCMP-11] a missing capability stops a move before writing and restored branches count", () => {
+  assertInOrder(composition, [
+    "cms.capabilities", "blockCompositionMaxDepth", "blockCompositionMaxNodes",
+    "either limit is missing", "stop the structural edit", "moved, copied or restored subtree",
+    "Root depth is 1", "destination parent depth", "excluding the section document, slot names",
+    "never exceed 200 nodes", "stop before writing",
+  ]);
+});
+
+test("[BCMP-13] a custom article reader can keep its own markup and dependencies", () => {
+  assert.match(composition, /host's markup.*structured values or use defaults without React, Aimee CSS, the blocks package or a page template/);
+});
+
+test("[BCMP-14] a code-owned page with an optional CMS header retains host actions", () => {
+  assertInOrder(composition, ["code-owned page with a CMS header", "If absent, keep the host fallback",
+    "routing, identity, layout, calculations and commerce actions with the host"]);
+});
+
+test("[BCMP-15] independent articles and a footer shared by a page and product template", () => {
+  assertInOrder(composition, [
+    "collection of articles groups distinct entries", "page and a product template", "module",
+    "same shared footer", "section draft, nested children and all placements",
+    "source publication reaches both", "product binding", "repoint only that placement",
+  ]);
+  assert.match(ref("write-and-publish.md"), /preview supported placements.*Report unverified states/);
+  assert.match(ref("publish-checks.md"), /separate publish approval.*Draft edit approval alone never authorizes publication/);
+});
+
+test("[BCMP-16] preserve nested styles and isolate preview and shopper choices", () => {
+  assertInOrder(composition, ["active Branding and per-block settings before suggesting CSS",
+    "nested style scope", "published stylesheet reference", "shopper choices and preview data out of shared published content"]);
+});

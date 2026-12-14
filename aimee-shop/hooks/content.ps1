@@ -16,27 +16,6 @@ function Find-Prop($n, $name, $list) {
     }
   }
 }
-# Block nesting: a typed object is a block, its children are content.blocks.
-function Get-Height($n, $key) {
-  if ($n -is [array]) {
-    $m = 0
-    foreach ($x in $n) { $h = Get-Height $x ''; if ($h -gt $m) { $m = $h } }
-    return $m
-  }
-  if ($n -isnot [pscustomobject]) { return 0 }
-  $names = @($n.PSObject.Properties.Name)
-  if ($key -eq 'content') {
-    if ($names -contains 'blocks') { return (Get-Height $n.blocks 'blocks') }
-    return 0
-  }
-  if ($names -contains 'type' -and $n.type -is [string]) {
-    if ($names -contains 'content') { return (1 + (Get-Height $n.content 'content')) }
-    return 1
-  }
-  $m = 0
-  foreach ($p in $n.PSObject.Properties) { $h = Get-Height $p.Value $p.Name; if ($h -gt $m) { $m = $h } }
-  return $m
-}
 try {
   $e = [Console]::In.ReadToEnd() | ConvertFrom-Json
   $sid = [string]$e.session_id
@@ -98,9 +77,18 @@ try {
       exit 0
     }
     if ($kind -notin 'write', 'destructive') { exit 0 }
-    $hgt = Get-Height $in ''
-    if ($hgt -gt 3) {
-      Write-Deny "This call nests blocks $hgt levels deep. A store allows 3 (a root block plus two levels of children), and a reusable section starts a new count. Nothing was sent. Remove the extra wrapper or move the inner group into a reusable section placed with a module block, then send it again."
+    if ($method -eq 'cms.entries.addBlock') {
+      if ($a -is [array]) { $data = $a[1]; $options = $a[2] }
+      else { $data = $a.data; $options = $a.options }
+      $nested = $data.PSObject.Properties.Name -match '^(parentBlockId|slotIndex|expectedSlotRevision)$'
+      if ($nested -and (
+        $data.parentBlockId -isnot [string] -or !$data.parentBlockId.Trim() -or
+        ($data.slotIndex -isnot [int] -and $data.slotIndex -isnot [long]) -or $data.slotIndex -lt 0 -or
+        $data.expectedSlotRevision -isnot [string] -or !$data.expectedSlotRevision.Trim() -or
+        $options.catalogRevision -isnot [string] -or !$options.catalogRevision.Trim()
+      )) {
+        Write-Deny "Nested adds need parentBlockId, slotIndex, expectedSlotRevision and catalogRevision. Read the draft parent and catalog again. Nothing was sent."
+      }
     }
     if ($publish -and $script:ids.Count -gt 0 -and !(Test-Path $nocheck)) {
       $ok = @{}

@@ -80,7 +80,7 @@ For an existing block, prefer `inspect_cms` after identifying the content
 owner or narrowing the search (`references/target.md`). Reuse its evidence
 and fill only gaps. If absent, use the scoped SDK path there. The selected
 store's definition wins over packaged references. Use `cms.blocks.catalog`
-directly only to choose a block type to add. For templates check defaults
+to choose a type or check a structural edit (see `references/composition.md`). For templates check defaults
 with `cms.pageTemplates.listDefaults()`. For menu-only edits use
 `cms.navigation.list` and `cms.navigation.getTree`, with no block lookup.
 Check placement, visibility, rendering and shared uses. Ask "everywhere

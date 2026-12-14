@@ -176,7 +176,7 @@ Runs on your machine:
   It keeps a few ids (loaded skill, edited, checked and previewed entry ids)
   in a folder named for the session in temporary storage. It shows at most
   one content reminder, blocks a CMS or theme edit until the content skill
-  has loaded, blocks block trees nested deeper than the store allows, and
+  has loaded, blocks nested adds with incomplete targets, and
   blocks a publish with no current draft check. It sends no data over the
   network and stores no tokens, links or store content.
 - Commands a skill has the agent run, in your project directory, when you ask

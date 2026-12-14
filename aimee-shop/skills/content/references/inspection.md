@@ -75,3 +75,7 @@
    origins and behavior gaps. Name each measurement that remains unverified, with
    its element and width or state. Follow the existing publish checks and
    separate publish approval.
+
+For compositions, follow `composition.md`. Trace the visible region back
+to the draft owner and inspect referenced sections separately. Browser
+evidence cannot identify empty slots, row indexes or draft revisions.

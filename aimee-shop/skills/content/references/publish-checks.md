@@ -68,3 +68,8 @@ Publishing a draft makes everything in it live. Before asking:
 If the site still shows the old content, check that the entry is published,
 that no country or device limit hides it, and that the storefront cache is
 cleared (`stores.configuration.clearStorefrontCache`).
+
+For compositions see `composition.md`. Get separate publish approval for
+the exact checked sources and describe affected placements. Draft edit
+approval alone never authorizes publication. Verify the published uses
+and unchanged local content after publication.

@@ -3,15 +3,21 @@
 ## Order of a draft change
 
 On Claude Code a local hook enforces three rules: this skill is loaded
-before a CMS or theme edit, no block tree nests deeper than 3 levels, and a
+before a CMS or theme edit, nested adds carry an explicit target, and a
 publish has a current draft check for each entry. A block from the hook
 names a missing step, not a user denial: do the step, then make the call
 once.
 
+For structural edits follow `composition.md` before writing. The hook
+cannot see the complete tree or active limits. After draft readback,
+preview supported placements in the intended country and session state.
+Check both triggers, keyboard access and focus where available. Report
+unverified states. Never promise a product, cart or checkout preview.
+
 1. Finish every edit: add, update, delete and reorder blocks, on every
    entry in scope.
 2. Read `cms.entries.check` with `query.version: "draft"` for each entry.
-3. Generate the preview link for the entry you changed.
+3. Generate the preview link for the entry you changed where supported.
 4. Verify the page, then report.
 
 An edit after step 2 or 3 makes that check and link stale. Run both again

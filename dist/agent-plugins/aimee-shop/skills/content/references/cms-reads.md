@@ -29,7 +29,7 @@ thousands of characters.
 Confirm current ownership in the approval request. Do not claim a store
 lacks templates, menus or pages without checking the complete scoped list.
 
-**Read the catalog only to choose a block type to add.** To change an
+**Read the catalog for additions and structural edits.** For a field edit on an
 existing block, read that block with `cms.blocks.get`: it returns the
 block's type fields, so do not read the catalog for it. To choose a type to
 add, inspect `cms.blocks.catalog` with `get_sdk_method`, then call `sdk_read`
@@ -43,3 +43,7 @@ unavailable, use the full Content > Blocks catalog in admin for that store
 or partial catalog is not empty: do not conclude there is no match or
 propose a new type on that basis. Read every page before comparing blocks
 for a composition (`decision-steps.md`, step 1).
+
+For nested edits read `cms.capabilities` and draft `cms.blocks.get` as in
+`composition.md`. Verify the installed methods and fields each session.
+Publishing a catalog does not update an installed plugin.

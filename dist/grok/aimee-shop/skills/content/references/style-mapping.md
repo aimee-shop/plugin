@@ -125,7 +125,7 @@ A header or footer section renders on every page, whatever
 `cms.entries.usage` reports. A drawer-layout `nav_menu` shows a menu button
 at every width, desktop included.
 
-A store's header is a section made of blocks. Restoring sign in and sign up
-is one block write: add an `account_menu` block to the header section, or set
-`showSignUp` on the existing one. If the catalog has no `account_menu`, say
+A store's header is a section made of blocks. For account links,
+check the display mode and active `account_menu` fields (`composition.md`).
+If the catalog has no `account_menu`, say
 the header blocks are not on this store yet.
