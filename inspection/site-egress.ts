@@ -1,6 +1,6 @@
-import { lookup } from 'node:dns/promises';
+import dns from 'node:dns/promises';
 import { createServer, request, type IncomingHttpHeaders, type IncomingMessage, type ServerResponse } from 'node:http';
-import { get } from 'node:https';
+import https from 'node:https';
 import { BlockList, connect, isIP, type Socket } from 'node:net';
 
 export class InputError extends Error {}
@@ -31,8 +31,12 @@ for (const [base,bits] of [['::',96],['::ffff:0:0:0',96],['64:ff9b::',96],['64:f
   ['fc00::',7],['fe80::',10],['fec0::',10],['ff00::',8]] as const) nonPublic.addSubnet(base,bits,'ipv6');
 
 const privateIP = ({address,family}: {address:string;family:number}) => nonPublic.check(address,family===6?'ipv6':'ipv4');
+const metadata = new BlockList();
+metadata.addAddress('168.63.129.16','ipv4');
+const blockedStylesheetIP = (ip: {address:string;family:number}) =>
+  privateIP(ip) || metadata.check(ip.address,ip.family === 6 ? 'ipv6' : 'ipv4');
 const port = (url:URL) => Number(url.port || (url.protocol==='https:'?443:80));
-const addresses = (url:URL) => lookup(url.hostname.replace(/^\[|\]$/g,''),{all:true});
+const addresses = (url:URL) => dns.lookup(url.hostname.replace(/^\[|\]$/g,''),{all:true});
 
 // Keep the authenticated browser behind its single-origin proxy. Fetch public
 // assets without a cookie jar, redirects, or any headers from the browser.
@@ -41,23 +45,47 @@ const addresses = (url:URL) => lookup(url.hostname.replace(/^\[|\]$/g,''),{all:t
 // navigation deadline. Exceeding either limit sends the check to the browser.
 const MAX_ASSET_BYTES = 16 * 1024 * 1024;
 export const ASSET_TIMEOUT_MS = 8000;
-export async function publicAsset(raw: string, origin: string | undefined, signal: AbortSignal) {
+export function publicAsset(raw: string, origin: string | undefined, signal: AbortSignal) {
+  return readAsset(raw, origin, AbortSignal.any([signal, AbortSignal.timeout(ASSET_TIMEOUT_MS)]), MAX_ASSET_BYTES);
+}
+
+export async function publicStylesheet(raw: string) {
+  const signal = AbortSignal.timeout(5000);
+  const {body} = await readAsset(raw, undefined, signal, 1024 * 1024, true);
+  return body.toString('utf8');
+}
+
+async function readAsset(raw: string, origin: string | undefined, signal: AbortSignal, limit: number, stylesheet = false) {
   const url = webUrl(raw);
   if (url.protocol !== 'https:') throw new InputError('HTTPS asset required.');
-  const ip = (await addresses(url)).find(address => !privateIP(address));
-  if (!ip) throw new InputError('Public asset required.');
   const hostname = url.hostname.replace(/^\[|\]$/g, '');
+  const family = isIP(hostname);
+  if (stylesheet && (/(^|\.)(localhost|local|internal|metadata)(\.|$)/.test(hostname) ||
+      (family && blockedStylesheetIP({address:hostname,family})))) throw new InputError('Public stylesheet required.');
+  // DNS itself is not cancellable. Stop waiting at the same deadline and
+  // never reconnect by name after validating the returned addresses.
+  signal.throwIfAborted();
+  const resolved = await Promise.race([
+    addresses(url),
+    new Promise<never>((_,reject) => signal.addEventListener('abort', () => reject(signal.reason), {once:true})),
+  ]);
+  if (stylesheet && resolved.some(blockedStylesheetIP)) {
+    throw new InputError('Public stylesheet required.');
+  }
+  const ip = resolved.find(address => !privateIP(address));
+  if (!ip) throw new InputError('Public asset required.');
   const response = await new Promise<IncomingMessage>((resolve, reject) => {
-    get({
+    https.get({
       hostname:ip.address, port:port(url), path:url.pathname + url.search,
-      servername:isIP(hostname) ? '' : hostname, headers:origin ? {host:url.host, origin} : {host:url.host},
-      agent:false, signal:AbortSignal.any([signal, AbortSignal.timeout(ASSET_TIMEOUT_MS)]),
+      servername:family ? '' : hostname, agent:false, signal,
+      headers:{host:url.host, ...(origin && {origin}), ...(stylesheet && {'user-agent':'Mozilla/5.0', accept:'text/css'})},
     }, resolve).once('error', reject);
   });
   // Playwright adds permissive CORS headers during fulfillment if absent.
   // Require the CDN's own grant first. Chromium checks credential mode.
   const allowed = response.headers['access-control-allow-origin'];
   if (response.statusCode !== 200 || response.headers['content-encoding'] ||
+      (stylesheet && !/^text\/css(?:\s*;|$)/i.test(response.headers['content-type'] ?? '')) ||
       (origin && allowed !== '*' && allowed !== origin)) {
     response.destroy();
     throw new InputError('Public asset unavailable.');
@@ -66,7 +94,7 @@ export async function publicAsset(raw: string, origin: string | undefined, signa
   let size = 0;
   for await (const chunk of response) {
     size += chunk.length;
-    if (size > MAX_ASSET_BYTES) throw new InputError('Asset too large.');
+    if (size > limit) throw new InputError('Asset too large.');
     chunks.push(chunk);
   }
   const headers: Record<string,string> = {};

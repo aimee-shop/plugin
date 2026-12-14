@@ -7,6 +7,7 @@ import type { BlockDefinition } from '@aimee.shop/blocks/definitions';
 
 type Cause = {node: Element; property: string};
 export type Probe = typeof Inspector & {
+  sheets: Map<CSSStyleSheet, CSSRuleList>;
   clips: WeakMap<Element, Cause>;
   parts: Record<string, Record<string, string>>;
 };
@@ -31,11 +32,12 @@ function assets() {
 }
 const {script, parts} = assets();
 export const inspectionBundle = '(() => {\n' + script +
-  '\nreturn {...aimeeBlocksInspect, clips:new WeakMap(), parts:' + JSON.stringify(parts) + '}; })()';
+  '\nreturn {...aimeeBlocksInspect, sheets:new Map(), clips:new WeakMap(), parts:' + JSON.stringify(parts) + '}; })()';
 
 export type Owner = {
   origin: Inspector.StyleOrigin | 'unknown';
   computed: string;
+  stylesheetHost?: string;
   declaration?: {
     property: string;
     value: string;
@@ -115,7 +117,19 @@ export function explainInPage(api: Probe, {region, selectors, index, styles, dep
   }
   const results = new Map<Element, Inspector.StyleExplanations>();
   const inspect = (el: Element) => {
-    if (!results.has(el)) results.set(el, api.explainStyles(el, {properties}));
+    if (!results.has(el)) {
+      // Blocks reads cssRules directly. Expose the detached rules at their
+      // original cascade positions only for this synchronous call. Never
+      // insert a stylesheet into the live document or change its rendering.
+      try {
+        for (const [sheet, rules] of api.sheets) {
+          Object.defineProperty(sheet, 'cssRules', {value:rules, configurable:true});
+        }
+        results.set(el, api.explainStyles(el, {properties}));
+      } finally {
+        for (const sheet of api.sheets.keys()) Reflect.deleteProperty(sheet, 'cssRules');
+      }
+    }
     return results.get(el)!;
   };
 
@@ -152,7 +166,7 @@ export function explainInPage(api: Probe, {region, selectors, index, styles, dep
     if (sheet.disabled) return;
     inactive ||= !!sheet.media.length && !matchMedia(sheet.media.mediaText).matches;
     let rules: CSSRuleList;
-    try { rules = sheet.cssRules; } catch {
+    try { rules = api.sheets.get(sheet) ?? sheet.cssRules; } catch {
       if (inactive) return;
       const url = sheet.href && URL.canParse(sheet.href) ? new URL(sheet.href) : undefined;
       unreadableHosts.push(url?.hostname || 'unknown');
@@ -276,6 +290,10 @@ export function explainInPage(api: Probe, {region, selectors, index, styles, dep
     };
     if (winner && !unsupported) {
       owner.origin = winner.origin;
+      if (winner.file && Array.from(api.sheets.keys()).some(sheet => sheet.href === winner.file)) {
+        owner.origin = 'store_stylesheet';
+        owner.stylesheetHost = new URL(winner.file).hostname;
+      }
       // A parent block can style parts of a nested block. Preserve both
       // identities, and don't guess a scope for a multi-block selector.
       const scopes = new Set(Array.from(winner.selector?.matchAll(/\[data-aimee-block-id="([\w-]{1,100})"\]/g) ?? [],

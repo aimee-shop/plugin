@@ -2,6 +2,7 @@
 import type { Page, Request, Response } from 'playwright-core';
 import { isHttpPage, isLayoutAsset, points, type Capture } from './capture.ts';
 import { inspector, loginFields, measure } from './measure.ts';
+import { prepareStylesheets } from './stylesheets.ts';
 import { ASSET_TIMEOUT_MS } from './site-egress.ts';
 
 export type PageSide = 'page' | 'reference' | 'target';
@@ -120,6 +121,7 @@ export async function readPage(
     }
     // Client-side history updates are not document loads.
     const timeOrigin = await page.evaluate(() => performance.timeOrigin);
+    const sheets = new Map<string, string | undefined>();
     for (const {width} of [first, ...rest]) {
       if (width !== first.width) await page.setViewportSize({...viewport, width});
       await checkAccess();
@@ -151,6 +153,9 @@ export async function readPage(
           if (failed || pending.size) throw failure('unreliable', 'Layout assets failed or timed out.');
           sample = await measure(page, scope.region, probe, undefined, 6);
         }
+        // On unsigned pages a render-blocking sheet can join document.styleSheets
+        // after DOMContentLoaded, while measure waits for fonts and stable layout.
+        if (probe) await prepareStylesheets(probe, sheets);
         await checkAccess();
         // A stable box can still be unstyled. Reject the entire read before
         // committing any width to the comparison cache, including decode errors.

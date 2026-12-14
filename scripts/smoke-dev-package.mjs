@@ -258,7 +258,9 @@ async function protectedSmoke(base) {
     const expected = control.samples["1100"].values;
     assert.equal(expected.width, 777);
     assert.equal(expected.height, 555);
-    assert.deepEqual(assets, { css: 1, font: 1, image: 1 });
+    // Browser load plus one anonymous stylesheet read for attribution.
+    assert.deepEqual(assets, { css: 2, font: 1, image: 1 });
+    assert.equal(control.samples["1100"].styles.width.stylesheetHost, "cdn.fixture.test");
     const compare = { referenceUrl: base + "/reference", targetUrl, region: "#hero", targetRegion: "#inset", widths };
     const gate = await invoke("compare", compare, "access-required");
     assert.equal(gate.site, origin);
@@ -294,6 +296,7 @@ async function protectedSmoke(base) {
     assert.deepEqual(cached.loads, { reference: 0, target: 0 });
     assert.equal(cached.referenceReads, 0);
     assert.equal(cached.detail.to, expected.width);
+    assert.equal(cached.detail.owner.stylesheetHost, "cdn.fixture.test");
     assert.deepEqual([requests, reads, assets], before);
     const refresh = { referenceHandle: first.handle, targetRegion: "#inset", accessId };
     for (const [path, status, reason] of [
