@@ -38,6 +38,26 @@ rules yourself.
 - If `cms.entries.check` is not in `list_sdk_methods`, say so, publish with
   the confirmation, and report any refusal or warnings from the publish.
 
+## Ask for approval of the exact scope
+
+Publishing a draft makes everything in it live. Before asking:
+
+- Re-read each entry's draft (outline or draft hash) and list every change
+  it holds, including changes not made in this task. Name unrelated changes
+  and ask whether to include them. Never drop or publish them silently.
+- For a reusable section, list every placement that goes live and say
+  which ones (product, cart, checkout) could not be previewed.
+- Give what was verified (widths, states, draft or live), what still
+  differs or is unverified, and the exact entries and changes that would go
+  live. For example: "The draft has the button and two recommendations. I
+  could not verify a filled cart on mobile. Publishing would also include a
+  pending heading change."
+- Wait for a yes in a later turn. If the draft changed after the check or
+  the yes, check it again and ask again with the new scope.
+- A denied or refused call ends the attempt. Do not retry it, use another
+  tool or method for the same result, or narrow or widen the scope without
+  asking.
+
 If the site still shows the old content, check that the entry is published,
 that no country or device limit hides it, and that the storefront cache is
 cleared (`stores.configuration.clearStorefrontCache`).

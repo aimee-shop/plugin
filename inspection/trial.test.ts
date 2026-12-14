@@ -7,7 +7,7 @@ const base = '<base href="http://127.0.0.1/"/>';
 const header = base + '<header data-aimee-block-id="nav" data-aimee-block-type="navigation"><a href="/shop">Shop</a></header>';
 const scope = {region:'header', widths:[390]};
 async function pages(t: TestContext, left = header, right = left) {
-  const browser = await chromium.launch({channel:'chrome'}).catch(() => chromium.launch({channel:'msedge'}));
+  const browser = await chromium.launch();
   const trial = new Inspection();
   t.after(async () => { trial.release(); await browser.close(); });
   const context = await browser.newContext({serviceWorkers:'block'});
@@ -43,7 +43,7 @@ test('[PBT-12] identifies the winning declaration and reports unreadable styles 
   assert.equal(change.owner.blocks,1);
   assert.equal(change.to,'19px');
   assert.deepEqual(trial.detail(handle,'link1','color','390'),{
-    element:'link1',property:'color',from:'rgb(0, 0, 238)',to:'rgb(0, 0, 238)',
+    element:'link1',property:'color',from:'rgb(0, 0, 238)',to:'rgb(0, 0, 238)',status:'match',
   });
   await target.page.route('http://127.0.0.1:4199/**', route => route.fulfill({contentType:'text/css',body:'a {color:red}'}));
   await target.page.addStyleTag({url:'http://127.0.0.1:4199/style.css?signature=PRIVATE'});
@@ -204,7 +204,7 @@ test('[PBT-14] detects lost links, hover, dropdown and keyboard failures and res
   const report = await trial.compare(reference,target,{...opts,states:[...opts.states]});
   assert.match(report.lines.join(' '),/button1 color .*390\/hover/);
   assert.match(report.lines.join(' '),/button1 open true -> false @390\/click,390\/keyboard/);
-  assert.deepEqual(trial.detail(report.handle,'link2','link','390'),{element:'link2',property:'link',from:true,to:false,owner:undefined});
+  assert.deepEqual(trial.detail(report.handle,'link2','link','390'),{element:'link2',property:'link',from:true,to:false,owner:undefined,status:'different'});
   assert.match(report.lines.join(' '),/link2 link true -> false/);
   assert.equal(await reference.page.getByRole('button').getAttribute('aria-expanded'),'false');
   await target.page.goto('about:blank');
@@ -291,7 +291,7 @@ test('[PBT-16] reports hero type, hidden form labels, grid spacing, body color a
   const heading = trial.detail(report.handle,'heading3','font-size','390');
   assert(heading && 'owner' in heading && heading.owner?.origin === 'storefront_unlayered');
   assert.deepEqual(trial.detail(report.handle,'label9','visible','900'),{
-    element:'label9',property:'visible',from:true,to:true,
+    element:'label9',property:'visible',from:true,to:true,status:'match',
   });
   assert.doesNotMatch(JSON.stringify(report),/PRIVATE|Email|Subscribe|Spring/);
 });

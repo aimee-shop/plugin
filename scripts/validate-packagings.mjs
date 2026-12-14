@@ -474,7 +474,8 @@ export function scanTreePrivateContent(root, extraSkip = []) {
   for (const file of walkFiles(root)) {
     if (skipAbs.some((s) => file === s || file.startsWith(s + "/"))) continue;
     const rel = relative(root, file).replaceAll("\\", "/");
-    const isBuildInput = rel.startsWith("inspection/") || ["package.json", "package-lock.json"].includes(rel);
+    // The frozen merchant eval suite is test input that drives the inspector.
+    const isBuildInput = rel.startsWith("inspection/") || rel.startsWith("merchant-evals/") || ["package.json", "package-lock.json"].includes(rel);
     if (rel === "aimee-shop/" + BUNDLE) continue; // Validated as an archive.
     if (rel !== "aimee-shop/" + GUIDE && (/\.(mcpb|dxt|zip)$|(?:^|\/)(?:dev-)?inspection\.md$|\/inspection\//i.test(rel))) {
       errors.push(`${rel}: private-content dev-inspection`);

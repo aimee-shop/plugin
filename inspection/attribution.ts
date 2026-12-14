@@ -60,6 +60,11 @@ export type Owner = {
   unreadableHosts?: string[];
   uncertain?: boolean;
   unsupported: boolean;
+  // declaration: the reported rule is the proven winner. default: no author
+  // rule matched, so the value is a browser default, initial or inherited
+  // value. uncertain: the computed value is measured, the owner is not proven.
+  evidence: 'declaration' | 'default' | 'uncertain';
+  reason?: 'unreadable-stylesheet' | 'unsupported-condition' | 'logical-property' | 'shorthand-variable' | 'custom-property';
 };
 
 type Query = {region: string; selectors: string[]; index: number; styles: string[]; depth: number};
@@ -114,6 +119,11 @@ export function explainInPage(api: Probe, {region, selectors, index, styles, dep
     if (properties.includes(prefix + 'width') || properties.includes(prefix + 'height')) {
       properties.push(prefix + 'inline-size', prefix + 'block-size');
     }
+  }
+  // A logical border longhand is a separate CSSOM name for the same side.
+  const physicalBorder = /^border-(?:(?:top|right|bottom|left)-(?:width|style|color)|(?:top|bottom)-(?:left|right)-radius)$/;
+  for (const property of [...properties]) {
+    if (physicalBorder.test(property)) properties.push(logicalAlias(node, property)!);
   }
   const results = new Map<Element, Inspector.StyleExplanations>();
   const inspect = (el: Element) => {
@@ -192,12 +202,28 @@ export function explainInPage(api: Probe, {region, selectors, index, styles, dep
 
   // A conditional logical longhand can override the physical measurement
   // even though CSSOM lists it under a different name.
-  const logicalAlias = (el: Element, property: string) => {
+  function logicalAlias(el: Element, property: string) {
     const inset = ['top','left','bottom','right'].includes(property);
     const size = /^((?:min-|max-)?)(width|height)$/.exec(property);
-    if (!inset && !size && !/^(?:padding-|margin-|overflow-[xy]$)/.test(property)) return;
+    const corner = /^border-(top|bottom)-(left|right)-radius$/.exec(property);
+    const border = /^border-(top|right|bottom|left)-(width|style|color)$/.exec(property);
+    if (!inset && !size && !corner && !border && !/^(?:padding-|margin-|overflow-[xy]$)/.test(property)) return;
     const {writingMode, direction} = getComputedStyle(el);
     const horizontal = writingMode === 'horizontal-tb';
+    const logical = (side: string) => {
+      const inline = (side === 'left' || side === 'right') === horizontal;
+      const forward = inline ? (direction === 'ltr') !== (writingMode === 'sideways-lr') : !writingMode.endsWith('-rl');
+      return {inline, start:(side === 'top' || side === 'left') === forward};
+    };
+    if (corner) {
+      const [a, b] = [logical(corner[1]), logical(corner[2])];
+      const [block, inline] = a.inline ? [b, a] : [a, b];
+      return 'border-' + (block.start ? 'start' : 'end') + '-' + (inline.start ? 'start' : 'end') + '-radius';
+    }
+    if (border) {
+      const {inline, start} = logical(border[1]);
+      return 'border-' + (inline ? 'inline-' : 'block-') + (start ? 'start' : 'end') + '-' + border[2];
+    }
     if (size) {
       return size[1] + ((size[2] === 'width') === horizontal ? 'inline-size' : 'block-size');
     }
@@ -209,7 +235,7 @@ export function explainInPage(api: Probe, {region, selectors, index, styles, dep
     const forward = inline ? (direction === 'ltr') !== (writingMode === 'sideways-lr') : !writingMode.endsWith('-rl');
     const start = (side === 'top' || side === 'left') === forward;
     return family + (inline ? '-inline-' : '-block-') + (start ? 'start' : 'end');
-  };
+  }
 
   const competes = (el: Element, property: string, winner?: Inspector.StyleExplanation) =>
     conditional.some(({selector, style, scope}) => {
@@ -262,10 +288,11 @@ export function explainInPage(api: Probe, {region, selectors, index, styles, dep
     const {properties:own} = inspect(el);
     let winner = own.find(item => item.property === property);
     let unsupported = competes(el, property, winner);
-    if (/^(min|max)-(width|height)$/.test(property)) {
+    let logicalCompetitor = false;
+    if (/^(min|max)-(width|height)$/.test(property) || physicalBorder.test(property)) {
       const alias = logicalAlias(el, property);
       const logical = own.find(item => item.property === alias);
-      if (logical && (!winner || logical.important || !winner.important)) unsupported = true;
+      if (logical && (!winner || logical.important || !winner.important)) unsupported = logicalCompetitor = true;
     }
     while (!winner && !unsupported && inherited.has(property) && el.parentElement &&
         getComputedStyle(el.parentElement).getPropertyValue(property) === computed) {
@@ -284,9 +311,17 @@ export function explainInPage(api: Probe, {region, selectors, index, styles, dep
     const inlineImportant = winner?.important && !winner.selector && el === target.node && !names.size;
     const uncertain = !inlineImportant && (possibleRules.any ||
       (possibleRules.kitFamily && property === 'font-family' && usesKitClass(target.node, el)));
+    // A var() in a shorthand leaves its longhands empty in CSSOM until
+    // computed. The rule still wins, but its value and token are unknown.
+    const pending = !!winner && !unsupported && !winner.value;
+    const reason: Owner['reason'] = logicalCompetitor ? 'logical-property' : unsupported ? 'unsupported-condition'
+      : uncertain ? 'unreadable-stylesheet' : pending ? 'shorthand-variable'
+      // Blocks does not rank custom property declarations.
+      : !winner && property.startsWith('--') ? 'custom-property' : undefined;
     const owner: Owner = {
       ...ownership, computed:safeValue(property, computed), origin:'unknown', unreadable:unreadableHosts.length, unsupported,
       ...(unreadableHosts.length && {unreadableHosts}), ...(uncertain && {uncertain}),
+      evidence:reason ? 'uncertain' : winner ? 'declaration' : 'default', ...(reason && {reason}),
     };
     if (winner && !unsupported) {
       owner.origin = winner.origin;

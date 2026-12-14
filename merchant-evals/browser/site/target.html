@@ -1,0 +1,21 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Target category</title>
+<link rel="stylesheet" href="http://localhost:__CORS_PORT__/cards.css" crossorigin="anonymous">
+<link rel="stylesheet" href="http://localhost:__CLOSED_PORT__/kit.css">
+<style>
+body{margin:0;font:16px/1.4 system-ui,sans-serif}
+.category-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;padding:16px}
+@media (min-width:1024px){.category-grid{grid-template-columns:repeat(4,1fr);gap:24px;padding:24px}}
+.category-card{padding:12px}
+.category-card h2{margin:0;font-size:18px}
+.hero{position:relative;height:200px;background:#eee}
+.hero .controls[hidden]{display:none}
+.hero .pause{width:32px;height:32px}
+</style></head><body>
+<section class="hero"><div class="controls" hidden><button class="pause" aria-label="Pause slideshow">II</button></div></section>
+<main class="category-grid">
+<article class="category-card"><h2>Bedding</h2></article>
+<article class="category-card"><h2>Bath</h2></article>
+<article class="category-card"><h2>Kitchen</h2></article>
+<article class="category-card"><h2>Outdoor</h2></article>
+</main></body></html>

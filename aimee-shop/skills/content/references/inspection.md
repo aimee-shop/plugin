@@ -43,6 +43,14 @@
    identify it. A successful standalone `inspect` replaces the saved
    reference. Keep the evidence already returned. Use `include` for custom
    properties such as `--aimee-max-width`. Check `missing` for gaps.
+   Request borders with `border`, `border-width`, `border-style`,
+   `border-color` or `border-radius`, or name a longhand. A transport `ok`
+   is not a verified check: when `incomplete` is true, report each
+   `unchecked` property and its reason as unverified at that width. Claim
+   a winning rule only when `owner.evidence` is `declaration`; `default`
+   means no author rule matched, and `uncertain` means the value is
+   measured but the owner is not proven (give the `reason`). A detail
+   `status` of `unchecked` is never a match.
    An unreadable stylesheet is listed by host. If `uncertain` is true,
    describe the declaration as the winner among readable rules only.
    Never repeat a whole sweep to retry it.

@@ -71,3 +71,36 @@ store where needed. Partial reads cannot prove absence.
    from the search hit's `sectionUsageCount`, or run `cms.entries.usage`
    on that section. Tell the user the count, and ask "everywhere or only this page" before
    writing (`references/style-mapping.md`, "Shared sections").
+
+## Pre-write checks
+
+Before any write, confirm each item from evidence you already have. Fetch
+only what is missing.
+
+1. **Scope.** The pinned store and the entry, section, template or menu
+   the user confirmed.
+2. **Full ids.** A short or truncated id (a prefix, or an id cut in a
+   summary) is not a write target. Resolve the full id from the outline,
+   a search hit or `cms.blocks.get` and check it matches one block.
+3. **Method and store support.** The method is in `list_sdk_methods` and
+   its input schema came from `get_sdk_method`. If the schema is missing,
+   fetch it once. Each field you send is in the selected store's
+   definition for that block type. Never send a write to find out whether
+   a field or method works.
+4. **Child slots and contexts.** Each new child goes in a slot its parent
+   lists, and each block type is allowed in that context. A `module`
+   cannot go inside a section.
+5. **Shared impact.** The section's usage count, and whether the user
+   chose "everywhere" or "only this page".
+6. **Page rules.** Cart and checkout pages refuse block CSS and the store
+   stylesheet. Product, cart and checkout pages have no preview.
+
+For a composition, write down the parent, its ordered children, the slot
+for each and any section references, and match each to the scoped
+definitions. After writing, read back the saved draft tree and check links,
+order and visibility at mobile and desktop widths.
+
+Partial evidence proves neither support nor absence. Say what is
+unverified and do not write on a guess. On a request with several parts,
+make the approved supported edits, then report each part you could not do
+and why.

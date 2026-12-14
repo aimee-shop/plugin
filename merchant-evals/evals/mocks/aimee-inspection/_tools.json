@@ -1,0 +1,228 @@
+{
+ "tools": [
+  {
+   "name": "storefront_access",
+   "description": "Start only after user approval of the offered site. The person signs in directly. End on decline, cancellation or task completion.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "action": {
+      "type": "string",
+      "enum": [
+       "start",
+       "end"
+      ]
+     },
+     "offer": {
+      "description": "Required for start. Use the offer returned for this gated page.",
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+     }
+    },
+    "required": [
+     "action"
+    ],
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "additionalProperties": false
+   },
+   "annotations": {
+    "destructiveHint": false,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "inspect",
+   "description": "Measure a user-named page and return a reference handle for later comparisons. Uses an isolated, read-only browser.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "accessId": {
+      "description": "Only after the user confirms sign-in, pass the accessId for this task. Never reuse in another task.",
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+     },
+     "url": {
+      "type": "string",
+      "maxLength": 4096,
+      "description": "Use an HTTP or HTTPS page URL without credentials, codes or signed links. Open protected previews (?preview=) in the existing browser."
+     },
+     "region": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500,
+      "description": "CSS selector matching one region."
+     },
+     "widths": {
+      "minItems": 1,
+      "maxItems": 16,
+      "type": "array",
+      "items": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 8192
+      },
+      "description": "CSS viewport widths. Defaults to 390 and 1440."
+     },
+     "element": {
+      "default": 0,
+      "description": "Original element ordinal, such as 27 for heading27 in a comparison. 0 is the region.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+     },
+     "include": {
+      "default": [
+       "width",
+       "height",
+       "visible",
+       "overflow",
+       "display",
+       "font-size",
+       "color"
+      ],
+      "description": "Measurements, CSS properties or custom properties such as --aimee-max-width. Check missing for gaps.",
+      "minItems": 1,
+      "maxItems": 16,
+      "type": "array",
+      "items": {
+       "anyOf": [
+        {
+         "type": "string",
+         "pattern": "^[a-z][a-z0-9-]{0,39}$",
+         "description": "For image positioning areas use background-width, background-height, background-x, background-y, background-origin, background-size and background-position. For img use the object- prefix and object-fit."
+        },
+        {
+         "type": "string",
+         "pattern": "^--[\\w-]{1,98}$"
+        }
+       ]
+      }
+     }
+    },
+    "required": [
+     "url",
+     "region"
+    ],
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  },
+  {
+   "name": "compare",
+   "description": "Compare two user-named pages, or compare a new target against a saved reference. Returns compact visual differences. For a possible layout cause, request detail on the indicated x or y shift to see measured paths, inferred rule and gaps.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "accessId": {
+      "description": "Only after the user confirms sign-in, pass the accessId for this task. Never reuse in another task.",
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+     },
+     "referenceUrl": {
+      "type": "string",
+      "maxLength": 4096,
+      "description": "Use an HTTP or HTTPS page URL without credentials, codes or signed links. Open protected previews (?preview=) in the existing browser."
+     },
+     "referenceHandle": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+     },
+     "targetUrl": {
+      "type": "string",
+      "maxLength": 4096,
+      "description": "Use an HTTP or HTTPS page URL without credentials, codes or signed links. Open protected previews (?preview=) in the existing browser."
+     },
+     "region": {
+      "description": "Required with referenceUrl. Omit with referenceHandle to reuse the saved selector.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+     },
+     "targetRegion": {
+      "description": "Target selector if it differs from the reference selector. Detail defaults to the last target selector.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+     },
+     "widths": {
+      "description": "Omit with referenceHandle to reuse the saved widths.",
+      "minItems": 1,
+      "maxItems": 16,
+      "type": "array",
+      "items": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 8192
+      }
+     },
+     "draftRevision": {
+      "description": "Opaque target draft revision. Change after edits at the same URL.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+     },
+     "pageState": {
+      "description": "Opaque target state revision. Change when relevant content or styles change.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+     },
+     "detail": {
+      "description": "Reuse matching measurements with referenceHandle. Omit detail to force a fresh target read.",
+      "type": "object",
+      "properties": {
+       "element": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 40,
+        "description": "Element identifier from a comparison, such as heading3."
+       },
+       "property": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9-]{0,39}$",
+        "description": "For image positioning areas use background-width, background-height, background-x, background-y, background-origin, background-size and background-position. For img use the object- prefix and object-fit."
+       },
+       "sample": {
+        "type": "string",
+        "pattern": "^\\d{1,4}$",
+        "description": "Requested width as a string, such as \"390\"."
+       }
+      },
+      "required": [
+       "element",
+       "property",
+       "sample"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "required": [
+     "targetUrl"
+    ],
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "openWorldHint": true
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   }
+  }
+ ]
+}

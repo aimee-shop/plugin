@@ -1,0 +1,19 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reference category</title>
+<style>
+body{margin:0;font:16px/1.4 system-ui,sans-serif}
+.category-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;padding:16px}
+@media (min-width:1024px){.category-grid{grid-template-columns:repeat(4,1fr);gap:24px;padding:24px}}
+.category-card{border:2px solid #222;border-radius:12px;padding:12px}
+.category-card h2{margin:0;font-size:18px}
+.hero{position:relative;height:200px;background:#eee}
+.hero .controls{position:absolute;right:8px;bottom:8px}
+.hero .pause{width:32px;height:32px;border:1px solid #000;border-radius:50%}
+</style></head><body>
+<section class="hero"><div class="controls"><button class="pause" aria-label="Pause slideshow">II</button></div></section>
+<main class="category-grid">
+<article class="category-card"><h2>Bedding</h2></article>
+<article class="category-card"><h2>Bath</h2></article>
+<article class="category-card"><h2>Kitchen</h2></article>
+<article class="category-card"><h2>Outdoor</h2></article>
+</main></body></html>

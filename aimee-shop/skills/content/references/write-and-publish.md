@@ -12,9 +12,13 @@ first published page that places it. Do not build `/<section slug>`: that is
 not a page. The link works for 24 hours and shows the held draft of every
 published entry in the store, so check the draft before publishing.
 Open the link yourself only for visual checks with a connected browser.
-Nothing goes live until the publish. Product, cart and checkout pages
-have no preview. If a section shows only there, tell the user
-it cannot be previewed before you publish. When the user is done, turn the
+Nothing goes live until the publish. Before treating a check as draft
+verification, confirm the page shows the draft: find a change only the draft
+has, such as the new text or block. If nothing tells draft from live, say so.
+Product, cart and checkout pages have no preview. If a section shows only
+there, tell the user it cannot be previewed before you publish, and say
+exactly what you checked in the saved draft (tree, fields, links) and that
+the rendered page is unverified. Never publish to preview a change. When the user is done, turn the
 link off with `cms.entries.revokePreviewToken`.
 
 ## Write notes
@@ -42,7 +46,11 @@ with `cms.blocks.get`.
   the redirect from `slugRedirect` in the response. On no, leave the flag
   out. Do not create the redirect separately.
 - A reusable section changes every page and product that uses it. Check
-  `cms.entries.usage` first.
+  `cms.entries.usage` first. For a one-page change, change that page's
+  `module` placement, not the section.
+- After a composition write, read back the draft tree with
+  `cms.entries.outline` and check links, order and visibility at phone and
+  desktop widths.
 - A product template changes every product that uses it. To change one
   product, use its sections. `products.sections.replace` replaces the whole
   list.

@@ -99,30 +99,33 @@ Get a complete supported read or explain the blocker.
 
 ## 4. Decision tree
 
-Use the first fit for the confirmed scope. Tell the user which step you chose and why.
+Use the first fit for the confirmed scope.
 Rule out steps 1-3 before code. Publish approval is separate.
 Steps 1, 4, 5 and 6: `references/decision-steps.md`. Steps 2 and 3:
 `references/style-mapping.md` and `references/theme-import.md`.
 
 1. **Existing content.** Text, images, links or arranging built-in blocks
-   in a page, section, template or menu.
+   in a page, section, template or menu. Keep a direct edit direct. If no
+   single block fits a region, compose standard blocks before steps 4-6:
+   inline for one use, one shared section placed by `module` for synced
+   content. Never flatten it into custom markup.
 2. **Branding or the store stylesheet.** Use Branding for a site-wide token.
    For shared styling, reuse the matching rule (read, `saveDraft`, preview,
    confirm publish). Never upload a whole theme.
 3. **One block's look.** Style and content fields first, then a branding
    override, then block CSS against `&`. Read the fields of every block you
    will change before the first write. Say which step you used and why each
-   earlier step did not fit. Payment pages and payment blocks refuse block CSS
-   and the stylesheet: tell the merchant and offer Branding and Style fields.
+   earlier step did not fit. Payment pages (cart, checkout) and blocks
+   refuse block CSS and the stylesheet: tell the merchant and offer Branding and Style fields.
    Before putting class names in a block's CSS classes setting (`cssClass`),
    ask the user which class names the storefront supports. If unsure,
    use block fields and block CSS. Never inspect local files, even when
    running in the storefront's code folder.
-4. **Custom block.** A component the catalog cannot provide. Reuse a
-   registered custom type first; otherwise `/aimee:custom-block`.
+4. **Custom block.** A component the catalog cannot provide. First name
+   the best composition and the exact missing behavior. Reuse a registered
+   custom type; otherwise the `custom-block` skill.
 5. **Full custom storefront code.** Routing, app behavior, message files,
-   checkout. Refer to the developer. Never write storefront CSS for a
-   brand value.
+   checkout. Refer to the developer.
 6. **Platform gap.** Nothing above fits. Log it with `submit_feedback`
    (`missing_capability`) after steps 1 to 5 are written down; do not offer
    code as the fix.
@@ -133,7 +136,10 @@ Keep normal merchant replies short. Give findings, the recommended change
 and where to make it, what needs approval and what you couldn't verify.
 Omit internal steps.
 
-Before writes, state the confirmed destination, scope and reasoning once.
+Before writes, run the pre-write checks in `references/target.md`, then
+state the confirmed destination, scope and reasoning once. Never probe with
+a write. On a mixed request, finish the approved supported edits and report
+the rest.
 Show old and new values and what goes live. Wait for a yes.
 Follow `references/write-and-publish.md`.
 `sdk_write` makes the change on the first call. `sdk_destructive` takes two

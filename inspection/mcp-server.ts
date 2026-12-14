@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { InputError } from './site-egress.ts';
 import { isHttpPage } from './capture.ts';
 import { compareSample, detail, summary, type Comparison } from './compare.ts';
-import { explain, type Sample } from './measure.ts';
+import { expandProperty, explain, isBorderField, type Sample } from './measure.ts';
 import { PageReadError, readPage } from './read-page.ts';
 import { AccessUnavailable, StorefrontAccess } from './access.ts';
 
@@ -31,7 +31,12 @@ const viewportWidths = z.array(z.number().int().min(1).max(8192)).min(1).max(MAX
   .describe('CSS viewport widths. Defaults to 390 and 1440.');
 const propertyName = z.string().regex(/^[a-z][a-z0-9-]{0,39}$/)
   .describe('For image positioning areas use background-width, background-height, background-x, background-y, ' +
-    'background-origin, background-size and background-position. For img use the object- prefix and object-fit.');
+    'background-origin, background-size and background-position. For img use the object- prefix and object-fit. ' +
+    'Borders: border-top-width, border-top-style, border-top-color (and right, bottom, left), border-top-left-radius ' +
+    '(and top-right, bottom-right, bottom-left), or border, border-width, border-style, border-color, border-radius, ' +
+    'border-top for all matching longhands.');
+// Sample-level gaps leave every requested value at that width unverified.
+const sampleGaps: [string, string][] = [['requested width unavailable', 'width-unavailable'], ['fonts/layout timeout', 'layout-unstable']];
 const annotations = {readOnlyHint:true, openWorldHint:true};
 
 const accessId = z.string().uuid().optional().describe(
@@ -141,33 +146,47 @@ export function createInspectionServer() {
       element:z.number().int().nonnegative().default(0)
         .describe('Original element ordinal, such as 27 for heading27 in a comparison. 0 is the region.'),
       include:z.array(z.union([propertyName, z.string().regex(/^--[\w-]{1,98}$/)])).min(1).max(16).default(DEFAULT_PROPERTIES)
-        .describe('Measurements, CSS properties or custom properties such as --aimee-max-width. Check missing for gaps.'),
+        .describe('Measurements, CSS properties or custom properties such as --aimee-max-width. Check incomplete, unchecked and missing for gaps.'),
     }),
     annotations,
   }, ({accessId:id, url, region, widths, element, include}, {signal}) => run(signal, id, async () => {
     const samples = new Map<string, Sample>();
     const evidence = new Map<string, unknown>();
+    const requested = [...new Set(include.flatMap(expandProperty))];
+    let incomplete = false;
     const loads = await access.read('page', url, id, signal, (reference, signed) => readPage(reference, 'page', url, {region, widths, signed}, true,
       async ({key, sample, probe}) => {
         samples.set(key, sample);
         const missing = [...sample.missing];
+        // Every requested property gets a value or a reason code here.
+        const unchecked: Record<string, string> = {};
         const node = sample.nodes.find(node => node.ordinal === element);
         if (!node) missing.push('element ordinal unavailable');
-        const values = node ? Object.fromEntries(include.filter(key => Object.hasOwn(node.values, key)).map(key => [
+        // Computed borders of an unrendered element are not painted values.
+        const hidden = (property: string) => !!node && !node.values.visible && isBorderField(property);
+        const measured = requested.filter(property => !hidden(property));
+        const values = node ? Object.fromEntries(measured.filter(key => Object.hasOwn(node.values, key)).map(key => [
           key, ['destination', 'font-family'].includes(key) ? 'withheld' : node.values[key],
         ])) : {};
-        const styles = node && probe ? await explain(probe, region, element, include) : {};
-        for (const property of new Set(include)) {
-          if (Object.hasOwn(values, property)) continue;
-          if (Object.hasOwn(styles, property)) {
-            values[property] = styles[property].computed;
+        const styles = node && probe ? await explain(probe, region, element, measured) : {};
+        const gap = sampleGaps.find(([text]) => sample.missing.includes(text))?.[1];
+        for (const property of requested) {
+          if (!Object.hasOwn(values, property) && Object.hasOwn(styles, property)) values[property] = styles[property].computed;
+          if (Object.hasOwn(values, property)) {
+            if (gap) unchecked[property] = gap;
             continue;
           }
-          const reason = !node ? 'element ordinal unavailable' : property.startsWith('--')
-            ? 'custom property has no computed value' : 'measurement unavailable or unsupported';
+          const [code, reason] = !node ? ['element-unavailable', 'element ordinal unavailable']
+            : hidden(property) ? ['element-hidden', 'element hidden at this width']
+            : property.startsWith('--') ? ['no-computed-value', 'custom property has no computed value']
+            : ['unsupported-property', 'measurement unavailable or unsupported'];
+          unchecked[property] = code;
           missing.push(property + ': ' + reason);
         }
-        evidence.set(key, {width:sample.width, role:node?.role, values, styles, missing, truncated:sample.truncated});
+        const complete = !Object.keys(unchecked).length;
+        if (!complete) incomplete = true;
+        evidence.set(key, {width:sample.width, role:node?.role, values, styles, missing, truncated:sample.truncated,
+          complete, ...(!complete && {unchecked})});
       },
     ));
     signal.throwIfAborted();
@@ -175,7 +194,7 @@ export function createInspectionServer() {
     access.check(id);
     const signed = access.matches(id, url);
     saved = {handle, region, samples, accessId:id, signed, pageKey:pageKey(url, signed)};
-    return reply({status:'ok', handle, loads, element, samples:Object.fromEntries(evidence)});
+    return reply({status:'ok', handle, loads, element, incomplete, samples:Object.fromEntries(evidence)});
   }));
 
   server.registerTool('compare', {
@@ -241,12 +260,15 @@ export function createInspectionServer() {
     saved = reference;
     const {lines, truncated} = summary(results);
     const comparison = input.detail && results.get(input.detail.sample);
+    const found = input.detail && comparison ? detail(comparison, input.detail.element, input.detail.property) : undefined;
     return reply({
       status:'ok', handle:reference.handle, loads, referenceReads:referenceHandle ? 0 : reference.samples.size,
       widths:{reference:[...new Set([...reference.samples.values()].map(sample => sample.width))], target:[...targetWidths]},
       samples:[...results.keys()], lines, truncated,
       incomplete:[...results.values()].some(result => result.missing.length || result.changes.some(c => c.property === 'ambiguous')),
-      detail:input.detail ? (comparison && detail(comparison, input.detail.element, input.detail.property)) ?? null : undefined,
+      detail:input.detail ? found ?? null : undefined,
+      ...(input.detail && !found && {detailReason:!comparison ? 'sample-unavailable'
+        : comparison.pairs.has(input.detail.element) ? 'property-unavailable' : 'element-unavailable'}),
     });
   }));
 

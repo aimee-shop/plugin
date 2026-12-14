@@ -1,8 +1,11 @@
 # Reading the CMS
 
-Find methods with `list_sdk_methods` (`cms.`) and check each one with
-`get_sdk_method` before the first call. Read the parts the request touches
-with `sdk_read`:
+If the client defers tool schemas, load the Aimee tools you need
+(`inspect_cms`, `sdk_read`, `sdk_write`) in one tool search before the first
+CMS or theme read. Find methods with `list_sdk_methods` (`cms.`) and check each one with
+`get_sdk_method` before the first call. Fetch a missing schema once and
+reuse it; never call a write to discover a method or field. Read the parts
+the request touches with `sdk_read`:
 
 - Collections and content types: `cms.collections.list`,
   `cms.contentTypes.list`. A store can have its own content types and
@@ -38,4 +41,5 @@ parse the combined JSON. If a read fails, is incomplete, or the tool is
 unavailable, use the full Content > Blocks catalog in admin for that store
 (not just the picker). If you cannot verify the catalog, say so. An unread
 or partial catalog is not empty: do not conclude there is no match or
-propose a new type on that basis.
+propose a new type on that basis. Read every page before comparing blocks
+for a composition (`decision-steps.md`, step 1).
