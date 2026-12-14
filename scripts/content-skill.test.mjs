@@ -532,6 +532,6 @@ test("[PBT-41] only offer a local window with consent and end access after the t
 test("[PBT-44] protected previews and unreliable layouts use the existing browser", () => {
   const guide = flatten(refText("inspection.md"));
   assert.match(guide, /protected preview links.*\?preview=.*existing browser.*Never pass them to `inspect` or `compare`/);
-  assert.match(guide, /assets-unavailable.*existing browser or mark those checks unverified/);
+  assert.match(guide, /unreliable.*page-error.*existing browser or mark those checks unverified.*same `accessId`.*approved origin.*access-unavailable/);
   assert.match(guide, /`compare`.*`targetUrl` only for a public, token-free preview/);
 });

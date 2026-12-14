@@ -3,7 +3,7 @@ import { EventEmitter } from 'node:events';
 import { test, type TestContext } from 'node:test';
 import { chromium, type LaunchOptions } from 'playwright-core';
 import { AccessUnavailable, StorefrontAccess } from './access.ts';
-import { PageReadError } from './read-page.ts';
+import { PageReadError, readPage } from './read-page.ts';
 import { InputError, publicAsset } from './site-egress.ts';
 
 const url = 'https://127.0.0.1:4433/store';
@@ -24,6 +24,9 @@ function fixture(t: TestContext, unavailable = false) {
   const launches: string[] = [];
   const page = Object.assign(new EventEmitter(), {
     goto: async (value: string) => { visited.push(value); },
+    viewportSize: () => ({width:390, height:800}),
+    setViewportSize: async () => {},
+    evaluate: async () => false,
     url: () => url, isClosed: () => false,
   });
   t.mock.method(chromium, 'launch', async (options: LaunchOptions) => {
@@ -38,9 +41,13 @@ function fixture(t: TestContext, unavailable = false) {
       }),
     });
   });
-  const access = new StorefrontAccess(() => { invalidations++; });
+  const failedPages: string[] = [];
+  const access = new StorefrontAccess(failed => {
+    if (failed) failedPages.push(failed.url);
+    else invalidations++;
+  });
   t.after(() => access.shutdown());
-  return {access, page, launches, visited, closed:() => closed, invalidations:() => invalidations};
+  return {access, page, launches, visited, failedPages, closed:() => closed, invalidations:() => invalidations};
 }
 
 test('[PBT-41] a single HTTPS offer binds the visible window to the requested page', async t => {
@@ -62,10 +69,10 @@ test('[PBT-42] requires the original retry and invalidates evidence when access 
   const {access, invalidations, closed} = fixture(t);
   const id = await access.start(access.offerFor(url)!, signal);
   assert.equal(invalidations(), 1);
-  await assert.rejects(access.read(url + '/other', id, signal, async () => 1), AccessUnavailable);
-  assert.equal(await access.read(url, id, signal, async () => 1), 1);
-  assert.equal(await access.read(url + '/other', id, signal, async () => 2), 2);
-  await assert.rejects(access.read(url, id, signal, async () => {
+  await assert.rejects(access.read('page', url + '/other', id, signal, async () => 1), AccessUnavailable);
+  assert.equal(await access.read('page', url, id, signal, async () => 1), 1);
+  assert.equal(await access.read('page', url + '/other', id, signal, async () => 2), 2);
+  await assert.rejects(access.read('page', url, id, signal, async () => {
     throw new PageReadError('page', 'access-required');
   }), (error: PageReadError) => error.status === 'access-required' && !error.offer);
   assert.equal(invalidations(), 2);
@@ -90,6 +97,45 @@ test('[PBT-43] idle, window close and shutdown retire the task and release its b
   await access.shutdown();
   assert.throws(() => access.check(third), AccessUnavailable);
   assert.equal(closed(), 3);
+});
+
+test('[PBT-43] timeouts and navigation failures keep the same login for the next page', async t => {
+  const {access, page, failedPages, launches, closed} = fixture(t);
+  const id = await access.start(access.offerFor(url)!, signal);
+  page.goto = async value => {
+    if (value !== 'about:blank') {
+      const error = new Error('private navigation detail');
+      if (value === url) error.name = 'TimeoutError';
+      throw error;
+    }
+  };
+  for (const path of [url, url + '/broken']) {
+    await assert.rejects(access.read('target', path, id, signal, (p, signed) =>
+      readPage(p, 'target', path, {region:'main', signed}, false, async () => assert.fail())),
+    (error: PageReadError) => {
+      assert.equal(error.status, 'page-error');
+      assert.match(error.message, path === url ? /timed out/ : /Navigation/);
+      assert.match(error.message, /existing signed-in browser/);
+      assert.doesNotMatch(error.message, /private navigation detail/);
+      assert(!error.offer);
+      return true;
+    });
+  }
+  assert.deepEqual(failedPages, [url, url + '/broken']);
+  assert.equal(await access.read('page', url + '/normal', id, signal, async (_, signed) => signed), true);
+  assert.equal(closed(), 0);
+  assert.deepEqual(launches, ['chrome']);
+});
+
+test('[PBT-44] closing the window during a read leaves no usable access id or new offer', async t => {
+  const {access, page, closed} = fixture(t);
+  const id = await access.start(access.offerFor(url)!, signal);
+  await assert.rejects(access.read('page', url, id, signal, async () => {
+    page.emit('close');
+    throw new Error('page closed');
+  }), AccessUnavailable);
+  assert.throws(() => access.check(id), AccessUnavailable);
+  assert.equal(closed(), 1);
 });
 
 test('[PBT-44] decline and missing browsers consume the offer without retrying login', async t => {

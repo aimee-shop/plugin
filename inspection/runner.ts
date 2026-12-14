@@ -152,7 +152,14 @@ export async function openStorefront(url: string, signal: AbortSignal, onClosed:
       async read<T>(run: (page: Page) => Promise<T>) {
         interactive = false;
         // Discard the interactive document before retrying the original URL.
-        await page.goto('about:blank');
+        try {
+          await page.goto('about:blank');
+        } catch (error) {
+          // A failed navigation can commit Chromium's error document after
+          // goto rejects. Let the pending reset finish before the next read.
+          if (!/^(?:chrome|edge)-error:/.test(page.url())) throw error;
+          await page.waitForURL('about:blank', {timeout:1500});
+        }
         return run(page);
       },
     };

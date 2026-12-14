@@ -41,11 +41,20 @@ const accessId = z.string().uuid().optional().describe(
 type SavedReference = {
   accessId?: string;
   signed: boolean;
+  pageKey: string;
   handle: string;
   region: string;
   samples: Map<string, Sample>;
-  target?: {key: string; selector: string; widths: Set<number>; results: Map<string, Comparison>};
+  target?: {
+    pageKey: string;
+    selector: string;
+    capture?: {key: string; widths: Set<number>; results: Map<string, Comparison>};
+  };
 };
+
+function pageKey(url: string, signed: boolean) {
+  return createHash('sha256').update(JSON.stringify([new URL(url).href, signed])).digest('hex');
+}
 
 function reply(data: Record<string, unknown>, isError = false): CallToolResult {
   return {content:[{type:'text', text:JSON.stringify(data)}], structuredContent:data, isError};
@@ -54,7 +63,15 @@ function reply(data: Record<string, unknown>, isError = false): CallToolResult {
 export function createInspectionServer() {
   const server = new McpServer({name:'aimee-inspection', version:'1.0.0'});
   let saved: SavedReference | undefined;
-  const access = new StorefrontAccess(() => { saved = undefined; });
+  const access = new StorefrontAccess(failed => {
+    if (!saved) return;
+    if (!failed) { saved = undefined; return; }
+    const key = pageKey(failed.url, failed.signed);
+    // A failed reference invalidates its dependents. A failed target
+    // retains the reference and selector, but detail must reload the target.
+    if (saved.pageKey === key) saved = undefined;
+    else if (saved.target?.pageKey === key) saved.target.capture = undefined;
+  });
   server.server.onclose = () => { void access.shutdown(); };
   let pending = Promise.resolve();
 
@@ -76,7 +93,10 @@ export function createInspectionServer() {
             status:error.status, side:error.side, site:error.site, offer:error.offer,
             message:'Offer a temporary sign-in window once. Only start with user consent. Never request login details.',
           }, true);
-          return reply({status:error.status, side:error.side, site:error.site, message:error.message}, true);
+          return reply({
+            status:error.status, side:error.side, site:error.site, message:error.message,
+            ...(error.reason && {reason:error.reason}),
+          }, true);
         }
         if (error instanceof AccessUnavailable) {
           return reply({status:'access-unavailable', message:'Use the existing signed-in browser or mark checks unverified.'}, true);
@@ -126,7 +146,7 @@ export function createInspectionServer() {
   }, ({accessId:id, url, region, widths, element, include}, {signal}) => run(signal, id, async () => {
     const samples = new Map<string, Sample>();
     const evidence = new Map<string, unknown>();
-    const loads = await access.read(url, id, signal, (reference, signed) => readPage(reference, 'page', url, {region, widths, signed}, true,
+    const loads = await access.read('page', url, id, signal, (reference, signed) => readPage(reference, 'page', url, {region, widths, signed}, true,
       async ({key, sample, probe}) => {
         samples.set(key, sample);
         const missing = [...sample.missing];
@@ -142,7 +162,8 @@ export function createInspectionServer() {
     signal.throwIfAborted();
     const handle = randomUUID();
     access.check(id);
-    saved = {handle, region, samples, accessId:id, signed:access.matches(id, url)};
+    const signed = access.matches(id, url);
+    saved = {handle, region, samples, accessId:id, signed, pageKey:pageKey(url, signed)};
     return reply({status:'ok', handle, loads, element, samples:Object.fromEntries(evidence)});
   }));
 
@@ -171,10 +192,12 @@ export function createInspectionServer() {
     if (referenceHandle ? referenceUrl || region || widths : !referenceUrl || !region) {
       return reply({status:'invalid-input', message:'Supply referenceUrl and region, or only referenceHandle for the reference.'}, true);
     }
-    const reference: SavedReference | undefined = referenceUrl && region
-      ? {accessId:id, signed:access.comparisonSide(id, referenceUrl, targetUrl) === 'reference',
-         handle:randomUUID(), region, samples:new Map<string, Sample>()}
-      : saved;
+    let reference = saved;
+    if (referenceUrl && region) {
+      const signed = access.comparisonSide(id, referenceUrl, targetUrl) === 'reference';
+      reference = {accessId:id, signed, pageKey:pageKey(referenceUrl, signed),
+        handle:randomUUID(), region, samples:new Map<string, Sample>()};
+    }
     if (!reference || reference.accessId !== id || (referenceHandle && reference.handle !== referenceHandle)) {
       return reply({status:'reference-unavailable', message:'Capture a new reference in this session.'}, true);
     }
@@ -184,16 +207,15 @@ export function createInspectionServer() {
     const key = createHash('sha256').update(JSON.stringify([
       targetUrl,selector,input.draftRevision,input.pageState,
     ])).digest('hex');
-    const cached = input.detail && reference.target?.key === key ? reference.target : undefined;
+    const cached = input.detail && reference.target?.capture?.key === key ? reference.target.capture : undefined;
     const results = cached?.results ?? new Map<string, Comparison>();
     const targetWidths = cached?.widths ?? new Set<number>();
-    // A failed refresh must not make earlier evidence look current.
-    if (saved && !cached) saved.target = undefined;
-    const referenceLoads = referenceUrl ? await access.read(referenceUrl, reference.signed ? id : undefined, signal, (page, signed) => readPage(
+    const referenceLoads = referenceUrl ? await access.read('reference', referenceUrl, reference.signed ? id : undefined, signal, (page, signed) => readPage(
       page, 'reference', referenceUrl, {region:reference.region, widths, signed}, false,
       async ({key, sample}) => { reference.samples.set(key, sample); },
     )) : 0;
-    const targetLoads = cached ? 0 : await access.read(targetUrl, reference.signed ? undefined : id, signal, (page, signed) => readPage(
+    const targetId = reference.signed ? undefined : id;
+    const targetLoads = cached ? 0 : await access.read('target', targetUrl, targetId, signal, (page, signed) => readPage(
       page, 'target', targetUrl, {region:selector, signed, widths:[...reference.samples.keys()].map(Number)}, true,
       async ({key, sample, probe}) => {
         targetWidths.add(sample.width);
@@ -203,7 +225,8 @@ export function createInspectionServer() {
     const loads = {reference:referenceLoads, target:targetLoads};
     signal.throwIfAborted();
     access.check(id);
-    reference.target = {key, selector, widths:targetWidths, results};
+    reference.target = {pageKey:pageKey(targetUrl, access.matches(targetId, targetUrl)), selector,
+      capture:{key, widths:targetWidths, results}};
     saved = reference;
     const {lines, truncated} = summary(results);
     const comparison = input.detail && results.get(input.detail.sample);

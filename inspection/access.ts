@@ -1,10 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import type { Page } from 'playwright-core';
 import { openStorefront, withReadOnlyPage } from './runner.ts';
-import { PageReadError } from './read-page.ts';
+import { PageReadError, type PageSide } from './read-page.ts';
 
 type Offer = {id: string; url: string};
 type Session = Offer & {window: Awaited<ReturnType<typeof openStorefront>>; confirmed: boolean};
+type Invalidate = (failedPage?: {url: string; signed: boolean}) => void;
 
 export class AccessUnavailable extends Error {}
 
@@ -14,10 +15,10 @@ export class StorefrontAccess {
   private offer?: Offer;
   private session?: Session;
   private timer?: NodeJS.Timeout;
-  private invalidate: () => void;
+  private invalidate: Invalidate;
   private stopped = false;
 
-  constructor(invalidate: () => void) {
+  constructor(invalidate: Invalidate) {
     this.invalidate = invalidate;
   }
 
@@ -93,7 +94,7 @@ export class StorefrontAccess {
     return ref ? 'reference' : dest ? 'target' : undefined;
   }
 
-  async read<T>(url: string, id: string | undefined, signal: AbortSignal,
+  async read<T>(side: PageSide, url: string, id: string | undefined, signal: AbortSignal,
                 run: (page: Page, signed: boolean) => Promise<T>) {
     this.check(id);
     const session = id ? this.session : undefined;
@@ -101,19 +102,28 @@ export class StorefrontAccess {
     if (session && this.matches(id, url)) {
       if (!session.confirmed && session.url !== url) throw new AccessUnavailable();
       try {
-        const result = await session.window.read(page => run(page, true));
+        const result = await session.window.read(page => {
+          // Confirmation binds the first attempt to the offered URL. Every
+          // read still checks for a gate before taking any measurements.
+          session.confirmed = true;
+          return run(page, true);
+        });
         this.check(id);
-        session.confirmed = true;
         return result;
       } catch (error) {
-        if (!(error instanceof PageReadError && error.selectorMiss)) await this.end();
-        if (error instanceof PageReadError) { error.site = origin; throw error; }
-        throw new AccessUnavailable();
+        if (this.session !== session) throw new AccessUnavailable();
+        const failure = error instanceof PageReadError ? error :
+          new PageReadError(side, 'page-error', 'Page navigation failed.');
+        if (failure.status === 'access-required') await this.end();
+        else this.invalidate({url, signed:true});
+        failure.site = origin;
+        throw failure;
       }
     }
     try {
       return await withReadOnlyPage(url, page => run(page, false), {signal});
     } catch (error) {
+      this.invalidate({url, signed:false});
       if (error instanceof PageReadError) error.site = origin;
       if (error instanceof PageReadError && error.status === 'access-required' && !signal.aborted) {
         error.offer = this.offerFor(url);
