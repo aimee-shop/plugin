@@ -23,6 +23,19 @@ Header and footer sections render on every page, whatever
 A `nav_menu` with the drawer layout shows a menu button at every width,
 including desktop. Check its layout setting before attributing that to CSS.
 
+## Measure with the inspection tools
+
+After the CMS reads above, check the available tools without asking the
+merchant about their setup. Honor their browser choice. In Cowork on the
+merchant's computer or in Claude Code, use `inspect` and `compare` when
+available as described in `inspection.md`. Otherwise follow the browser
+workflow below. If Chrome or Edge is unavailable, continue with supported
+checks and name each check you could not run.
+
+In Claude Chat use the hosted CMS tools and any available browser tools.
+For visual layout work suggest this once per conversation, in place of
+other setup advice: "For more precise layout comparisons across screen sizes, open this conversation in Cowork on your computer."
+
 ## Choose once for this task
 
 Reuse measurements already collected for the same page state. Limit

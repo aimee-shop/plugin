@@ -49,10 +49,15 @@ claude plugin install aimee@aimee
 
 ### Claude Desktop and claude.ai
 
-Plugin (skills and the MCP server together): open Customize > Plugins, choose
+Open Customize > Plugins, choose
 Add > Add marketplace, enter `aimee-shop/plugin`, then install `aimee`.
 
-MCP server only, as a custom connector:
+The Claude plugin includes read-only layout checks in local Cowork and
+Claude Code. It uses an installed Chrome or Edge when needed. You do not
+need a separate extension or automation tool. In Chat, the content skill
+uses the hosted CMS and any connected browser.
+
+You can also connect just the hosted MCP server as a custom connector.
 
 1. Open Customize > Connectors, click "+ Add", then "Add custom connector".
    On Team and Enterprise plans an Owner adds it under Organization
@@ -162,6 +167,10 @@ Requirements:
 
 Runs on your machine:
 
+- For layout checks the Claude plugin's local helper visits the pages you request and
+  returns measurements to your conversation. If a site requires sign-in,
+  the helper asks before opening a temporary browser window. Sign in on
+  the site itself. Access ends with the task or after inactivity.
 - Skills and agents are Markdown instructions the agent follows. In Claude
   Code, a local shell or PowerShell hook checks skill and Aimee SDK calls.
   It creates an empty directory named for the session in temporary storage
@@ -209,14 +218,9 @@ A browser tool is optional. It lets the agent check visual changes, hover
 and click behavior. Keep your current browser if it already has the pages
 or sign-in you need.
 
-- Claude in Chrome uses your own Chrome and its sign-ins. Install the
-  Claude in Chrome extension to connect it.
-- Playwright MCP is useful for repeated responsive checks at several widths.
-  It opens a separate browser without your sign-ins. It works with Claude
-  Code and Claude Desktop. In Claude Code, run
-  `claude mcp add playwright npx @playwright/mcp@latest` to connect it.
-
-The plugin bundles neither tool and works without a browser connection.
+The Claude plugin includes its own layout helper. Other formats use
+connected browser tools. An existing Playwright MCP connection can help
+with repeated responsive checks. You can also continue without a browser connection.
 The agent gives you the draft preview link when available and tells you
 what to check.
 
@@ -235,7 +239,7 @@ what to check.
 
 ## Status
 
-Current version is **0.0.45**. If a client still has a 0.5.x Aimee pack
+Current version is **0.0.46**. If a client still has a 0.5.x Aimee pack
 cached, reinstall; 0.0.x is not an older 0.5 release.
 
 This repository is a source install. It does not imply a listing in any

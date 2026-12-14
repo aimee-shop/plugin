@@ -10,6 +10,7 @@ import { execFileSync } from "node:child_process";
 import { dirname, join, relative, extname } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { fileURLToPath } from "node:url";
+import { buildInspection, zipPlugin } from "./build-inspection.mjs";
 import { unzipSync, strFromU8 } from "fflate";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -46,41 +47,74 @@ export const DEV_MCP_HOST = ["mcp-dev", "aimee", "shop"].join(".");
 export const DEV_MCP_URL = `https://${DEV_MCP_HOST}/mcp`;
 
 // Check the bytes that will be installed, including the nested MCP bundle.
-export function validateDevArchive(archive, version, playwrightVersion) {
+const BUNDLE = "aimee-inspection.mcpb";
+const GUIDE = "skills/content/references/inspection.md";
+const CLAUDE_ASSETS = new Set([
+  ".claude-plugin/plugin.json", ".mcp.json", "hooks/content.sh", "hooks/content.ps1",
+  "hooks/hooks.json", "hooks/reminder.json", "assets/logo.png", "assets/composer-icon.svg", "assets/README.md",
+]);
+const LOCAL_PATH = /[\\/](?:Users|home|testing)[\\/]|[\\/]studio[\\/]inspection[\\/]|\bAIMEE_INSPECTION_TESTING_DIR\b/i;
+const CLAUDE_FIELDS = new Set([
+  "$schema", "name", "displayName", "mcpServers", "icon", "description", "version",
+  "author", "homepage", "repository", "license", "keywords", "documentationUrl",
+  "privacyPolicyUrl", "termsOfServiceUrl",
+]);
+
+export function validateClaudeArchive(archive, { dev, version, bundle: expectedBundle }) {
   const read = (files, path) => {
-    if (!files[path]?.length) fail(`Missing Dev asset: ${path}`);
+    if (!files[path]?.length) fail(`Missing Claude asset: ${path}`);
     return files[path];
   };
   const json = (files, path) => JSON.parse(strFromU8(read(files, path)));
   const plugin = unzipSync(archive);
   const manifest = json(plugin, ".claude-plugin/plugin.json");
-  if (manifest.name !== "aimee-dev" || manifest.version !== version ||
-      manifest.mcpServers !== "./aimee-inspection.mcpb") fail("Invalid Dev plugin or bundle path");
+  if (manifest.name !== (dev ? "aimee-dev" : "aimee") || manifest.version !== version ||
+      manifest.mcpServers !== "./" + BUNDLE || manifest.icon !== "./assets/logo.png" ||
+      Object.keys(manifest).some(key => !CLAUDE_FIELDS.has(key))) fail("Invalid Claude plugin or bundle path");
   if (!isDeepStrictEqual(json(plugin, ".mcp.json"), {
-    mcpServers: { aimee: { type: "http", url: DEV_MCP_URL } },
-  })) fail("Expected only the hosted Dev connection in .mcp.json");
+    mcpServers: { aimee: { type: "http", url: dev ? DEV_MCP_URL : HOSTED_MCP_URL } },
+  })) fail("Expected only the hosted connection in .mcp.json");
+  for (const path of [...CLAUDE_ASSETS, GUIDE, "skills/content/references/visual-changes.md"]) {
+    read(plugin, path);
+  }
+  for (const [path, data] of Object.entries(plugin)) {
+    if (path === BUNDLE || path === "LICENSE") continue;
+    if (!CLAUDE_ASSETS.has(path) && !/^(?:skills|agents)\/[\w/-]+\.md$/.test(path)) {
+      fail(`Unexpected Claude asset: ${path}`);
+    }
+    const text = strFromU8(data);
+    if ((!dev && text.includes(DEV_MCP_HOST)) || LOCAL_PATH.test(text)) {
+      fail(`Unexpected local path or gateway in ${path}`);
+    }
+  }
 
-  const bundle = unzipSync(read(plugin, manifest.mcpServers.slice(2)));
+  const payload = read(plugin, BUNDLE);
+  const bundle = unzipSync(payload);
   const local = json(bundle, "manifest.json");
   if (local.name !== "aimee-inspection" || local.version !== version ||
       !isDeepStrictEqual(local.tools, [{name:"inspect"}, {name:"compare"}, {name:"storefront_access"}]) ||
       !isDeepStrictEqual(local.server, {
-    type: "node",
-    entry_point: "server/index.cjs",
-    mcp_config: { command: "node", args: ["${__dirname}/server/index.cjs"] },
-  })) fail("Invalid local inspection server");
+        type: "node",
+        entry_point: "server/index.cjs",
+        mcp_config: { command: "node", args: ["${__dirname}/server/index.cjs"] },
+      })) fail("Invalid local inspection server");
   const server = strFromU8(read(bundle, local.server.entry_point));
-  if (/readCfAccessToken|AWS_PROFILE|AIMEE_INSPECTION_TESTING_DIR|@aws-sdk|\/Users\/|[\\/]studio[\\/]inspection[\\/]/.test(server)) {
+  if (/readCfAccessToken|AWS_PROFILE|@aws-sdk/i.test(server) || LOCAL_PATH.test(server) ||
+      server.includes(DEV_MCP_HOST) || scanPrivateContent(server, local.server.entry_point, true).length) {
     fail("Local inspection must run without credentials or a checkout");
   }
   read(bundle, "server/inspect.iife.js");
   if (!Object.keys(json(bundle, "server/parts.json")).length) fail("Missing Blocks part map");
+  if (!isDeepStrictEqual(read(plugin, "LICENSE"), read(bundle, "LICENSE"))) fail("Plugin license mismatch");
   read(bundle, "THIRD_PARTY_NOTICES.txt");
   const runtime = "node_modules/playwright-core/";
-  if (json(bundle, runtime + "package.json").version !== playwrightVersion) fail("Expected pinned playwright-core");
+  const pin = readJson(join(DEFAULT_ROOT, "package.json")).devDependencies["playwright-core"];
+  if (json(bundle, runtime + "package.json").version !== pin) fail("Expected pinned playwright-core");
   for (const path of ["index.js", "lib/coreBundle.js", "browsers.json", "LICENSE", "NOTICE", "ThirdPartyNotices.txt"]) {
     read(bundle, runtime + path);
   }
+  // Exact comparison also rejects extra entries and modified runtime files.
+  if (!isDeepStrictEqual(payload, expectedBundle)) fail("Inspection bundle differs from the pinned build");
 }
 
 const TEXT_EXT = new Set([
@@ -101,8 +135,8 @@ const TEXT_EXT = new Set([
   ".csv",
 ]);
 
-// .aimee, .worktrees and .dev-pack are local-only and git-ignored.
-const SKIP_DIR_NAMES = new Set([".git", "node_modules", "fixtures", ".aimee", ".worktrees", ".dev-pack"]);
+// Local worktrees and internal archives are git-ignored.
+const SKIP_DIR_NAMES = new Set([".git", "node_modules", "fixtures", ".aimee", ".worktrees", ".dev-pack", ".public-pack"]);
 
 const oldBrand = "Z-i-f-t-r".replace(/-/g, "");
 const oldPrefix = "z-s-2".replace(/-/g, "");
@@ -291,6 +325,10 @@ export function assertHostedMcp(config, path, { requireSchema = false, type } = 
   }
   if (type && server.type !== type) errors.push(`${path}: type must be ${type}`);
   if (server.url !== HOSTED_MCP_URL) errors.push(`${path}: url must be ${HOSTED_MCP_URL}`);
+  if (Object.keys(server).some(key => !["url", "type"].includes(key)) ||
+      Object.keys(config).some(key => key !== "mcpServers" && !(requireSchema && key === "$schema"))) {
+    errors.push(`${path}: unexpected hosted MCP configuration`);
+  }
   if (server.headers) errors.push(`${path}: generated MCP config must not set headers`);
   if (server.oauth) errors.push(`${path}: must not embed oauth client credentials`);
   if (String(server.url).includes("${")) errors.push(`${path}: must not use env expansion`);
@@ -437,13 +475,19 @@ export function scanTreePrivateContent(root, extraSkip = []) {
     if (skipAbs.some((s) => file === s || file.startsWith(s + "/"))) continue;
     const rel = relative(root, file).replaceAll("\\", "/");
     const isBuildInput = rel.startsWith("inspection/") || ["package.json", "package-lock.json"].includes(rel);
-    if (/\.(mcpb|dxt)$|(?:^|\/)dev-inspection\.md$|\/inspection\//i.test(rel)) {
+    if (rel === "aimee-shop/" + BUNDLE) continue; // Validated as an archive.
+    if (rel !== "aimee-shop/" + GUIDE && (/\.(mcpb|dxt|zip)$|(?:^|\/)(?:dev-)?inspection\.md$|\/inspection\//i.test(rel))) {
       errors.push(`${rel}: private-content dev-inspection`);
     }
     if (!TEXT_EXT.has(extname(file).toLowerCase()) && !file.endsWith("SKILL.md")) continue;
     if (rel.startsWith("scripts/fixtures/")) continue;
     const text = readFileSync(file, "utf8");
-    errors.push(...scanPrivateContent(text, rel, isBuildInput));
+    const checked = rel === "aimee-shop/.claude-plugin/plugin.json"
+      ? text.replace('"./' + BUNDLE + '"', '""') : text;
+    errors.push(...scanPrivateContent(checked, rel, isBuildInput));
+    if (rel.startsWith("dist/") && /\binspection\.md\b|\bstorefront_access\b/.test(text)) {
+      errors.push(`${rel}: inspection workflow requires Claude`);
+    }
   }
   return errors;
 }
@@ -537,12 +581,21 @@ export function validateCursorManifest(manifest, root, path = ".cursor-plugin/pl
   return errors;
 }
 
-export function validateGeneratedRepo(root = DEFAULT_ROOT) {
+export function validateGeneratedRepo(root = DEFAULT_ROOT, builtBundle) {
   const errors = [];
-  const claudeMcp = join(root, "aimee-shop", ".mcp.json");
-  if (mustExist(claudeMcp, errors)) {
-    errors.push(...assertHostedMcp(readJson(claudeMcp), claudeMcp, { type: "http" }));
+  const source = join(root, "aimee-shop");
+  const market = readJson(join(root, ".claude-plugin", "marketplace.json"));
+  const entry = market.plugins[0];
+  if (market.name !== "aimee" || market.plugins.length !== 1 || entry.name !== "aimee" ||
+      entry.source !== "./aimee-shop" || !entry.version ||
+      [entry, market].some(item => ["mcpServers", "env", "headers", "token"].some(key => key in item))) {
+    fail("Invalid Claude marketplace entry");
   }
+  const manifest = readJson(join(source, ".claude-plugin", "plugin.json"));
+  validateClaudeArchive(zipPlugin(source), {
+    dev: false, version: entry.version,
+    bundle: builtBundle ?? buildInspection(root, entry.version, manifest.author),
+  });
   const sourceSkills = join(root, "aimee-shop", "skills");
   errors.push(...findDuplicateSkills(sourceSkills));
   errors.push(...scanSourceSkillSafety(sourceSkills));
@@ -557,6 +610,8 @@ export function validateGeneratedRepo(root = DEFAULT_ROOT) {
   errors.push(...findMissingSource(join(ap, "skills"), sourceSkills));
   errors.push(...findDuplicateSkills(join(ap, "skills")));
 
+  const grok = readJson(join(root, "dist", "grok", "aimee-shop", ".grok-plugin", "plugin.json"));
+  if ("mcpServers" in grok) errors.push("Grok must use only its hosted .mcp.json");
   const grokMcp = join(root, "dist", "grok", "aimee-shop", ".mcp.json");
   if (mustExist(grokMcp, errors)) {
     errors.push(...assertHostedMcp(readJson(grokMcp), grokMcp, { type: "http" }));
@@ -567,7 +622,11 @@ export function validateGeneratedRepo(root = DEFAULT_ROOT) {
   errors.push(...validateOpenAiPack(openai, sourceSkills));
 
   const cursor = join(root, ".cursor-plugin", "plugin.json");
-  if (mustExist(cursor, errors)) errors.push(...validateCursorManifest(readJson(cursor), root));
+  if (mustExist(cursor, errors)) {
+    const config = readJson(cursor);
+    errors.push(...validateCursorManifest(config, root));
+    if (config.mcpServers !== "./dist/agent-plugins/aimee-shop/mcp.json") errors.push("Invalid Cursor MCP path");
+  }
 
   const marketplace = join(root, "dist", "openai", ".agents", "plugins", "marketplace.json");
   if (mustExist(marketplace, errors)) {

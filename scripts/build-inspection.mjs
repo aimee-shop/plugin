@@ -1,4 +1,4 @@
-// Only the Dev packaging imports this builder. Playwright resolves resources
+// Both Claude packages use this builder. Playwright resolves resources
 // relative to its own modules, so preserve the runtime tree inside the MCPB.
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
@@ -7,8 +7,9 @@ import { buildSync } from "esbuild";
 import { zipSync, strToU8 } from "fflate";
 import { BLOCK_DEFINITIONS } from "@aimee.shop/blocks/definitions";
 
-function filesUnder(root, prefix = "", files = {}) {
+function filesUnder(root, prefix = "", files = {}, exclude = []) {
   for (const entry of readdirSync(root, { withFileTypes: true })) {
+    if (exclude.includes(entry.name)) continue;
     const path = join(root, entry.name);
     const name = prefix + entry.name;
     if (entry.isDirectory()) filesUnder(path, name + "/", files);
@@ -21,7 +22,8 @@ function filesUnder(root, prefix = "", files = {}) {
 const zip = (files) => zipSync(files, { mtime: new Date(2000, 0, 1) });
 
 export function zipPlugin(pluginDir) {
-  return zip(filesUnder(pluginDir));
+  // Keep local evaluation inputs and results out of install tests.
+  return zip(filesUnder(pluginDir, "", {}, ["evals", "README.md", ".DS_Store"]));
 }
 
 function thirdPartyNotices(root, inputs) {

@@ -28,7 +28,8 @@ import { readFileSync, readdirSync, rmSync, mkdirSync, writeFileSync, copyFileSy
 import { execFileSync } from "node:child_process";
 import { join, dirname, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { validateGeneratedRepo, validateDevArchive, HOSTED_MCP_URL, DEV_MCP_URL } from "./validate-packagings.mjs";
+import { validateGeneratedRepo, validateClaudeArchive, HOSTED_MCP_URL, DEV_MCP_URL } from "./validate-packagings.mjs";
+import { buildInspection, zipPlugin } from "./build-inspection.mjs";
 import { staleReferences, writeReferences } from "./generate-references.mjs";
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -158,8 +159,14 @@ function copySkillExtras(skill, destSkillDir) {
       if (ent.isDirectory()) walk(p);
       else if (p !== join(srcDir, "SKILL.md")) {
         const dest = join(destSkillDir, relative(srcDir, p));
-        if (ent.name.endsWith(".md")) write(dest, stripSlashRefs(readFileSync(p, "utf8")));
-        else {
+        if (skill === "content" && ent.name === "inspection.md") continue;
+        if (ent.name.endsWith(".md")) {
+          let text = readFileSync(p, "utf8");
+          if (skill === "content" && ent.name === "visual-changes.md") {
+            text = text.replace(/^## Measure with the inspection tools\n[\s\S]*?(?=^## )/m, "");
+          }
+          write(dest, stripSlashRefs(text));
+        } else {
           mkdirSync(dirname(dest), { recursive: true });
           copyFileSync(p, dest);
         }
@@ -169,7 +176,7 @@ function copySkillExtras(skill, destSkillDir) {
   walk(srcDir);
 }
 
-// --- dev pack --------------------------------------------------------------
+// Claude marketplace packages
 
 // Claude Code marketplace + plugin named aimee-dev, so it installs next to the
 // public aimee@aimee plugin. Skills, agents and references are the source
@@ -198,15 +205,8 @@ function copyDevTree(srcDir, destDir) {
   }
 }
 
-async function buildDevPack() {
-  const { buildInspection, zipPlugin } = await import("./build-inspection.mjs");
-  const [major, minor, patch] = plugin.version.split(".");
-  const version = `${major}.${minor}.${Number(patch) + 1}`;
-  const mcpServers = { aimee: { type: "http", url: DEV_MCP_URL } };
-  const bundle = buildInspection(ROOT, version, plugin.author);
-
+function writeDevSources(pluginDir) {
   rmSync(DEV_ROOT, { recursive: true, force: true });
-  const pluginDir = join(DEV_ROOT, DEV_NAME);
   for (const dir of ["skills", "agents", "assets", "hooks"]) {
     copyDevTree(join(SRC, dir), join(pluginDir, dir));
   }
@@ -214,24 +214,10 @@ async function buildDevPack() {
   writeJson(join(pluginDir, ".claude-plugin", "plugin.json"), {
     ...plugin,
     name: DEV_NAME,
-    version,
-    mcpServers: "./aimee-inspection.mcpb",
     displayName: "Aimee Dev",
     description: `${plugin.description} Dev pack: MCP at ${DEV_MCP_URL}. Local only.`,
   });
-  write(join(pluginDir, "aimee-inspection.mcpb"), bundle);
-  writeJson(join(pluginDir, ".mcp.json"), { mcpServers });
-  const references = join(pluginDir, "skills", "content", "references");
-  copyFileSync(join(ROOT, "scripts", "dev-inspection.md"), join(references, "dev-inspection.md"));
-  const visualGuide = join(references, "visual-changes.md");
-  const browserHeading = "## Choose once for this task";
-  const guide = readFileSync(visualGuide, "utf8");
-  if (!guide.includes(browserHeading)) fail(`missing heading in visual guide: ${browserHeading}`);
-  write(visualGuide, guide.replace(browserHeading,
-    "## Measure with the inspection tools\n\n" +
-    "After the CMS reads above, if `inspect` and `compare` from the Aimee\n" +
-    "inspection server are available, follow `dev-inspection.md`. Otherwise\n" +
-    "follow the browser workflow below.\n\n" + browserHeading));
+  writeJson(join(pluginDir, ".mcp.json"), { mcpServers: { aimee: { type: "http", url: DEV_MCP_URL } } });
   const { name: _n, displayName: _d, description: _desc, ...entry } = marketplace.plugins[0];
   writeJson(join(DEV_ROOT, ".claude-plugin", "marketplace.json"), {
     ...marketplace,
@@ -241,30 +227,42 @@ async function buildDevPack() {
       {
         ...entry,
         name: DEV_NAME,
-        version,
         displayName: "Aimee Dev",
         description: `Dev pack of the Aimee plugin. MCP at ${DEV_MCP_URL}. Local only.`,
         source: `./${DEV_NAME}`,
       },
     ],
   });
+}
+
+// The public marketplace installs directly from aimee-shop. Dev changes
+// only the identity and gateway. Both archives are internal test outputs.
+function buildClaudePack(dev) {
+  const name = dev ? DEV_NAME : plugin.name;
+  const output = dev ? DEV_ROOT : join(ROOT, ".public-pack");
+  const pluginDir = dev ? join(output, name) : SRC;
+  if (dev) writeDevSources(pluginDir);
+  const bundle = buildInspection(ROOT, plugin.version, plugin.author);
+  write(join(pluginDir, "aimee-inspection.mcpb"), bundle);
   const archive = zipPlugin(pluginDir);
-  validateDevArchive(archive, version, readJson(join(ROOT, "package.json")).devDependencies["playwright-core"]);
-  write(join(DEV_ROOT, `${DEV_NAME}-${version}.zip`), archive);
-  write(join(DEV_ROOT, `${DEV_NAME}.zip`), archive);
-  console.log(`built dev pack ${DEV_NAME} ${version} in ${DEV_ROOT}`);
+  validateClaudeArchive(archive, { dev, version: plugin.version, bundle });
+  write(join(output, `${name}-${plugin.version}.zip`), archive);
+  write(join(output, `${name}.zip`), archive);
+  console.log(`built ${name} ${plugin.version} in ${pluginDir}`);
+  return bundle;
 }
 
 if (process.argv.includes("--dev")) {
   const stale = await staleReferences();
   if (stale.length) fail(`stale: ${stale.join(", ")}. Run node scripts/build-packagings.mjs`);
-  await buildDevPack();
+  buildClaudePack(true);
   process.exit(0);
 }
 
 // --- build ----------------------------------------------------------------
 
 await writeReferences();
+const publicBundle = buildClaudePack(false);
 
 const DIST = join(ROOT, "dist");
 rmSync(DIST, { recursive: true, force: true });
@@ -307,7 +305,7 @@ for (const skill of skillDirs) {
 
 // Grok Build package (Claude-compatible layout under .grok-plugin/)
 const GROK = join(DIST, "grok", "aimee-shop");
-const { $schema: _schema, ...grokManifest } = plugin;
+const { $schema: _schema, mcpServers: _claudeBundle, ...grokManifest } = plugin;
 writeJson(join(GROK, ".grok-plugin", "plugin.json"), grokManifest);
 // The Grok manifest keeps `icon`, so the file it names ships with the pack.
 mkdirSync(join(GROK, "assets"), { recursive: true });
@@ -509,13 +507,13 @@ writeJson(join(ROOT, ".agents", "plugins", "marketplace.json"), {
   ],
 });
 
-validateGeneratedRepo(ROOT);
+validateGeneratedRepo(ROOT, publicBundle);
 
 // --check: fail if the committed outputs differ from what was just generated
 if (process.argv.includes("--check")) {
   const diff = execFileSync(
     "git",
-    ["status", "--porcelain", "--", "dist", ".grok-plugin", ".cursor-plugin", ".agents", "aimee-shop/skills"],
+    ["status", "--porcelain", "--", "dist", ".grok-plugin", ".cursor-plugin", ".agents", "aimee-shop/skills", "aimee-shop/aimee-inspection.mcpb"],
     { cwd: ROOT, encoding: "utf8" },
   ).trim();
   if (diff) {

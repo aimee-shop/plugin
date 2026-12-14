@@ -8,3 +8,4 @@ node_modules/
 .worktrees/
 aimee-shop/evals/results/
 .dev-pack/
+.public-pack/
