@@ -1,3 +1,4 @@
+import { zipPlugin } from "./build-inspection.mjs";
 import { test } from "node:test";
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import assert from "node:assert/strict";
@@ -25,7 +26,7 @@ import {
   DEV_MCP_URL,
   scanTrackedDevHost,
   validateGeneratedRepo,
-  validateDevArchive,
+  validateClaudeArchive,
 } from "./validate-packagings.mjs";
 
 const FIX = join(dirname(fileURLToPath(import.meta.url)), "fixtures", "packagings");
@@ -406,17 +407,13 @@ test("[PLGD-02] dev pack carries the public skills, agents and references with l
     const src = join(REPO, "aimee-shop", dir);
     const dev = join(DEV_PLUGIN, dir);
     const files = listFiles(src);
-    const devFiles = listFiles(dev).filter((file) => file !== "content/references/dev-inspection.md");
+    const devFiles = listFiles(dev);
     assert.deepEqual(devFiles, files);
     for (const f of files) {
       const a = readFileSync(join(src, f));
       const b = readFileSync(join(dev, f));
       if (/\.(md|json|js|mjs|txt)$/.test(f)) {
-        let text = b.toString("utf8");
-        if (f === "content/references/visual-changes.md") {
-          text = text.replace(/## Measure with the inspection tools\n[\s\S]*?(?=## Choose once for this task)/, "");
-        }
-        assert.equal(text, rename(a.toString("utf8")), f);
+        assert.equal(b.toString("utf8"), rename(a.toString("utf8")), f);
       } else assert.ok(a.equals(b), f);
     }
   }
@@ -453,8 +450,7 @@ test("[PBT-33] Dev ZIP contains a portable inspection bundle beside hosted MCP",
   const files = unzipSync(archive);
   const plugin = JSON.parse(strFromU8(files[".claude-plugin/plugin.json"]));
   const market = JSON.parse(readFileSync(join(DEV_PACK, ".claude-plugin", "marketplace.json"), "utf8"));
-  const [major, minor, patch] = JSON.parse(readSource(".claude-plugin", "plugin.json")).version.split(".");
-  assert.equal(plugin.version, `${major}.${minor}.${Number(patch) + 1}`);
+  assert.equal(plugin.version, JSON.parse(readSource(".claude-plugin", "plugin.json")).version);
   assert.equal(plugin.version, market.plugins[0].version);
   assert.deepEqual(archive, readFileSync(join(DEV_PACK, `aimee-dev-${plugin.version}.zip`)));
   assert.deepEqual(Object.keys(files).sort(), listFiles(DEV_PLUGIN));
@@ -469,20 +465,74 @@ test("[PBT-33] Dev ZIP contains a portable inspection bundle beside hosted MCP",
   assert.equal(JSON.parse(strFromU8(bundle["node_modules/playwright-core/package.json"])).version, pin);
   assert.ok(!strFromU8(bundle["server/index.cjs"]).includes(REPO));
   assert.ok(!Object.keys(bundle).some(file => file.endsWith(".ts")));
-  const validate = changes => validateDevArchive(zipSync({ ...files, ...changes }), plugin.version, pin);
+  const validate = changes => validateClaudeArchive(zipSync({ ...files, ...changes }), {
+    dev: true, version: plugin.version, bundle: files["aimee-inspection.mcpb"],
+  });
   const absolute = { ...plugin, mcpServers: "/local.mcpb" };
   assert.throws(() => validate({ ".claude-plugin/plugin.json": strToU8(JSON.stringify(absolute)) }), /bundle path/);
-  assert.throws(() => validate({ ".mcp.json": strToU8('{"mcpServers":{}}') }), /hosted Dev/);
+  assert.throws(() => validate({ ".mcp.json": strToU8('{"mcpServers":{}}') }), /hosted connection/);
   delete bundle["server/parts.json"];
   assert.throws(() => validate({ "aimee-inspection.mcpb": zipSync(bundle) }), /parts\.json/);
+});
+
+test("[PBT-28] marketplace and internal archive install the same helper as Dev with production MCP", () => {
+  buildDev();
+  const market = JSON.parse(readFileSync(join(REPO, ".claude-plugin/marketplace.json")));
+  const entry = market.plugins[0];
+  assert.equal(entry.source, "./aimee-shop");
+  const manifest = JSON.parse(readSource(".claude-plugin", "plugin.json"));
+  assert.equal(entry.version, manifest.version);
+  assert.equal(manifest.mcpServers, "./aimee-inspection.mcpb");
+  const files = unzipSync(zipPlugin(SOURCE));
+  assert.deepEqual(JSON.parse(strFromU8(files[".mcp.json"])), {
+    mcpServers: { aimee: { type: "http", url: HOSTED_MCP_URL } },
+  });
+  assert.deepEqual(Object.keys(files).sort(), listFiles(DEV_PLUGIN));
+  const bundle = files["aimee-inspection.mcpb"];
+  assert.ok(readFileSync(join(DEV_PLUGIN, "aimee-inspection.mcpb")).equals(bundle));
+  const nested = unzipSync(bundle);
+  for (const file of ["LICENSE", "NOTICE", "ThirdPartyNotices.txt"]) {
+    const path = "node_modules/playwright-core/" + file;
+    assert.ok(readFileSync(join(REPO, path)).equals(nested[path]), path);
+  }
+  assert.deepEqual(files.LICENSE, nested.LICENSE);
+  assert.ok(nested["THIRD_PARTY_NOTICES.txt"].length);
+  execFileSync("git", ["check-ignore", "-q", ".public-pack/aimee.zip"], { cwd: REPO });
+});
+
+test("[PBT-28] Claude rejects alternate servers, private configuration and changed nested files", () => {
+  const files = unzipSync(zipPlugin(SOURCE));
+  const manifest = JSON.parse(strFromU8(files[".claude-plugin/plugin.json"]));
+  const bundle = files["aimee-inspection.mcpb"];
+  const nested = unzipSync(bundle);
+  const local = JSON.parse(strFromU8(nested["manifest.json"]));
+  const encoded = value => strToU8(JSON.stringify(value));
+  const validate = changes => validateClaudeArchive(zipSync({ ...files, ...changes }, { level: 0 }), {
+    dev: false, version: manifest.version, bundle,
+  });
+  const checkNested = changes => validate({ "aimee-inspection.mcpb": zipSync({ ...nested, ...changes }, { level: 0 }) });
+  validate({});
+  for (const mcpServers of ["/tmp/local.mcpb", "../other.mcpb", { local: { command: "node" } }]) {
+    assert.throws(() => validate({ ".claude-plugin/plugin.json": encoded({ ...manifest, mcpServers }) }), /bundle path/);
+  }
+  for (const extra of [{ headers: {} }, { token: "private" }, { env: {} }, { url: DEV_MCP_URL }]) {
+    const aimee = { type: "http", url: HOSTED_MCP_URL, ...extra };
+    assert.throws(() => validate({ ".mcp.json": encoded({ mcpServers: { aimee } }) }), /hosted connection/);
+  }
+  const server = { ...local.server, mcp_config: { ...local.server.mcp_config, env: {} } };
+  assert.throws(() => checkNested({ "manifest.json": encoded({ ...local, server }) }), /local inspection/);
+  assert.throws(() => checkNested({ "server/index.cjs": strToU8("/Users/person/testing/") }), /checkout/);
+  assert.throws(() => checkNested({ "server/extra.cjs": strToU8("extra") }), /pinned build/);
+  assert.throws(() => checkNested({ "node_modules/playwright-core/NOTICE": new Uint8Array() }), /NOTICE/);
+  assert.throws(() => validate({ "extra.mcpb": bundle }), /Unexpected Claude asset/);
 });
 
 test("[PBT-21] the dev pack selects the inspection workflow at runtime with browser fallback", () => {
   buildDev();
   const refs = join(DEV_PLUGIN, "skills", "content", "references");
   const guide = flat(readFileSync(join(refs, "visual-changes.md"), "utf8"));
-  assert.match(guide, /After the CMS reads above.*`inspect` and `compare`.*`dev-inspection\.md`.*Otherwise follow the browser workflow below/);
-  const workflow = flat(readFileSync(join(refs, "dev-inspection.md"), "utf8"));
+  assert.match(guide, /After the CMS reads above.*`inspect` and `compare`.*`inspection\.md`.*Otherwise follow the browser workflow below/);
+  const workflow = flat(readFileSync(join(refs, "inspection.md"), "utf8"));
   assert.match(workflow, /sampled differences.*`referenceHandle` and `detail`/);
   assert.match(workflow, /before the first write to check hover, click, what opens and where links go on both sites/);
   assert.match(workflow, /Verify the draft with `compare`, passing `referenceHandle`/);
@@ -504,7 +554,7 @@ test("[PBT-29] styling proposals check CMS controls and neighbouring CSS and tar
     "anchors absolutely positioned parts", "Choose a supported control and keep those parts aligned",
   ]);
 
-  const workflow = flat(readFileSync(join(REPO, "scripts", "dev-inspection.md"), "utf8"));
+  const workflow = contentRef("inspection.md");
   assertInOrder(workflow, [
     "Finish cached lookups", "a targeted `inspect` on the unresolved element at the affected widths",
     "missing properties with `include`", "measurements of the element alone",
@@ -514,7 +564,7 @@ test("[PBT-29] styling proposals check CMS controls and neighbouring CSS and tar
   ]);
 });
 
-test("[PBT-21] public validation rejects a local server and inspection files", (t) => {
+test("[PBT-21] public validation rejects unapproved local servers and inspection files", (t) => {
   const config = { mcpServers: { aimee: { type: "http", url: HOSTED_MCP_URL }, local: { command: "node" } } };
   assert.match(assertHostedMcp(config, ".mcp.json").join("\n"), /only define the hosted aimee server/);
 
@@ -552,7 +602,7 @@ test("[PCEQ-09] content skill checks the storefront folder or asks before using 
 });
 
 test("[PCEQ-55] comparison detail exhausts cached evidence before a targeted measurement", () => {
-  const workflow = flat(readFileSync(join(REPO, "scripts", "dev-inspection.md"), "utf8"));
+  const workflow = contentRef("inspection.md");
   assertInOrder(workflow, [
     "call `compare` once", "requested widths", "the same target URL, region and state",
     "`referenceHandle` and `detail`", "Finish cached lookups", "a targeted `inspect`",

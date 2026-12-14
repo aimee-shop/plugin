@@ -32,15 +32,15 @@ the plugin, see `README.md`.
   read in the trace. Mark missing calls unobserved.
 - `node scripts/build-packagings.mjs --dev` -- write the local-only dev pack
   (marketplace and plugin `aimee-dev`, MCP at the dev gateway) to `.dev-pack/`,
-  which is gitignored. The version is one patch ahead of the source.
-  Upload the complete `.dev-pack/aimee-dev.zip` in Claude Desktop or use
-  the local marketplace with `claude plugin marketplace add
+  which is gitignored. It shares the public version and inspection bundle.
+  Use the local marketplace with `claude plugin marketplace add
   <abs path>/.dev-pack` and `claude plugin install aimee-dev@aimee-dev`. The
   validator fails when a tracked file names the dev gateway host, so the host
   is built from parts in `scripts/validate-packagings.mjs`. Never commit the
   folder or publish it.
-- `node scripts/smoke-dev-package.mjs .dev-pack/aimee-dev.zip` -- exercise
-  the extracted Dev bundle against local fixtures with Chrome or Edge.
+- Run `scripts/smoke-dev-package.mjs` with Node against both internal test
+  archives in .dev-pack/ and .public-pack/ using Chrome or Edge.
+  Never publish the archives. Commit the generated Claude bundle.
   Run `npm run typecheck` and `npm run test:inspection` for the TypeScript
   source (Node 24). The installed plugin uses Desktop's Node runtime.
 - `node scripts/build-packagings.mjs --check` -- fail if the committed output
@@ -52,8 +52,8 @@ the plugin, see `README.md`.
 ## Writing skills and agents
 
 - The `content` skill's main path resolves targets through MCP reads. The
-  public packages ship no browser scripts. Keep local measurements and
-  their instructions in the Dev build only.
+  public Claude and Dev builds share the bundled helper and inspection.md.
+  Keep the browser fallback in every format. Other formats stay hosted-only.
 - Keep skills client-agnostic. Claude Code specifics go in parentheses.
 - Cross-reference a skill as "the `<name>` skill (`/aimee:<name>`)", or
   ", `/aimee:<name>`" when already inside parentheses. The generator strips

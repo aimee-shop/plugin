@@ -9,12 +9,16 @@
    `targetRegion` if the target uses a different selector. Keep the returned
    reference handle. For a single page without a comparison, use `inspect`.
    On `access-required`, name the site. With an `offer`, ask once to open
-   a temporary window. Only if the user agrees, call `storefront_access`
+   a temporary, isolated Chrome or Edge window for that HTTPS site.
+   Only if the user agrees, call `storefront_access`
    with `action: start` and that `offer`. Let them sign in on the site.
    Never inspect the form or request passwords, codes, cookies or headers.
+   Never capture login details or send secrets through tools or settings.
+   Only the user may submit the form. Keep the other site isolated.
    Wait for confirmation, then retry the original URLs with `accessId`
-   and keep it for this task's reads only. Call `storefront_access` with
-   `action: end` on decline, cancellation or task completion. If declined,
+   and verify the gate is gone before measuring. Reuse access only for the
+   approved origin and this task. Call `storefront_access` with
+   `action: end` on decline, cancellation, failed sign-in or task completion. If declined,
    unavailable or still gated, use the existing signed-in browser or mark
    checks unverified. Never loop, change stores or infer publish approval.
 3. For sampled differences, use the same target URL, region and state

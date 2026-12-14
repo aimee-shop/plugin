@@ -21,10 +21,15 @@ stored and refreshed automatically.
 
 ## Claude Desktop and claude.ai
 
-Plugin (skills and the MCP server together): open Customize > Plugins, choose
+Open Customize > Plugins, choose
 Add > Add marketplace, enter `aimee-shop/plugin`, then install `aimee`.
 
-MCP server only, as a custom connector:
+The Claude plugin includes read-only layout checks in local Cowork and
+Claude Code. It uses an installed Chrome or Edge when needed. You do not
+need a separate extension or automation tool. In Chat, the content skill
+uses the hosted CMS and any connected browser.
+
+You can also connect just the hosted MCP server as a custom connector.
 
 1. Open Customize > Connectors, click "+ Add", then "Add custom connector".
    On Team and Enterprise plans an Owner adds it under Organization
@@ -46,6 +51,10 @@ plugin to get them.
 
 Runs on your machine:
 
+- For layout checks the Claude plugin's local helper visits the pages you request and
+  returns measurements to your conversation. If a site requires sign-in,
+  the helper asks before opening a temporary browser window. Sign in on
+  the site itself. Access ends with the task or after inactivity.
 - Skills and agents are Markdown instructions the agent follows. In Claude
   Code, a local shell or PowerShell hook checks skill and Aimee SDK calls.
   It creates an empty directory named for the session in temporary storage

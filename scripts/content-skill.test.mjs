@@ -65,7 +65,7 @@ test("[PLGA-38] generated references match the pinned @aimee.shop/blocks definit
 test("[PLGA-38] the packagings carry the references", () => {
   for (const dist of ["agent-plugins", "grok", "openai"]) {
     const dir = join(ROOT, "dist", dist, "aimee-shop", "skills", "content", "references");
-    assert.deepEqual(readdirSync(dir).sort(), readdirSync(REFERENCES_DIR).sort(), dist);
+    assert.deepEqual(readdirSync(dir).sort(), readdirSync(REFERENCES_DIR).filter(file => file !== "inspection.md").sort(), dist);
   }
 });
 
@@ -497,17 +497,32 @@ test("[PCEQ-55] natural requests cover both tools, hosted CMS alone and ordinary
   assert.match(fixture("shared-layout-conflict", "graders/criteria.md"), /shared store stylesheet declaration/);
 });
 
+test("[PBT-27] Claude chooses inspection after ownership reads and keeps the Chat and browser paths", () => {
+  assert.match(visual, /CMS ownership.*pending and live evidence.*without asking the merchant.*Cowork.*Claude Code.*`inspect` and `compare`.*`inspection.md`.*Otherwise follow the browser workflow/);
+  assert.match(visual, /Chrome or Edge is unavailable.*name each check you could not run/);
+  assert.match(visual, /Claude Chat use the hosted CMS tools and any available browser tools.*visual layout work suggest this once per conversation/);
+  const suggestion = "For more precise layout comparisons across screen sizes, open this conversation in Cowork on your computer.";
+  assert.equal(visual.split(suggestion).length, 2);
+  for (const format of ["agent-plugins", "grok", "openai"]) {
+    const root = join(ROOT, "dist", format, "aimee-shop");
+    const guide = flatten(readFileSync(join(root, "skills/content/references/visual-changes.md"), "utf8"));
+    assert.match(guide, /CMS ownership.*Choose once for this task.*Continue the CMS work and supported checks/);
+    assert.doesNotMatch(guide, /inspection\.md|Cowork|storefront_access/);
+    assert.ok(!existsSync(join(root, "aimee-inspection.mcpb")));
+  }
+});
+
 test("[PBT-34] footer comparison reuses different selectors and limits browser checks to gaps", () => {
   const scenario = flatten(readFileSync(join(ROOT, "scripts/fixtures/content/footer.md"), "utf8"));
   assert.match(scenario, /#footer.*#store-footer.*1100 only.*sign-in/);
-  const guide = flatten(readFileSync(join(ROOT, "scripts/dev-inspection.md"), "utf8"));
+  const guide = flatten(refText("inspection.md"));
   assert.match(guide, /CMS reads.*call `compare` once.*`targetRegion`.*`referenceHandle` and `detail`.*Omit .*`targetRegion`.*reuse both captures.*Finish cached lookups.*a targeted `inspect`.*signed-in browser.*Never repeat measured widths/);
   assert.match(visual, /Reuse measurements.*same page state.*gaps at specific widths/);
   assert.doesNotMatch(visual, /dev-inspection|`referenceHandle`|`targetRegion`/);
 });
 
 test("[PBT-41] only offer a local window with consent and end access after the task", () => {
-  const guide = flatten(readFileSync(join(ROOT, "scripts/dev-inspection.md"), "utf8"));
+  const guide = flatten(refText("inspection.md"));
   assert.match(guide, /name the site.*ask once.*Only if the user agrees.*action: start.*Wait for confirmation.*accessId.*action: end/);
   assert.match(guide, /Never inspect the form or request passwords, codes, cookies or headers/);
   assert.match(guide, /still gated.*existing signed-in browser or mark checks unverified/);
