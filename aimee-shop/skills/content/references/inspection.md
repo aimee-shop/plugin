@@ -3,7 +3,9 @@
 1. Confirm the content and style owners with the CMS reads in `visual-changes.md`.
    Honor an explicit browser choice. Keep any existing signed-in browser the user chose.
    Send only user-named HTTP(S) URLs without credentials, signed URLs or
-   preview tokens to the helper.
+   preview tokens to the helper. Open protected preview links, including
+   links with `?preview=`, in the existing browser. Never pass them to
+   `inspect` or `compare`.
 2. For a reference comparison, call `compare` once with the reference and
    target URLs, a selector for one region and all requested widths. Set
    `targetRegion` if the target uses a different selector. Keep the returned
@@ -20,7 +22,9 @@
    approved origin and this task. Call `storefront_access` with
    `action: end` on decline, cancellation, failed sign-in or task completion. If declined,
    unavailable or still gated, use the existing signed-in browser or mark
-   checks unverified. Never loop, change stores or infer publish approval.
+   checks unverified. On `assets-unavailable`, discard the affected measurements
+   and use the existing browser or mark those checks unverified.
+   Never loop, change stores or infer publish approval.
 3. For sampled differences, use the same target URL, region and state
    (including any `draftRevision` and `pageState`) with `referenceHandle`
    and `detail` in a follow-up `compare`. Omit `referenceUrl`, `region`,
@@ -49,9 +53,9 @@
    a hard-to-measure difference. Capture the region before and after the edit in
    that case. Use a browser for specific gaps the helper cannot resolve.
 5. Verify the draft with `compare`, passing `referenceHandle` and the preview
-   as `targetUrl`. If the reference changed or its handle expired, capture it
-   again. Use the existing browser for a protected
-   preview, access gate or unsupported check. Follow the existing browser path
+   as `targetUrl` only for a public, token-free preview. If the reference
+   changed or its handle expired, capture it again. Use the existing browser
+   for a protected preview, access gate or unsupported check. Follow the existing browser path
    if the helper is unavailable. Keep the best available measurement evidence
    and state any check you could not perform.
 6. Report what still differs by width or state, including uncertain style

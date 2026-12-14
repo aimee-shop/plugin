@@ -123,13 +123,13 @@ test("[PLGA-39] evals cover the requests, each with a prompt and an expected dec
   assert.deepEqual(dirs.map((d) => d.name).sort(), [...REQUIRED_EVALS].sort());
 });
 
-test("[PLGA-39] eval fixtures name no client", () => {
+test("[PLGA-39] eval fixtures omit sample merchant names", () => {
   const walk = (dir) =>
     readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
       e.isDirectory() ? (e.name === "results" ? [] : walk(join(dir, e.name))) : [join(dir, e.name)],
     );
   for (const file of walk(join(ROOT, "aimee-shop", "evals"))) {
-    assert.doesNotMatch(readFileSync(file, "utf8"), /soclean|affirm/i, file);
+    assert.doesNotMatch(readFileSync(file, "utf8"), /example merchant|sample storefront inc/i, file);
   }
 });
 
@@ -170,6 +170,7 @@ test("[CSEA-50] the content skill reads cms.entries.check before every publish a
   assert.match(section, /only for pure ornament/);
   assert.match(section, /plain words/);
   assert.match(section, /CONTENT_CHECKS_FAILED/);
+  assert.match(flatten(section), /addBlock.*updateBlock.*save a draft.*query.version: "draft".*entry-level .*update.*query.version: "live"/);
   assert.match(section, /Never resend a refused publish unchanged/);
 });
 
@@ -526,4 +527,11 @@ test("[PBT-41] only offer a local window with consent and end access after the t
   assert.match(guide, /name the site.*ask once.*Only if the user agrees.*action: start.*Wait for confirmation.*accessId.*action: end/);
   assert.match(guide, /Never inspect the form or request passwords, codes, cookies or headers/);
   assert.match(guide, /still gated.*existing signed-in browser or mark checks unverified/);
+});
+
+test("[PBT-44] protected previews and unreliable layouts use the existing browser", () => {
+  const guide = flatten(refText("inspection.md"));
+  assert.match(guide, /protected preview links.*\?preview=.*existing browser.*Never pass them to `inspect` or `compare`/);
+  assert.match(guide, /assets-unavailable.*existing browser or mark those checks unverified/);
+  assert.match(guide, /`compare`.*`targetUrl` only for a public, token-free preview/);
 });

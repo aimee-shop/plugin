@@ -41,6 +41,10 @@ function local(url: URL) {
   return isHttpPage(url) && ['localhost','127.0.0.1','[::1]'].includes(url.hostname);
 }
 
+export function isLayoutAsset(request: Request) {
+  return ['stylesheet','font','image'].includes(request.resourceType());
+}
+
 export function isHttpRead(request: Request) {
   return isHttpPage(new URL(request.url())) && ['GET','HEAD'].includes(request.method());
 }

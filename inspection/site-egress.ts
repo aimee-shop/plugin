@@ -1,6 +1,7 @@
 import { lookup } from 'node:dns/promises';
-import { createServer, request, type IncomingHttpHeaders, type ServerResponse } from 'node:http';
-import { BlockList, connect, type Socket } from 'node:net';
+import { createServer, request, type IncomingHttpHeaders, type IncomingMessage, type ServerResponse } from 'node:http';
+import { get } from 'node:https';
+import { BlockList, connect, isIP, type Socket } from 'node:net';
 
 export class InputError extends Error {}
 const studioPorts = new Set(['4183', '4184']);
@@ -32,6 +33,50 @@ for (const [base,bits] of [['::',96],['::ffff:0:0:0',96],['64:ff9b::',96],['64:f
 const privateIP = ({address,family}: {address:string;family:number}) => nonPublic.check(address,family===6?'ipv6':'ipv4');
 const port = (url:URL) => Number(url.port || (url.protocol==='https:'?443:80));
 const addresses = (url:URL) => lookup(url.hostname.replace(/^\[|\]$/g,''),{all:true});
+
+// Keep the authenticated browser behind its single-origin proxy. Fetch public
+// assets without a cookie jar, redirects, or any headers from the browser.
+// Keep one buffered response and its concatenated copy within 32 MiB.
+// Give assets the same 8 s budget as browser startup, below the 15 s
+// navigation deadline. Exceeding either limit sends the check to the browser.
+const MAX_ASSET_BYTES = 16 * 1024 * 1024;
+export const ASSET_TIMEOUT_MS = 8000;
+export async function publicAsset(raw: string, origin: string | undefined, signal: AbortSignal) {
+  const url = webUrl(raw);
+  if (url.protocol !== 'https:') throw new InputError('HTTPS asset required.');
+  const ip = (await addresses(url)).find(address => !privateIP(address));
+  if (!ip) throw new InputError('Public asset required.');
+  const hostname = url.hostname.replace(/^\[|\]$/g, '');
+  const response = await new Promise<IncomingMessage>((resolve, reject) => {
+    get({
+      hostname:ip.address, port:port(url), path:url.pathname + url.search,
+      servername:isIP(hostname) ? '' : hostname, headers:origin ? {host:url.host, origin} : {host:url.host},
+      agent:false, signal:AbortSignal.any([signal, AbortSignal.timeout(ASSET_TIMEOUT_MS)]),
+    }, resolve).once('error', reject);
+  });
+  // Playwright adds permissive CORS headers during fulfillment if absent.
+  // Require the CDN's own grant first. Chromium checks credential mode.
+  const allowed = response.headers['access-control-allow-origin'];
+  if (response.statusCode !== 200 || response.headers['content-encoding'] ||
+      (origin && allowed !== '*' && allowed !== origin)) {
+    response.destroy();
+    throw new InputError('Public asset unavailable.');
+  }
+  const chunks: Buffer[] = [];
+  let size = 0;
+  for await (const chunk of response) {
+    size += chunk.length;
+    if (size > MAX_ASSET_BYTES) throw new InputError('Asset too large.');
+    chunks.push(chunk);
+  }
+  const headers: Record<string,string> = {};
+  for (const name of ['content-type','access-control-allow-origin','access-control-allow-credentials',
+    'cross-origin-resource-policy','x-content-type-options']) {
+    const value = response.headers[name];
+    if (typeof value === 'string') headers[name] = value;
+  }
+  return {headers, body:Buffer.concat(chunks)};
+}
 const hopHeaders = new Set(['connection','keep-alive','proxy-authenticate','proxy-authorization','proxy-connection','te','trailer','transfer-encoding','upgrade']);
 function endToEnd(headers:IncomingHttpHeaders) {
   const nominated=new Set(headers.connection?.toLowerCase().split(',').map(v=>v.trim()));

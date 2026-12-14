@@ -4,7 +4,7 @@ import { createHash, X509Certificate } from "node:crypto";
 import { createServer as createSecureServer } from "node:https";
 import assert from "node:assert/strict";
 import { once } from "node:events";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve, sep } from "node:path";
@@ -59,7 +59,7 @@ async function check(title, run) {
 }
 
 async function smoke() {
-  if (!await check("[PBT-33] extracted server lists inspect and compare", async () => {
+  if (!await check("[PBT-28] extracted plugin includes its inspection server and tools", async () => {
     extract(process.argv[2] ?? ".dev-pack/aimee-dev.zip", plugin);
     const manifest = JSON.parse(readFileSync(join(plugin, ".claude-plugin/plugin.json")));
     assert.equal(manifest.mcpServers, "./aimee-inspection.mcpb");
@@ -127,23 +127,57 @@ async function smoke() {
 }
 
 async function protectedSmoke(base) {
-  // The public server and protected server share a hostname but not a port.
-  // A reused context would send the host cookie to the public server.
+  // Use a local font without redistributing it. The session cookie covers
+  // both the shop and its sibling CDN so a browser fetch would leak it.
+  const fontPath = ["/System/Library/Fonts/Supplemental/Arial.ttf", "C:/Windows/Fonts/arial.ttf",
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"].find(path => existsSync(path));
+  assert(fontPath, "Expected a local TrueType font for the CDN fixture");
+  const font = readFileSync(fontPath);
   const key = join(temp, "key.pem");
   const cert = join(temp, "cert.pem");
   execFileSync("openssl", ["req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1",
-    "-subj", "/CN=127.0.0.1", "-keyout", key, "-out", cert], { stdio: "ignore" });
+    "-subj", "/CN=cdn.fixture.test", "-keyout", key, "-out", cert], { stdio: "ignore" });
   const publicKey = new X509Certificate(readFileSync(cert)).publicKey;
   const pin = createHash("sha256").update(publicKey.export({ format: "der", type: "spki" })).digest("base64");
   let submits = 0, reads = 0, mutations = 0, publicReads = 0;
+  let failure;
+  let resized = 0;
+  const assets = { css: 0, font: 0, image: 0 };
   const gated = createSecureServer({ key: readFileSync(key), cert: readFileSync(cert) }, (req, res) => {
+    if (req.headers.host === new URL(cdn).host) {
+      if (req.headers.cookie || req.headers.authorization || req.method !== "GET") leaks++;
+      if (failure !== "cors" || req.url !== "/font.ttf") res.setHeader("Access-Control-Allow-Origin", "*");
+      if (req.url === "/style.css") {
+        assets.css++;
+        if (failure === "redirect") return res.writeHead(302, { location: base + "/forbidden" }).end();
+        return res.writeHead(200, { "Content-Type": "text/css", "Set-Cookie": "cdn=unwanted; Domain=fixture.test" })
+          .end('@font-face{font-family:Fixture;src:url(/font.ttf)} #inset{box-sizing:border-box;width:777px} #inset button{font-family:Fixture}');
+      }
+      if (req.url === "/font.ttf") {
+        assets.font++;
+        return res.writeHead(200, { "Content-Type": "font/ttf" }).end(font);
+      }
+      if (req.url === "/image.svg" || req.url === "/wide.svg") {
+        assets.image++;
+        const send = () => res.writeHead(200, { "Content-Type": "image/svg+xml" })
+          .end('<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12"/>');
+        if (req.url === "/wide.svg") {
+          resized++;
+          return setTimeout(send, 400);
+        }
+        return send();
+      }
+      leaks++;
+      return res.writeHead(403).end();
+    }
+    if (req.headers.cookie?.includes("cdn=unwanted")) leaks++;
     if (req.url === "/login" && req.method === "POST") {
       submits++;
       let body = "";
       req.on("data", chunk => { body += chunk; });
       req.on("end", () => {
         if (body !== "password=fixture-only-input") return res.writeHead(403).end();
-        res.writeHead(303, { "Set-Cookie": "fixture-only-state=yes; HttpOnly; Path=/", location: "/ready" }).end();
+        res.writeHead(303, { "Set-Cookie": "fixture-only-state=yes; Domain=fixture.test; HttpOnly; Path=/", location: "/ready" }).end();
       });
       return;
     }
@@ -163,21 +197,24 @@ async function protectedSmoke(base) {
       gated.emit("signed-in");
       return;
     }
-    if (req.url !== "/gate" && req.url !== "/cancel") return res.writeHead(404).end();
+    if (!["/gate", "/cancel", "/control"].includes(req.url)) return res.writeHead(404).end();
     reads++;
     res.setHeader("Content-Type", "text/html");
-    if (!req.headers.cookie?.includes("fixture-only-state=yes")) {
+    if (req.url !== "/control" && !req.headers.cookie?.includes("fixture-only-state=yes")) {
       res.end('<main><form action="/login" method="post"><input name="password" type="password">' +
         '<button>fixture-only-form</button></form></main>');
       return;
     }
-    res.end(fixtures.get("/target") + '<script>fetch("/write",{method:"POST"}).catch(()=>{})</script>' +
-      '<img src="' + base + '/forbidden">');
+    res.end(fixtures.get("/target") + '<link rel="stylesheet" href="' + cdn + '/style.css">' +
+      '<picture><source media="(min-width:1000px)" srcset="' + cdn + '/wide.svg">' +
+      '<img src="' + cdn + '/image.svg"></picture><script>fetch("/write",{method:"POST"}).catch(()=>{});' +
+      'document.fonts.load("20px Fixture").then(faces=>{if(faces.length)document.querySelector("#inset").style.height="555px"})</script>');
   }).listen(0, "127.0.0.1");
   await once(gated, "listening");
+  const cdn = "https://cdn.fixture.test:" + gated.address().port;
   try {
-    const origin = "https://127.0.0.1:" + gated.address().port;
-    writeFileSync(join(bundle, "fixture.json"), JSON.stringify({ origin, pin }));
+    const origin = "https://shop.fixture.test:" + gated.address().port;
+    writeFileSync(join(bundle, "fixture.json"), JSON.stringify({ origin, pin, ca: readFileSync(cert, "utf8") }));
     writeFileSync(join(bundle, "person.cjs"), readFileSync(new URL("../inspection/fixtures/person.cjs", import.meta.url)));
     const windows = () => readFileSync(join(bundle, "windows"), "utf8");
     writeFileSync(join(bundle, "windows"), "");
@@ -198,16 +235,25 @@ async function protectedSmoke(base) {
       return response.structuredContent;
     };
     const targetUrl = origin + "/gate";
+    const control = await invoke("inspect", { url: origin + "/control", region: "#inset", widths: [1100] }, "ok");
+    const expected = control.samples["1100"].values;
+    assert.equal(expected.width, 777);
+    assert.equal(expected.height, 555);
+    assert.deepEqual(assets, { css: 1, font: 1, image: 1 });
     const compare = { referenceUrl: base + "/reference", targetUrl, region: "#hero", targetRegion: "#inset", widths };
     const gate = await invoke("compare", compare, "access-required");
     assert.equal(gate.site, origin);
     assert.equal(gate.side, "target");
     assert(gate.offer && !gate.samples);
     assert.equal(windows(), "");
-    const signedIn = once(gated, "signed-in", { signal: AbortSignal.timeout(15000) });
-    const [{ accessId }] = await Promise.all([
-      invoke("storefront_access", { action: "start", offer: gate.offer }, "waiting-for-user"), signedIn,
-    ]);
+    const signIn = async offer => {
+      const signedIn = once(gated, "signed-in", { signal: AbortSignal.timeout(15000) });
+      const [session] = await Promise.all([
+        invoke("storefront_access", { action: "start", offer }, "waiting-for-user"), signedIn,
+      ]);
+      return session.accessId;
+    };
+    const accessId = await signIn(gate.offer);
     assert.equal(windows(), "open ");
     // Even on one origin the public peer always uses an anonymous context.
     const same = { ...compare, accessId, referenceUrl: origin + "/public", widths: [390] };
@@ -216,24 +262,30 @@ async function protectedSmoke(base) {
       region: "#inset", targetRegion: "#hero" }, "ok");
     assert.equal(publicReads, 2);
     assert.equal(leaks, 0);
+    const beforeResize = resized;
     const first = await invoke("compare", { ...compare, accessId }, "ok");
+    assert(resized > beforeResize);
     assert.deepEqual(first.widths, { reference: widths, target: widths });
     assert.deepEqual(first.loads, { reference: 1, target: 1 });
-    const before = [requests, reads];
+    const before = [requests, reads, { ...assets }];
     const detail = { targetUrl, referenceHandle: first.handle,
       detail: { element: "region0", property: "width", sample: "1100" } };
     await invoke("compare", detail, "reference-unavailable");
     const cached = await invoke("compare", { ...detail, accessId }, "ok");
     assert.deepEqual(cached.loads, { reference: 0, target: 0 });
     assert.equal(cached.referenceReads, 0);
-    assert.equal(cached.detail.to, 1100);
-    assert.deepEqual([requests, reads], before);
+    assert.equal(cached.detail.to, expected.width);
+    assert.deepEqual([requests, reads, assets], before);
     await invoke("inspect", { url: targetUrl, region: "#unavailable", widths: [390], accessId }, "capture-failed");
     const inspected = await invoke("inspect", { url: targetUrl, region: "#inset", widths, accessId }, "ok");
     assert.equal(inspected.loads, 1);
+    assert.equal(inspected.samples["1100"].values.width, expected.width);
+    assert.equal(inspected.samples["1100"].values.height, expected.height);
+    assert(Object.values(assets).every(count => count > 1));
     assert.equal(submits, 1);
     assert.equal(mutations, 0);
     assert.equal(leaks, 0);
+    console.log("PASS [PBT-43] isolated CDN CSS, font and image match anonymous layout and cached detail");
     await invoke("storefront_access", { action: "end" }, "ended");
     assert.equal(windows(), "open closed ");
     await invoke("compare", { referenceHandle: inspected.handle, targetUrl, accessId }, "access-unavailable");
@@ -255,6 +307,22 @@ async function protectedSmoke(base) {
     assert(!denied.offer && !denied.samples);
     assert.equal(windows(), "open closed open closed open closed ");
     assert.equal(submits, 1);
+    for (const problem of ["cors", "redirect"]) {
+      const retry = await invoke("inspect", { url: targetUrl, region: "main" }, "access-required");
+      const id = await signIn(retry.offer);
+      const good = await invoke("compare", { ...compare, accessId: id }, "ok");
+      failure = problem;
+      const refresh = { targetUrl, targetRegion: compare.targetRegion, referenceHandle: good.handle, accessId: id };
+      const refused = await invoke("compare", refresh, "assets-unavailable");
+      assert.match(refused.message, /existing signed-in browser/);
+      assert(!refused.handle && !refused.samples && !refused.lines);
+      assert.equal(leaks, 0);
+      await invoke("compare", { ...refresh, detail: detail.detail }, "access-unavailable");
+      failure = undefined;
+    }
+    assert.equal(windows(), "open closed ".repeat(5));
+    assert.equal(submits, 3);
+    console.log("PASS [PBT-44] missing font CORS and asset redirects fall back and expire signed-in evidence");
     await client.close();
     assert(!/fixture-only-/.test(diagnostics), "private fixture data in diagnostics");
   } finally {

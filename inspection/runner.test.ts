@@ -377,3 +377,24 @@ test('[PBT-41] rejects secret query and fragment keys before launch without echo
   }
   assert.equal(attempts.length, 0);
 });
+
+test('[PBT-44] protected preview URLs stay out of inspect and both compare inputs', async t => {
+  const attempts = observeLaunches(t, true);
+  const [a,b] = InMemoryTransport.createLinkedPair();
+  const server = createInspectionServer();
+  const client = new Client({name:'preview-test',version:'1.0.0'});
+  t.after(async () => { await client.close(); await server.close(); });
+  await server.connect(b);
+  await client.connect(a);
+  const page = 'https://example.com/';
+  for (const key of ['?preview=', '?x=1&PREVIEW=', '#/draft?pr%65view=']) {
+    const preview = page + key + 'fixture-only-marker';
+    for (const args of [{url:preview}, {referenceUrl:preview,targetUrl:page}, {referenceUrl:page,targetUrl:preview}]) {
+      const result = await client.callTool({name:'url' in args ? 'inspect' : 'compare', arguments:{...args,region:'main'}});
+      assert.equal(result.isError, true);
+      assert.match(JSON.stringify(result), /protected previews.*existing browser/);
+      assert.doesNotMatch(JSON.stringify(result), /fixture-only-marker/);
+    }
+  }
+  assert.equal(attempts.length, 0);
+});

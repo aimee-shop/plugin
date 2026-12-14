@@ -31,9 +31,10 @@ rules yourself.
   again. Never resend a refused publish unchanged.
 - A publish that succeeds can return `checks.warnings`. Tell the user any
   you have not already reported.
-- `update`, `addBlock` and `updateBlock` on a published entry go live
-  without a publish. After one, read the check with `query.version:
-  "live"` and report what it finds the same way.
+- On a published entry, `addBlock` and `updateBlock` save a draft. Check it
+  with `query.version: "draft"` and get approval before publishing.
+- An entry-level `update` can change live content immediately. After a live
+  change, check with `query.version: "live"` and report what it finds.
 - If `cms.entries.check` is not in `list_sdk_methods`, say so, publish with
   the confirmation, and report any refusal or warnings from the publish.
 
