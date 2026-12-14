@@ -171,6 +171,11 @@ async function protectedSmoke(base) {
       return res.writeHead(403).end();
     }
     if (req.headers.cookie?.includes("cdn=unwanted")) leaks++;
+    if (req.url === "/slow.svg") {
+      // Hold load past the asset deadline while the gate becomes visible.
+      setTimeout(() => res.writeHead(504).end(), 10000).unref();
+      return;
+    }
     if (req.url === "/login" && req.method === "POST") {
       submits++;
       let body = "";
@@ -197,7 +202,21 @@ async function protectedSmoke(base) {
       gated.emit("signed-in");
       return;
     }
-    if (!["/gate", "/cancel", "/control"].includes(req.url)) return res.writeHead(404).end();
+    if (req.headers.cookie?.includes("fixture-only-state=yes")) {
+      if (req.url === "/redirect") return res.writeHead(302, { location: base + "/forbidden" }).end();
+      if (req.url === "/same") return res.writeHead(302, { location: "/normal" }).end();
+      if (req.url === "/expired") return res.writeHead(302, { location: "/login" }).end();
+      if (req.url === "/login") return res.writeHead(200, { "Content-Type": "text/html" })
+        .end('<main><input type="password"></main>');
+      if (req.url === "/unauthorized") return res.writeHead(401).end();
+      if (req.url === "/late-gate") {
+        return res.writeHead(200, { "Content-Type": "text/html",
+          "Set-Cookie": "fixture-only-state=; Max-Age=0; Domain=fixture.test; HttpOnly; Path=/" })
+          .end('<main id="inset"><img src="/slow.svg"><input hidden type="password"></main>' +
+            '<script>setTimeout(()=>document.querySelector("input").hidden=false,350)</script>');
+      }
+    }
+    if (!["/gate", "/cancel", "/control", "/no-cors", "/normal"].includes(req.url)) return res.writeHead(404).end();
     reads++;
     res.setHeader("Content-Type", "text/html");
     if (req.url !== "/control" && !req.headers.cookie?.includes("fixture-only-state=yes")) {
@@ -276,7 +295,44 @@ async function protectedSmoke(base) {
     assert.equal(cached.referenceReads, 0);
     assert.equal(cached.detail.to, expected.width);
     assert.deepEqual([requests, reads, assets], before);
-    await invoke("inspect", { url: targetUrl, region: "#unavailable", widths: [390], accessId }, "capture-failed");
+    const refresh = { referenceHandle: first.handle, targetRegion: "#inset", accessId };
+    for (const [path, status, reason] of [
+      ["/redirect", "unreliable", /redirect|origin/i],
+      ["/no-cors", "unreliable", /layout|font/i],
+      ["/404", "page-error", /404/],
+    ]) {
+      failure = path === "/no-cors" ? "cors" : undefined;
+      const refused = await invoke("compare", { ...refresh, targetUrl: origin + path }, status);
+      assert.match(refused.reason, reason);
+      assert.match(refused.message, /existing signed-in browser/);
+      assert(!refused.offer && !refused.handle && !refused.samples && !refused.lines);
+      assert.equal(windows(), "open ");
+      const unchanged = await invoke("compare", { ...detail, accessId }, "ok");
+      assert.deepEqual(unchanged.loads, { reference: 0, target: 0 });
+      assert.equal(unchanged.referenceReads, 0);
+      assert.equal(unchanged.detail.to, expected.width);
+    }
+    const normalUrl = origin + "/normal";
+    const normal = await invoke("compare", { ...refresh, targetUrl: normalUrl }, "ok");
+    assert.deepEqual(normal.widths.target, widths);
+    assert.deepEqual(normal.loads, { reference: 0, target: 1 });
+    assert.equal(submits, 1);
+    assert.equal(leaks, 0);
+    console.log("PASS [PBT-43] one login covers a blocked redirect, no-CORS font, 404, cached detail and a normal page");
+    failure = "redirect";
+    await invoke("compare", { ...refresh, targetUrl: normalUrl }, "unreliable");
+    failure = undefined;
+    const reloaded = await invoke("compare", { ...detail, targetUrl: normalUrl, accessId }, "ok");
+    assert.deepEqual(reloaded.loads, { reference: 0, target: 1 });
+    assert.equal(reloaded.detail.to, expected.width);
+    const sameOrigin = { url: origin + "/same", region: "#inset", widths: [390], accessId };
+    const reference = await invoke("inspect", sameOrigin, "ok");
+    failure = "cors";
+    await invoke("inspect", sameOrigin, "unreliable");
+    failure = undefined;
+    await invoke("compare", { referenceHandle: reference.handle, targetUrl, accessId }, "reference-unavailable");
+    console.log("PASS [PBT-44] asset failures invalidate affected captures and allow browser fallback");
+    await invoke("inspect", { url: targetUrl, region: "#unavailable", widths: [390], accessId }, "page-error");
     const inspected = await invoke("inspect", { url: targetUrl, region: "#inset", widths, accessId }, "ok");
     assert.equal(inspected.loads, 1);
     assert.equal(inspected.samples["1100"].values.width, expected.width);
@@ -307,22 +363,21 @@ async function protectedSmoke(base) {
     assert(!denied.offer && !denied.samples);
     assert.equal(windows(), "open closed open closed open closed ");
     assert.equal(submits, 1);
-    for (const problem of ["cors", "redirect"]) {
+    for (const path of ["/expired", "/unauthorized", "/late-gate"]) {
       const retry = await invoke("inspect", { url: targetUrl, region: "main" }, "access-required");
       const id = await signIn(retry.offer);
-      const good = await invoke("compare", { ...compare, accessId: id }, "ok");
-      failure = problem;
-      const refresh = { targetUrl, targetRegion: compare.targetRegion, referenceHandle: good.handle, accessId: id };
-      const refused = await invoke("compare", refresh, "assets-unavailable");
-      assert.match(refused.message, /existing signed-in browser/);
-      assert(!refused.handle && !refused.samples && !refused.lines);
+      const page = { url: targetUrl, region: "#inset", widths: [390], accessId: id };
+      const good = await invoke("compare", { ...compare, accessId: id, widths: [1100] }, "ok");
+      const lost = await invoke("inspect", { ...page, url: origin + path }, "access-required");
+      assert(!lost.offer && !lost.samples);
+      await invoke("compare", { ...detail, referenceHandle: good.handle, accessId: id }, "access-unavailable");
+      await invoke("compare", { referenceHandle: good.handle, targetUrl }, "reference-unavailable");
       assert.equal(leaks, 0);
-      await invoke("compare", { ...refresh, detail: detail.detail }, "access-unavailable");
-      failure = undefined;
     }
-    assert.equal(windows(), "open closed ".repeat(5));
-    assert.equal(submits, 3);
-    console.log("PASS [PBT-44] missing font CORS and asset redirects fall back and expire signed-in evidence");
+    assert.equal(windows(), "open closed ".repeat(6));
+    assert.equal(submits, 4);
+    console.log("PASS [PBT-42] same-origin redirects check the final page, login and 401 retire access");
+    console.log("PASS [PBT-43] a gate appearing during an asset timeout retires cached detail");
     await client.close();
     assert(!/fixture-only-/.test(diagnostics), "private fixture data in diagnostics");
   } finally {

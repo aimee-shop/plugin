@@ -22,8 +22,10 @@
    approved origin and this task. Call `storefront_access` with
    `action: end` on decline, cancellation, failed sign-in or task completion. If declined,
    unavailable or still gated, use the existing signed-in browser or mark
-   checks unverified. On `assets-unavailable`, discard the affected measurements
-   and use the existing browser or mark those checks unverified.
+   checks unverified. On `unreliable` or `page-error`, discard the affected
+   measurements and use the existing browser or mark those checks unverified.
+   Keep the same `accessId` for other pages on the approved origin in this task.
+   On `access-unavailable`, stop using that ID.
    Never loop, change stores or infer publish approval.
 3. For sampled differences, use the same target URL, region and state
    (including any `draftRevision` and `pageState`) with `referenceHandle`
