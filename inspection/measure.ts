@@ -306,7 +306,15 @@ export async function measure(page: Page, region: string, probe?: JSHandle<Probe
       const background = kind === 'background';
       const origin = background ? css.backgroundOrigin : 'content-box';
       const unsupported = () => missing.push('unsupported ' + kind + ' area #' + ordinal);
-      if (background && (!['content-box','padding-box','border-box'].includes(origin) ||
+      // Browsers differ on whether computed size and position lists repeat
+      // per image layer, so count the layers from the image list itself.
+      let depth = 0, layers = 1;
+      if (background) for (const c of css.backgroundImage) {
+        if (c === '(') depth++;
+        else if (c === ')') depth--;
+        else if (c === ',' && depth === 0) layers++;
+      }
+      if (background && (layers > 1 || !['content-box','padding-box','border-box'].includes(origin) ||
           css.backgroundAttachment !== 'scroll' || css.backgroundSize.includes(',') ||
           css.backgroundPosition.includes(','))) return unsupported();
       if (el.getClientRects().length !== 1) return unsupported();

@@ -1,0 +1,235 @@
+{
+ "tools": [
+  {
+   "name": "whoami",
+   "description": "Returns the signed-in Aimee account: environment (dev, staging or prod), docs host, granted OAuth scopes, the organizations it belongs to (id and slug), and which Aimee features it can use.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {}
+   }
+  },
+  {
+   "name": "set_scope",
+   "description": "Shows, sets or clears the working scope for the signed-in account: one organization and one store, or all stores. Aimee SDK calls run in this scope.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "clear": {
+      "type": "boolean"
+     },
+     "store": {
+      "type": "string"
+     },
+     "tenant": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  {
+   "name": "list_sdk_methods",
+   "description": "Lists the Aimee SDK methods in one domain with each method's safety tier and the tool that runs it.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "domain": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "domain"
+    ]
+   }
+  },
+  {
+   "name": "get_sdk_method",
+   "description": "Returns one Aimee SDK method by its exact dotted name: what it does, safety tier, required permission, the tool that runs it, and its JSON input schema.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "name"
+    ]
+   }
+  },
+  {
+   "name": "search_knowledge",
+   "description": "Searches Aimee documentation by keyword and meaning and returns the most relevant passages with source links.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "docType": {
+      "type": "string",
+      "enum": [
+       "sdk-method",
+       "route",
+       "api-op",
+       "guide",
+       "playbook"
+      ]
+     },
+     "domain": {
+      "type": "string"
+     },
+     "query": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "query"
+    ]
+   }
+  },
+  {
+   "name": "sdk_read",
+   "description": "Before your first CMS or theme read or write, load the Aimee content skill (aimee:content or aimee-dev:content) if available. Runs one read-only method of the Aimee SDK in the user's Aimee store and returns the result. Changes nothing. Accepts read methods only.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "args": {
+      "description": "Method arguments. Pass an object for single-arg methods (create, list), or an array for positional-arg methods (update(id, data))",
+      "type": [
+       "object",
+       "array"
+      ]
+     },
+     "method": {
+      "description": "Dotted SDK method name, for example \"products.list\" or \"orders.get\".",
+      "type": "string"
+     },
+     "store": {
+      "description": "Store id (UUID) in that organization.",
+      "type": "string"
+     },
+     "tenant": {
+      "description": "Organization id (UUID) or slug.",
+      "type": "string"
+     },
+     "catalog_cursor": {
+      "type": "string",
+      "description": "Continuation cursor returned by cms.blocks.catalog."
+     }
+    },
+    "required": [
+     "method"
+    ]
+   }
+  },
+  {
+   "name": "sdk_write",
+   "description": "Before your first CMS or theme read or write, load the Aimee content skill (aimee:content or aimee-dev:content) if available. Runs one create or update method of the Aimee SDK in the user's Aimee store. The change is made on this call. Accepts create and update methods only.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "args": {
+      "description": "Method arguments. Pass an object for single-arg methods (create, list), or an array for positional-arg methods (update(id, data))",
+      "type": [
+       "object",
+       "array"
+      ]
+     },
+     "method": {
+      "description": "Dotted SDK method name, for example \"products.list\" or \"orders.get\".",
+      "type": "string"
+     },
+     "store": {
+      "description": "Store id (UUID) in that organization.",
+      "type": "string"
+     },
+     "tenant": {
+      "description": "Organization id (UUID) or slug.",
+      "type": "string"
+     }
+    },
+    "required": [
+     "method"
+    ]
+   }
+  },
+  {
+   "name": "sdk_destructive",
+   "description": "Before your first CMS or theme read or write, load the Aimee content skill (aimee:content or aimee-dev:content) if available. Runs one confirm-gated method of the Aimee SDK: deletes, cancels, bulk and status changes, publishes. Takes two calls. The first runs nothing and returns a summary and a confirmation_token. The same call with confirm: true and that token runs the method. The server cannot tell whether a person or the model sent the second call.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "args": {
+      "description": "Method arguments. Pass an object for single-arg methods (create, list), or an array for positional-arg methods (update(id, data))",
+      "type": [
+       "object",
+       "array"
+      ]
+     },
+     "method": {
+      "description": "Dotted SDK method name, for example \"products.list\" or \"orders.get\".",
+      "type": "string"
+     },
+     "store": {
+      "description": "Store id (UUID) in that organization.",
+      "type": "string"
+     },
+     "tenant": {
+      "description": "Organization id (UUID) or slug.",
+      "type": "string"
+     },
+     "confirm": {
+      "type": "boolean"
+     },
+     "confirmation_token": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "method"
+    ]
+   }
+  },
+  {
+   "name": "inspect_cms",
+   "description": "Read one block in the verified store by entryId and blockId, or locate it by pageId, sectionId, slug or query text with optional blockType. Returns owner, placement, layout, native controls, Branding and draft CSS candidates. Explicit draft or published version required.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "blockId": {
+      "type": "string"
+     },
+     "blockType": {
+      "type": "string"
+     },
+     "collection": {
+      "type": "string"
+     },
+     "entryId": {
+      "type": "string"
+     },
+     "pageId": {
+      "type": "string"
+     },
+     "query": {
+      "type": "string"
+     },
+     "sectionId": {
+      "type": "string"
+     },
+     "slug": {
+      "type": "string"
+     },
+     "version": {
+      "type": "string",
+      "enum": [
+       "draft",
+       "published"
+      ]
+     }
+    },
+    "required": [
+     "version"
+    ]
+   }
+  }
+ ]
+}

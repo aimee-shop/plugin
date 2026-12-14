@@ -26,7 +26,7 @@ function transport(t: TestContext, css: Record<string,string>) {
 
 async function capture(t: TestContext, html: string, css: Record<string,string>, signed = true,
   properties = ['color','font-weight','width']) {
-  const browser = await chromium.launch({channel:'chrome'}).catch(() => chromium.launch({channel:'msedge'}));
+  const browser = await chromium.launch();
   t.after(() => browser.close());
   const page = await browser.newPage();
   const url = 'https://shop.example.org/private';

@@ -79,6 +79,28 @@ test('[PBT-19] tries Chrome then Edge and removes both failed profiles with a cl
   for (const {profile} of attempts) assert(!existsSync(profile));
 });
 
+test('[PCEQ-60] inspector launches use a temporary profile and keychain-free flags', async t => {
+  const seen: {profile: string; options?: Parameters<typeof launch>[1]}[] = [];
+  t.mock.method(chromium, 'launchPersistentContext', async (profile: string, options?: Parameters<typeof launch>[1]) => {
+    seen.push({profile, options});
+    throw new Error('not launched');
+  });
+  await assert.rejects(withInspection(async () => assert.fail()));
+  assert.equal(seen.length, 2);
+  for (const {profile, options} of seen) {
+    assert.match(profile, /aimee-inspection-/);
+    assert.equal(options?.ignoreDefaultArgs, undefined);
+  }
+  t.mock.restoreAll();
+  // Bundled Chromium with the same arguments shows the effective command line.
+  const {channel: _channel, ...options} = seen[0].options!;
+  const server = await chromium.launchServer({args:options.args, ignoreDefaultArgs:options.ignoreDefaultArgs, headless:true});
+  t.after(() => server.close());
+  const argv = server.process().spawnargs;
+  assert(argv.includes('--use-mock-keychain'));
+  assert(argv.includes('--password-store=basic'));
+});
+
 test('[PBT-20] reuses a reference across MCP calls, returns style evidence and defers gated pages', async t => {
   const profiles = observeLaunches(t);
   const links = Array.from({length:26}, (_, index) => `<a href="/link-${index}">Link ${index}</a>`).join('');

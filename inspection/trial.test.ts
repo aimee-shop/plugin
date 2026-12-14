@@ -7,7 +7,7 @@ const base = '<base href="http://127.0.0.1/"/>';
 const header = base + '<header data-aimee-block-id="nav" data-aimee-block-type="navigation"><a href="/shop">Shop</a></header>';
 const scope = {region:'header', widths:[390]};
 async function pages(t: TestContext, left = header, right = left) {
-  const browser = await chromium.launch({channel:'chrome'}).catch(() => chromium.launch({channel:'msedge'}));
+  const browser = await chromium.launch();
   const trial = new Inspection();
   t.after(async () => { trial.release(); await browser.close(); });
   const context = await browser.newContext({serviceWorkers:'block'});
