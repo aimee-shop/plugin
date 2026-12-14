@@ -27,7 +27,12 @@ including desktop. Check its layout setting before attributing that to CSS.
 
 After the CMS reads above, check the available tools without asking the
 merchant about their setup. Honor their browser choice. In Cowork on the
-merchant's computer or in Claude Code, use `inspect` and `compare` when
+merchant's computer or in Claude Code, load all three deferred inspection
+tools before the first inspection. Use one `ToolSearch` call with
+`select:inspect,compare,storefront_access`, substituting each tool's full
+name from the active plugin's deferred list. Loading a tool grants no
+permission to sign in. For supported measurements, try the plugin before
+any other browser. Use `inspect` and `compare` when
 available as described in `inspection.md`. Otherwise follow the browser
 workflow below. If Chrome or Edge is unavailable, continue with supported
 checks and name each check you could not run.

@@ -41,8 +41,11 @@
    their smallest shared container as `region` and the affected element's
    nonzero ordinal. Report the measurement as unverified if you cannot
    identify it. A successful standalone `inspect` replaces the saved
-   reference. Keep the evidence already returned. An unreadable stylesheet
-   leaves its origin uncertain. Never repeat a whole sweep to retry it.
+   reference. Keep the evidence already returned. Use `include` for custom
+   properties such as `--aimee-max-width`. Check `missing` for gaps.
+   An unreadable stylesheet is listed by host. If `uncertain` is true,
+   describe the declaration as the winner among readable rules only.
+   Never repeat a whole sweep to retry it.
    Use the signed-in browser for unsupported logins. For remaining measurement
    gaps, check only the unresolved element, property and width or state in
    the browser. Never repeat measured widths as a full browser sweep.

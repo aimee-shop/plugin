@@ -55,13 +55,15 @@ export type Owner = {
   blockType?: string;
   part?: string;
   unreadable: number;
+  unreadableHosts?: string[];
+  uncertain?: boolean;
   unsupported: boolean;
 };
 
 type Query = {region: string; selectors: string[]; index: number; styles: string[]; depth: number};
 
 // Runs entirely in the page. Never return file URLs, arbitrary attributes,
-// full rule text, custom property values or the raw Blocks inspection.
+// full rule text, arbitrary custom property content or the raw Blocks inspection.
 export function explainInPage(api: Probe, {region, selectors, index, styles, depth}: Query) {
   const root = document.querySelector(region)!;
   const controls = root.querySelectorAll(selectors[0]);
@@ -104,14 +106,21 @@ export function explainInPage(api: Probe, {region, selectors, index, styles, dep
   }
   if (!requested.size) return {};
   const properties = [...new Set(Array.from(requested.values(), value => value.property))];
+  // Blocks ranks physical and logical names independently. Include both
+  // axes so the writing mode can identify a competing size constraint.
+  for (const prefix of ['min-', 'max-']) {
+    if (properties.includes(prefix + 'width') || properties.includes(prefix + 'height')) {
+      properties.push(prefix + 'inline-size', prefix + 'block-size');
+    }
+  }
   const results = new Map<Element, Inspector.StyleExplanations>();
   const inspect = (el: Element) => {
     if (!results.has(el)) results.set(el, api.explainStyles(el, {properties}));
     return results.get(el)!;
   };
 
-  // Blocks handles layers, media and supports, but skips container and scope
-  // rules. Keep only possible competitors, including nested declarations.
+  // Blocks checks @media, but not media on sheets or imports. It can pick
+  // an inactive declaration, or miss a matching container or scope rule.
   type Conditional = {selector: string; style: CSSStyleDeclaration; scope?: CSSScopeRule};
   const conditional: Conditional[] = [];
   const walk = (rules: CSSRuleList, uncertain = false, parent = '', scope?: CSSScopeRule) => {
@@ -119,7 +128,7 @@ export function explainInPage(api: Probe, {region, selectors, index, styles, dep
       if (rule instanceof CSSMediaRule && !matchMedia(rule.conditionText).matches) continue;
       if (rule instanceof CSSSupportsRule && !CSS.supports(rule.conditionText)) continue;
       if (rule instanceof CSSImportRule && rule.styleSheet) {
-        if (!rule.media.length || matchMedia(rule.media.mediaText).matches) sheetRules(rule.styleSheet);
+        sheetRules(rule.styleSheet, uncertain || (!!rule.media.length && !matchMedia(rule.media.mediaText).matches));
       } else if (rule instanceof CSSStyleRule) {
         const child = rule.selectorText;
         const selector = !parent ? child : child.includes('&') ? child.replaceAll('&', () => ':is(' + parent + ')')
@@ -135,23 +144,48 @@ export function explainInPage(api: Probe, {region, selectors, index, styles, dep
       }
     }
   };
-  function sheetRules(sheet: CSSStyleSheet) {
-    if (sheet.disabled || (sheet.media.length && !matchMedia(sheet.media.mediaText).matches)) return;
+  // Count active sheets here, including imports. Blocks also lists disabled
+  // media, and returning its URLs would disclose paths and query strings.
+  const unreadableHosts: string[] = [];
+  const possibleRules = {any:false, kitFamily:false};
+  function sheetRules(sheet: CSSStyleSheet, inactive = false) {
+    if (sheet.disabled) return;
+    inactive ||= !!sheet.media.length && !matchMedia(sheet.media.mediaText).matches;
     let rules: CSSRuleList;
-    try { rules = sheet.cssRules; } catch { return; } // Counted by Blocks.
-    walk(rules);
+    try { rules = sheet.cssRules; } catch {
+      if (inactive) return;
+      const url = sheet.href && URL.canParse(sheet.href) ? new URL(sheet.href) : undefined;
+      unreadableHosts.push(url?.hostname || 'unknown');
+      // A font kit can assign a family to a class. Its tracking import
+      // cannot declare element styles. Do not trust lookalike hosts.
+      if (url?.origin === 'https://use.typekit.net' && /^\/[\w-]+\.css$/.test(url.pathname)) possibleRules.kitFamily = true;
+      else if (url?.origin !== 'https://p.typekit.net' || url.pathname !== '/p.css') possibleRules.any = true;
+      return;
+    }
+    walk(rules, inactive);
   }
   for (const sheet of [...Array.from(document.styleSheets), ...document.adoptedStyleSheets]) sheetRules(sheet);
+
+  // Font-face descriptors do not style elements. A kit's .tk-* family
+  // rule can compete only along the inheritance path to the readable rule.
+  const usesKitClass = (node: Element, source: Element) => {
+    for (let current: Element | null = node; current; current = current.parentElement) {
+      if (Array.from(current.classList).some(name => name.startsWith('tk-'))) return true;
+      if (current === source) break;
+    }
+    return false;
+  };
 
   // A conditional logical longhand can override the physical measurement
   // even though CSSOM lists it under a different name.
   const logicalAlias = (el: Element, property: string) => {
     const inset = ['top','left','bottom','right'].includes(property);
-    if (!inset && !/^(?:padding-|margin-|width$|height$|overflow-[xy]$)/.test(property)) return;
+    const size = /^((?:min-|max-)?)(width|height)$/.exec(property);
+    if (!inset && !size && !/^(?:padding-|margin-|overflow-[xy]$)/.test(property)) return;
     const {writingMode, direction} = getComputedStyle(el);
     const horizontal = writingMode === 'horizontal-tb';
-    if (property === 'width' || property === 'height') {
-      return (property === 'width') === horizontal ? 'inline-size' : 'block-size';
+    if (size) {
+      return size[1] + ((size[2] === 'width') === horizontal ? 'inline-size' : 'block-size');
     }
     if (property.startsWith('overflow-')) {
       return (property === 'overflow-x') === horizontal ? 'overflow-inline' : 'overflow-block';
@@ -187,6 +221,13 @@ export function explainInPage(api: Probe, {region, selectors, index, styles, dep
     });
 
   const safeValue = (property: string, value: string) => {
+    // Custom properties can contain arbitrary text, including secrets.
+    // Only expose bounded CSS dimensions, numbers and hex colors.
+    if (property.startsWith('--')) {
+      const token = value.trim();
+      return token.length <= 80 && /^(?:#[\da-f]{3,8}|-?(?:\d+|\d*\.\d+)(?:px|r?em|%|v[wh]|ch|cm|mm|in|pt|s|ms|deg)?)$/i.test(token)
+        ? token : 'withheld';
+    }
     if (property.startsWith('grid-template-')) value = value.replace(/\[[^\]]*\] */g,'').trim();
     return property !== 'font-family' && value.length <= 240 && !/url\s*\(|attr\s*\(|\/\*/i.test(value) &&
       /^[\w\s.,#%()+*/-]+$/.test(value) ? value : 'withheld';
@@ -203,9 +244,15 @@ export function explainInPage(api: Probe, {region, selectors, index, styles, dep
     const {property} = target;
     const computed = getComputedStyle(target.node).getPropertyValue(property);
     let el = target.node;
-    const {unreadable, properties:own} = inspect(el);
+    if (!computed && property.startsWith('--')) continue;
+    const {properties:own} = inspect(el);
     let winner = own.find(item => item.property === property);
     let unsupported = competes(el, property, winner);
+    if (/^(min|max)-(width|height)$/.test(property)) {
+      const alias = logicalAlias(el, property);
+      const logical = own.find(item => item.property === alias);
+      if (logical && (!winner || logical.important || !winner.important)) unsupported = true;
+    }
     while (!winner && !unsupported && inherited.has(property) && el.parentElement &&
         getComputedStyle(el.parentElement).getPropertyValue(property) === computed) {
       el = el.parentElement;
@@ -220,10 +267,14 @@ export function explainInPage(api: Probe, {region, selectors, index, styles, dep
     for (let from: Element | null = el; names.size && from; from = from.parentElement) {
       for (const name of names) if (competes(from, name)) unsupported = true;
     }
+    const inlineImportant = winner?.important && !winner.selector && el === target.node && !names.size;
+    const uncertain = !inlineImportant && (possibleRules.any ||
+      (possibleRules.kitFamily && property === 'font-family' && usesKitClass(target.node, el)));
     const owner: Owner = {
-      ...ownership, computed:safeValue(property, computed), origin:'unknown', unreadable:unreadable.length, unsupported,
+      ...ownership, computed:safeValue(property, computed), origin:'unknown', unreadable:unreadableHosts.length, unsupported,
+      ...(unreadableHosts.length && {unreadableHosts}), ...(uncertain && {uncertain}),
     };
-    if (winner && !unsupported && !unreadable.length) {
+    if (winner && !unsupported) {
       owner.origin = winner.origin;
       // A parent block can style parts of a nested block. Preserve both
       // identities, and don't guess a scope for a multi-block selector.

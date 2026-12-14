@@ -95,6 +95,7 @@ export function createInspectionServer() {
           }, true);
           return reply({
             status:error.status, side:error.side, site:error.site, message:error.message,
+            ...(error.code && {code:error.code}),
             ...(error.reason && {reason:error.reason}),
           }, true);
         }
@@ -139,8 +140,8 @@ export function createInspectionServer() {
       widths:viewportWidths.optional(),
       element:z.number().int().nonnegative().default(0)
         .describe('Original element ordinal, such as 27 for heading27 in a comparison. 0 is the region.'),
-      include:z.array(propertyName).min(1).max(16).default(DEFAULT_PROPERTIES)
-        .describe('Measurement or CSS properties to return, with available style origin evidence.'),
+      include:z.array(z.union([propertyName, z.string().regex(/^--[\w-]{1,98}$/)])).min(1).max(16).default(DEFAULT_PROPERTIES)
+        .describe('Measurements, CSS properties or custom properties such as --aimee-max-width. Check missing for gaps.'),
     }),
     annotations,
   }, ({accessId:id, url, region, widths, element, include}, {signal}) => run(signal, id, async () => {
@@ -156,6 +157,16 @@ export function createInspectionServer() {
           key, ['destination', 'font-family'].includes(key) ? 'withheld' : node.values[key],
         ])) : {};
         const styles = node && probe ? await explain(probe, region, element, include) : {};
+        for (const property of new Set(include)) {
+          if (Object.hasOwn(values, property)) continue;
+          if (Object.hasOwn(styles, property)) {
+            values[property] = styles[property].computed;
+            continue;
+          }
+          const reason = !node ? 'element ordinal unavailable' : property.startsWith('--')
+            ? 'custom property has no computed value' : 'measurement unavailable or unsupported';
+          missing.push(property + ': ' + reason);
+        }
         evidence.set(key, {width:sample.width, role:node?.role, values, styles, missing, truncated:sample.truncated});
       },
     ));

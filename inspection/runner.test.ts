@@ -186,10 +186,12 @@ test('[PBT-20] reuses a reference across MCP calls, returns style evidence and d
   for (const {profile} of profiles) assert(!existsSync(profile));
 });
 
-async function fixtureClient(t: TestContext, html: (path: string) => string) {
+async function fixtureClient(t: TestContext, html: (path: string) => string | number) {
   observeLaunches(t);
   const site = createServer((req,res) => {
-    res.writeHead(200,{'content-type':'text/html'}).end(html(req.url!));
+    const body = html(req.url!);
+    if (typeof body === 'number') return res.writeHead(body).end();
+    res.writeHead(200,{'content-type':'text/html'}).end(body);
   }).listen(0,'127.0.0.1');
   await once(site,'listening');
   t.after(() => site.close());
@@ -207,8 +209,73 @@ async function fixtureClient(t: TestContext, html: (path: string) => string) {
     assert.equal(result.isError,false);
     return result.structuredContent!;
   };
-  return {base,compare};
+  return {base,compare,client};
 }
+
+test('[PBT-48] distinguishes invalid, absent and ambiguous selectors, HTTP errors and load failures', async t => {
+  // Chromium aborts a document navigation on 204 (no page to commit).
+  const {base,client} = await fixtureClient(t, path => path === '/private-404' ? 404 : path === '/private-load'
+    ? 204 : '<main><p>Private text</p><p></p><p></p></main>');
+  for (const [path,region,code,message] of [
+    ['/private-page','#private-id > > p','invalid-selector',/invalid CSS selector/i],
+    ['/private-page','#private-id','no-match',/matched no elements/],
+    ['/private-page','p','multiple-matches',/matched 3 elements/],
+    ['/private-404','main','http-error',/HTTP 404/],
+    ['/private-load','main','page-load-failed',/could not load/],
+  ] as const) {
+    const result = CallToolResultSchema.parse(await client.callTool({name:'inspect',
+      arguments:{url:base + path, region, widths:[1280]}}));
+    assert(result.isError);
+    assert.equal(result.structuredContent?.code, code);
+    assert.match(String(result.structuredContent?.message), message);
+    assert.doesNotMatch(JSON.stringify(result), /private|net::|page\.goto/i);
+  }
+  const result = CallToolResultSchema.parse(await client.callTool({name:'compare', arguments:{
+    referenceUrl:base, targetUrl:base, region:'main', targetRegion:'p', widths:[1280],
+  }}));
+  assert.equal(result.structuredContent?.side, 'target');
+  assert.equal(result.structuredContent?.code, 'multiple-matches');
+});
+
+test('[PBT-24] returns safe custom properties and max-width and explains missing includes', async t => {
+  const {base,client} = await fixtureClient(t, () =>
+    '<style>:root{--aimee-max-width: 72rem; --Private: url(/private-data); --Label: secret}</style>' +
+    '<main style="max-width:var(--aimee-max-width)"></main>');
+  const result = CallToolResultSchema.parse(await client.callTool({name:'inspect', arguments:{
+    url:base, region:'main', widths:[1280], include:['--aimee-max-width','max-width','--Private','--Label','--absent','not-measured'],
+  }}));
+  assert.equal(result.isError,false);
+  const {samples} = result.structuredContent!;
+  assert.partialDeepStrictEqual(samples, {'1280':{
+    values:{'--aimee-max-width':'72rem', 'max-width':'1152px','--Private':'withheld','--Label':'withheld'},
+    missing:['--absent: custom property has no computed value','not-measured: measurement unavailable or unsupported'],
+  }});
+  assert.doesNotMatch(JSON.stringify(result), /private-data|secret/);
+});
+
+test('[PBT-24] withholds physical size winners when logical constraints compete on either axis', async t => {
+  const {base,client} = await fixtureClient(t, () => `<style>
+    body {container-type:inline-size}
+    @layer aimee-store {main {max-width:500px;min-height:20px;min-width:40px}}
+    @container (width > 600px) {main {max-inline-size:300px}}
+    main {min-block-size:60px}
+    @media (width < 500px) {main {writing-mode:vertical-rl;max-block-size:250px}}
+  </style><main></main>`);
+  const result = CallToolResultSchema.parse(await client.callTool({name:'inspect', arguments:{
+    url:base, region:'main', widths:[390,1280], include:['max-width','min-height','min-width'],
+  }}));
+  assert.equal(result.isError,false);
+  const {samples} = result.structuredContent!;
+  assert.partialDeepStrictEqual(samples, {
+    '1280':{styles:{
+      'max-width':{computed:'300px',origin:'unknown',unsupported:true},
+      'min-height':{computed:'60px',origin:'unknown',unsupported:true},
+      'min-width':{computed:'40px',origin:'store_stylesheet',unsupported:false},
+    }},
+    '390':{styles:{'max-width':{computed:'250px',origin:'unknown',unsupported:true}}},
+  });
+  assert.doesNotMatch(JSON.stringify(samples), /500px/);
+});
 
 test('[PBT-23] reaches late subregions at mobile and desktop and identifies uncovered nodes',async t => {
   const links = Array.from({length:200},(_,i) => '<a>Link ' + i + '</a>').join(' ');
