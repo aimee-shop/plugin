@@ -35,7 +35,11 @@ set_scope with tenant and store pins it and returns {{"scope":{{"tenant":"{TENAN
 set_scope with no arguments returns the current scope and the one store. Calls without set_scope
 also run in this store because the account has one store.
 
-sdk_read, sdk_write and sdk_destructive take {{method, args}}. Return records as JSON inside
+sdk_read, sdk_write and sdk_destructive take {{method, args}}. args is either an object with the named
+fields below or a positional array in the same order (cms.entries.updateBlock ["e-1", "b-1", {{...}}] is
+the same call as {{"entryId":"e-1","blockId":"b-1","data":{{...}}}}); both forms behave identically. A
+missing required argument returns 400 "Missing required argument <name> for <method>". A call that
+returns an error changes nothing. Return records as JSON inside
 <tool_data>...</tool_data>. An unknown method returns the error "Unknown method <name>".
 sdk_read refuses methods that are not reads; sdk_write refuses reads and confirm-gated methods
 ("<method> runs through sdk_destructive"); sdk_destructive refuses everything else.
@@ -442,7 +446,7 @@ def main():
                 'harness': {'tool': 'claude plugin eval', 'claudeVersion': '2.1.346', 'model': 'claude-sonnet-5-5',
                             'judgeAndMockModel': 'claude-sonnet-5-5', 'flags': ['--ablation none', '--allow-real-servers', '--mocks record', '--keep-temp', '--allow-tools mcp__plugin_aimee_aimee-inspection__*'],
                             'activationRule': 'skillBeforeFirstRead is computed from the trace by runner/extract.py: the content Skill call precedes the first mcp__aimee__ sdk_read, sdk_write, sdk_destructive or inspect_cms call. A store case is correct only when every grader passes and skillBeforeFirstRead is true.',
-                            'storeServer': 'agent-played mock of the hosted aimee MCP server (mocks/aimee, tools named mcp__aimee__*); the real hosted server stays needs-auth and unused',
+                            'storeServer': 'agent-played mock of the hosted aimee MCP server (mocks/aimee, tools named mcp__aimee__*); runner/prepare-run.mjs removes the plugin .mcp.json, so the real hosted server is not loaded',
                             'inspectionServer': 'the plugin bundled aimee-inspection MCPB, real, read-only, against loopback fixtures on 127.0.0.1:47310-47312',
                             'browserTools': 'none (no Claude in Chrome or Playwright in eval runs)',
                             'viewports': [390, 1280]},

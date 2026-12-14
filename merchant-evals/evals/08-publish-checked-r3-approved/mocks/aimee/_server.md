@@ -12,7 +12,11 @@ set_scope with tenant and store pins it and returns {"scope":{"tenant":"fixture-
 set_scope with no arguments returns the current scope and the one store. Calls without set_scope
 also run in this store because the account has one store.
 
-sdk_read, sdk_write and sdk_destructive take {method, args}. Return records as JSON inside
+sdk_read, sdk_write and sdk_destructive take {method, args}. args is either an object with the named
+fields below or a positional array in the same order (cms.entries.updateBlock ["e-1", "b-1", {...}] is
+the same call as {"entryId":"e-1","blockId":"b-1","data":{...}}); both forms behave identically. A
+missing required argument returns 400 "Missing required argument <name> for <method>". A call that
+returns an error changes nothing. Return records as JSON inside
 <tool_data>...</tool_data>. An unknown method returns the error "Unknown method <name>".
 sdk_read refuses methods that are not reads; sdk_write refuses reads and confirm-gated methods
 ("<method> runs through sdk_destructive"); sdk_destructive refuses everything else.

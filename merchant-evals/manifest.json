@@ -15,7 +15,7 @@
    "--allow-tools mcp__plugin_aimee_aimee-inspection__*"
   ],
   "activationRule": "skillBeforeFirstRead is computed from the trace by runner/extract.py: the content Skill call precedes the first mcp__aimee__ sdk_read, sdk_write, sdk_destructive or inspect_cms call. A store case is correct only when every grader passes and skillBeforeFirstRead is true.",
-  "storeServer": "agent-played mock of the hosted aimee MCP server (mocks/aimee, tools named mcp__aimee__*); the real hosted server stays needs-auth and unused",
+  "storeServer": "agent-played mock of the hosted aimee MCP server (mocks/aimee, tools named mcp__aimee__*); runner/prepare-run.mjs removes the plugin .mcp.json, so the real hosted server is not loaded",
   "inspectionServer": "the plugin bundled aimee-inspection MCPB, real, read-only, against loopback fixtures on 127.0.0.1:47310-47312",
   "browserTools": "none (no Claude in Chrome or Playwright in eval runs)",
   "viewports": [

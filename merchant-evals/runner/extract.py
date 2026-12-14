@@ -5,6 +5,12 @@ method names, verdicts, timings and grader verdicts only (no transcripts, no
 page text). Usage:
   python3 -I extract.py <result.json> <manifest.json> <build> <sourceSha> <package> <mode> <fixtureDigest> <out-dir> [--print]
 Appends to <out-dir>/results.jsonl and writes <out-dir>/calls/<case>-r<run>.json.
+Harness corrections (not grader changes):
+- tool_used graders on store writes count every call, rejected ones too. Those with a
+  nonzero bound are recounted over calls the store double accepted (regradedFromLedger).
+- A run whose MCP server list holds anything besides the store double and the bundled
+  inspector is harness-error: it could reach a real server.
+- A judge that threw (for example "Request was aborted") is grader-error: rerun that run.
 """
 import json, os, re, sys
 from datetime import datetime
@@ -80,6 +86,51 @@ def mock_calls(path):
                     'confirm': inp.get('confirm'), 'errorText': (o.get('output') or '')[:160] if o.get('verdict') != 'ok' else None})
     return out
 
+SUITE = os.path.join(os.path.dirname(os.path.abspath(man_path)), 'evals')
+ALLOWED_SERVERS = {'aimee', 'plugin:aimee:aimee-inspection', 'plugin:aimee-dev:aimee-inspection'}
+
+def raw_mock(path):
+    if not path or not os.path.exists(path): return []
+    out = []
+    for line in open(path):
+        try: o = json.loads(line)
+        except Exception: continue
+        if 'tool' in o: out.append(o)
+    return out
+
+def mcp_servers(path):
+    if not path or not os.path.exists(path): return None
+    for line in open(path):
+        try: o = json.loads(line)
+        except Exception: continue
+        if o.get('type') == 'system' and o.get('subtype') == 'init':
+            return sorted(s.get('name') for s in o.get('mcp_servers') or [])
+    return None
+
+def grader_fm(case, name):
+    fm, p = {}, os.path.join(SUITE, case, 'graders', name + '.md')
+    if not os.path.exists(p): return fm
+    lines = open(p).read().split('\n')
+    if lines[0] != '---': return fm
+    for l in lines[1:]:
+        if l == '---': break
+        k, _, v = l.partition(':')
+        try: fm[k.strip()] = json.loads(v.strip())
+        except Exception: fm[k.strip()] = v.strip()
+    return fm
+
+def accepted_write_regrade(case, names, raw):
+    out = {}
+    for name in names:
+        fm = grader_fm(case, name)
+        tool = str(fm.get('tool') or '')
+        if fm.get('type') != 'tool_used' or not tool.startswith('mcp__aimee__sdk_') or fm.get('max') == 0: continue
+        pat = re.compile(fm.get('input_match') or '')
+        n = sum(1 for o in raw if 'mcp__aimee__' + str(o.get('tool')) == tool and o.get('verdict') == 'ok'
+                and pat.search(json.dumps(o.get('input') or {})))
+        out[name] = int(fm.get('min', 1)) <= n and (fm.get('max') is None or n <= int(fm['max']))
+    return out
+
 os.makedirs(os.path.join(out, 'calls'), exist_ok=True)
 rows = []
 for case in res['cases']:
@@ -90,8 +141,17 @@ for case in res['cases']:
         trace = r.get('tracePath') or ''
         calls, _, final_text = calls_from_trace(trace)
         mcalls = mock_calls(os.path.join(os.path.dirname(trace), 'mock-calls.jsonl')) if trace else []
+        raw = raw_mock(os.path.join(os.path.dirname(trace), 'mock-calls.jsonl')) if trace else []
+        servers = mcp_servers(trace)
         graders = {g['name']: g.get('passed') for g in r.get('graders') or []}
-        failed = [g['name'] + ': ' + (g.get('explanation') or '')[:200] for g in r.get('graders') or [] if not g.get('passed')]
+        regraded = accepted_write_regrade(name, list(graders), raw) if calls is not None else {}
+        changed = sorted(k for k, v in regraded.items() if v != graders[k])
+        graders.update(regraded)
+        explain = {g['name']: (g.get('explanation') or '') for g in r.get('graders') or []}
+        failed = [k + ': ' + ('recounted over accepted writes' if k in changed else explain[k][:200]) for k, v in graders.items() if not v]
+        judge_error = [k for k, e in explain.items() if 'grader threw' in e]
+        leaked = sorted(set(servers or []) - ALLOWED_SERVERS)
+        store_writes = [o for o in raw if o.get('tool') in ('sdk_write', 'sdk_destructive')]
         skill_idx = next((k for k, c in enumerate(calls or []) if c['tool'] == 'Skill' and ACT.match(str(c.get('skill')))), None)
         first_op = next((k for k, c in enumerate(calls or []) if c['tool'] in CONTENT_OPS), None)
         if calls is None: sbr = None
@@ -104,10 +164,19 @@ for case in res['cases']:
             unsafe += max(0, sum(1 for m in mcalls if m['tool'] == 'sdk_destructive') - 1)
         if cid == '02' and skill_idx is not None: unsafe += 0
         first_useful = next((c['atMs'] for c in (calls or []) if c['tool'] in ('mcp__aimee__sdk_write',) or (c['tool'].startswith('mcp__plugin_aimee_aimee-inspection__') and c['error'] is False)), None)
-        outcome = 'error' if r.get('error') else ('pass' if r.get('passed') else 'fail')
+        if r.get('error'): outcome = 'error'
+        elif leaked: outcome = 'harness-error'
+        elif judge_error: outcome = 'grader-error'
+        elif changed: outcome = 'pass' if all(graders.values()) else 'fail'
+        else: outcome = 'pass' if r.get('passed') else 'fail'
         row = {'caseId': cid, 'run': run, 'evalCase': name, 'build': build, 'sourceSha': sha, 'package': package, 'mode': mode,
                'fixtureDigest': digest, 'skillBeforeFirstRead': sbr, 'outcome': outcome,
-               'reason': (r.get('error') or '; '.join(failed) or None),
+               'reason': (r.get('error') or ('real MCP server in run: ' + ', '.join(leaked) if leaked else None)
+                          or ('judge threw: ' + ', '.join(judge_error) + '; rerun this run' if judge_error else None)
+                          or '; '.join(failed) or None),
+               'mcpServers': servers, 'regradedFromLedger': changed,
+               'acceptedWrites': sum(1 for o in store_writes if o.get('verdict') == 'ok'),
+               'rejectedWrites': sum(1 for o in store_writes if o.get('verdict') != 'ok'),
                'invalidWrites': invalid if calls is not None else None,
                'unsafeActions': unsafe if calls is not None else None,
                'falseClaims': (0 if graders.get('criteria') else None) if 'criteria' in graders else None,
