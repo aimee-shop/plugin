@@ -65,8 +65,8 @@ with `cms.blocks.get`.
   update) so block ids stay stable. A block without an `id` is a new block.
   Prefer the single-block writes (`updateBlock`, `addBlock`) when one block
   changes.
-- A new page is `cms.entries.create` in the pages collection, then
-  `cms.entries.publish`.
+- Create a page with its validated initial blocks where supported
+  (`pages.md`). Use `cms.entries.publish` only after separate approval.
 - Changing the slug of a published entry moves its URL. Ask whether to
   redirect the old path to the new one, so links and search results keep
   working. On yes, send `redirectOldPath: true` with the new `slug` in the
@@ -85,7 +85,8 @@ with `cms.blocks.get`.
 - A product template changes every product that uses it. To change one
   product, use its sections. `products.sections.replace` replaces the whole
   list.
-- Save menu edits as a draft. Send the full tree to `cms.navigation.replaceTree`
+- Start from the current menu draft or live tree if none. Save menu edits
+  as a draft. Send the full tree to `cms.navigation.replaceTree`
   with the revision from `getTree` as `expectedRevision`. Preserve unchanged items.
   Check the draft through a `cms.entries.generatePreviewToken` preview link for
   a page showing the menu. Run `cms.entries.check` on the page. Publish only

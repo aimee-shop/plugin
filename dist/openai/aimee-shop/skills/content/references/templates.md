@@ -9,6 +9,11 @@ per-product sections from shared template content.
   `products.get` (`pageTemplateId`), `products.sections.list` and the store
   defaults (`cms.pageTemplates.listDefaults()`).
 
+Keep live product and variant data, selection and purchase actions bound
+to the host. Trace repeated cards through their actual template and slot.
+For order alone use the sibling checks in `composition.md`. Check product
+or variant media before changing the shared gallery layout.
+
 For guarantees on all products, check one reusable section covers default
 and assigned templates. Verify each binding after the edit. For a single
 product, avoid changing a shared default. See `composition.md` for placements.

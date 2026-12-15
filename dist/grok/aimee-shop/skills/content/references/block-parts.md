@@ -3,7 +3,8 @@
 
 # Block fields and parts
 
-Top-level keys by type. See style-fields.md for shared settings.
+Top-level keys, options and slots for this release. Verify live controls
+and placement separately. See style-fields.md for shared settings.
 Only the listed .aimee- classes are documented CSS targets.
 
 ## accordion
@@ -11,6 +12,7 @@ Only the listed .aimee- classes are documented CSS targets.
 - Contexts: entry, product_template, section, product_list, category, search, cart, order_confirmation, order_status, review, wishlist_share, account_home, account_orders, account_order, account_invoice, account_subscriptions, account_subscription, account_addresses, account_payment_methods, account_profile, account_wishlist, account_reset_password
 - Content: items, numbered, oneAtATime, columns, headingLevel, faqSchema
 - Settings: none
+- `content.items[].blocks` slot
 - `.aimee-accordion` (root): The accordion.
 - `.aimee-accordion__item` (item): One question and answer.
 - `.aimee-accordion__heading` (heading): The heading element around the trigger.
@@ -62,6 +64,7 @@ Only the listed .aimee- classes are documented CSS targets.
 - Child-only: place inside its parent block.
 - Content: name
 - Settings: none
+- `content.name` options: user, menu
 - `.aimee-account-icon` (root): Decorative icon in an account button.
 
 ## account_identity
@@ -70,6 +73,7 @@ Only the listed .aimee- classes are documented CSS targets.
 - Child-only: place inside its parent block.
 - Content: mode, label, prefix
 - Settings: none
+- `content.mode` options: label, name, identity
 - `.aimee-account-identity` (root): The signed-in button name, supplied at render time.
 
 ## account_label
@@ -93,6 +97,12 @@ Only the listed .aimee- classes are documented CSS targets.
 - Contexts: header, section, entry, account_home, account_orders, account_order, account_invoice, account_subscriptions, account_subscription, account_addresses, account_payment_methods, account_profile, account_wishlist
 - Content: display, signedInTrigger, signedInPanel, signedOutTrigger, signedOutPanel, triggerLabel, triggerIcon, iconOnly, hideArrow, signedOutMenuHandle, showSignUp, signInLabel, signUpLabel, accountLabel, showGreeting, signOutLabel, menuHandle
 - Settings: none
+- `content.display` options: link, dropdown, nav
+- `content.signedInTrigger` slot (allowedTypes: account_icon, account_identity, minItems: 1, maxItems: 2)
+- `content.signedInPanel` slot (allowedTypes: account_links, divider, account_sign_out)
+- `content.signedOutTrigger` slot (allowedTypes: account_icon, account_label, minItems: 1, maxItems: 2)
+- `content.signedOutPanel` slot (allowedTypes: account_links, divider)
+- `content.triggerIcon` options: none, user, menu
 - `.aimee-account-menu` (root): The account menu.
 - `.aimee-account-menu__link` (link): The sign in and sign up links.
 - `.aimee-account-menu__button` (button): The button that opens the signed-in menu.
@@ -156,6 +166,7 @@ Only the listed .aimee- classes are documented CSS targets.
 - Contexts: entry, section, account_profile
 - Content: headingLevel, detailsHeading, firstNameLabel, lastNameLabel, emailLabel, emailEditable, emailHint, showPhone, phoneLabel, showMarketing, marketingLabel, saveLabel, passwordHeading, currentPasswordLabel, newPasswordLabel, confirmPasswordLabel, passwordHint, passwordMinLength, passwordSaveLabel, blocks
 - Settings: none
+- `content.blocks` slot (allowedTypes: account_profile_details, account_profile_password, account_profile_notice, account_password_notice, text, divider, spacer)
 - `.aimee-account-profile` (root): The block.
 - `.aimee-account-profile__heading` (heading): The details and password headings.
 - `.aimee-account-profile__section` (section): The details or password section.
@@ -246,6 +257,7 @@ Only the listed .aimee- classes are documented CSS targets.
 - Contexts: entry, product_template, section, product_list, category, search, cart, order_confirmation, order_status, review, wishlist_share, account_home, account_orders, account_order, account_invoice, account_subscriptions, account_subscription, account_addresses, account_payment_methods, account_profile, account_wishlist, account_reset_password
 - Content: separator, label
 - Settings: none
+- `content.separator` options: chevron, slash
 - `.aimee-breadcrumbs` (root): The navigation landmark.
 - `.aimee-breadcrumbs__list` (list): The ordered list of trail items.
 - `.aimee-breadcrumbs__item` (item): One trail item.
@@ -257,6 +269,9 @@ Only the listed .aimee- classes are documented CSS targets.
 - Contexts: entry, product_template, section, product_list, category, search, cart, order_confirmation, order_status, review, wishlist_share, account_home, account_orders, account_order, account_invoice, account_subscriptions, account_subscription, account_addresses, account_payment_methods, account_profile, account_wishlist, account_reset_password
 - Content: cards, columns, variant, imagePosition, headingLevel, categories
 - Settings: none
+- `content.cards[].blocks` slot (allowedTypes: image, heading, text, cta)
+- `content.variant` options: card, plain, inline, stat, numbered
+- `content.imagePosition` options: top, left
 - `.aimee-card-grid` (root): The grid of cards.
 - `.aimee-card-grid__card` (card): One card.
 - `.aimee-card-grid__image` (image): A card image.
@@ -271,6 +286,8 @@ Only the listed .aimee- classes are documented CSS targets.
 - Contexts: entry, product_template, section, product_list, category, search, cart, order_confirmation, order_status, review, wishlist_share, account_home, account_orders, account_order, account_invoice, account_subscriptions, account_subscription, account_addresses, account_payment_methods, account_profile, account_wishlist, account_reset_password
 - Content: slides, label, navigation, autoplay, interval, previousLabel, nextLabel, pauseLabel, playLabel, pickerLabel
 - Settings: none
+- `content.slides[].blocks` slot
+- `content.navigation` options: dots, tabs, thumbnails
 - `.aimee-carousel` (root): The carousel.
 - `.aimee-carousel__track` (track): The strip of slides.
 - `.aimee-carousel__slide` (slide): One slide.
@@ -284,6 +301,8 @@ Only the listed .aimee- classes are documented CSS targets.
 - Child-only: place inside its parent block.
 - Content: checkoutLabel, checkoutStyle, checkoutSize
 - Settings: none
+- `content.checkoutStyle` options: primary, secondary, outline, light, link, tertiary, accent, muted
+- `content.checkoutSize` options: default, sm, lg, xl
 - `.aimee-cart-summary__checkout` (root): Cart checkout.
 
 ## cart_continue_shopping
@@ -323,6 +342,10 @@ Only the listed .aimee- classes are documented CSS targets.
 - Contexts: header
 - Content: trigger, beforePreview, afterPreview, label, countLabel, showCount, preview
 - Settings: none
+- `content.trigger` slot (allowedTypes: cart_symbol, cart_label, cart_count, minItems: 1, maxItems: 3)
+- `content.beforePreview` slot (allowedTypes: cart_label, divider, spacer)
+- `content.afterPreview` slot (allowedTypes: cart_label, divider, spacer)
+- `content.preview` options: hover, none
 - `.aimee-cart-icon` (root): The cart icon.
 - `.aimee-cart-icon__link` (link): The link to the cart.
 - `.aimee-cart-icon__count` (count): The item count badge.
@@ -381,6 +404,7 @@ Only the listed .aimee- classes are documented CSS targets.
 - Child-only: place inside its parent block.
 - Content: removeStyle, removeLabel
 - Settings: none
+- `content.removeStyle` options: text, icon
 - `.aimee-cart-lines__removal` (root): Cart line remove.
 
 ## cart_line_sku
@@ -428,6 +452,11 @@ Only the listed .aimee- classes are documented CSS targets.
 - Contexts: cart
 - Content: lineBlocks, emptyBlocks, listLabel, showImage, showSku, showStock, inStockText, subscriptionText, skuLabel, compareAtLabel, quantitySubmitOnChange, quantityLabel, updateLabel, removeStyle, removeLabel, totalLabel, emptyHeading, emptyHeadingLevel, emptyBody, emptyButtonLabel, emptyButtonUrl, emptyButtonStyle, emptyButtonSize
 - Settings: none
+- `content.lineBlocks` slot (allowedTypes: cart_line_image, cart_line_title, cart_line_options, cart_line_subscription, cart_line_sku, cart_line_stock, cart_line_price, cart_line_quantity, cart_line_remove, cart_line_total, cart_line_extras, text, divider, spacer)
+- `content.emptyBlocks` slot (allowedTypes: heading, text, cta, image, divider, spacer)
+- `content.removeStyle` options: text, icon
+- `content.emptyButtonStyle` options: primary, secondary, outline, light, link, tertiary, accent, muted
+- `content.emptyButtonSize` options: default, sm, lg, xl
 - `.aimee-cart-lines` (root): The list of cart lines.
 - `.aimee-cart-lines__line` (line): One cart line.
 - `.aimee-cart-lines__image` (image): The line image.
@@ -463,6 +492,12 @@ Only the listed .aimee- classes are documented CSS targets.
 - Contexts: cart
 - Content: aboveHeading, heading, headingLevel, showItemCount, itemCountText, itemCountTextOne, subtotalLabel, discountLabel, shippingLabel, shippingFreeText, shippingPendingText, taxLabel, taxPendingText, showPendingTax, totalLabel, returnPolicyText, returnPolicyLinkLabel, returnPolicyUrl, codePrompt, codeInputLabel, codePlaceholder, codeApplyLabel, codeRemoveLabel, codesLabel, codeInvalidText, codeExpiredText, codeUsageLimitText, codeMinimumText, codeNotApplicableText, codeOtherErrorText, checkoutLabel, checkoutStyle, checkoutSize, blocks, continueShoppingLabel, continueShoppingHref, expressLabel, expressDividerText, termsText, termsLinkLabel, termsUrl, beforePayment, afterPayment
 - Settings: none
+- `content.aboveHeading` slot
+- `content.checkoutStyle` options: primary, secondary, outline, light, link, tertiary, accent, muted
+- `content.checkoutSize` options: default, sm, lg, xl
+- `content.blocks` slot (allowedTypes: payment_icons, maxItems: 1)
+- `content.beforePayment` slot (allowedTypes: cart_totals, cart_return_policy, cart_discount, cart_checkout, cart_express_checkout, cart_terms, cart_continue_shopping, text, divider, spacer, cta)
+- `content.afterPayment` slot (allowedTypes: cart_totals, cart_return_policy, cart_discount, cart_checkout, cart_express_checkout, cart_terms, cart_continue_shopping, text, divider, spacer, cta)
 - `.aimee-cart-summary` (root): The order summary.
 - `.aimee-cart-summary__header` (header): The row with the heading and item count.
 - `.aimee-cart-summary__heading` (heading): The heading.
@@ -527,6 +562,9 @@ Only the listed .aimee- classes are documented CSS targets.
 - Contexts: none
 - Content: mode, title, greeting, placeholder, launcherLabel, suggestions
 - Settings: position, pageType
+- `content.mode` options: drawer, inline
+- `settings.position` options: right, left
+- `settings.pageType` options: home, search, product, cart, orders, other
 - `.aimee-chat` (root): The assistant.
 - `.aimee-chat__launcher` (launcher): The button that opens the drawer.
 
@@ -543,6 +581,7 @@ Only the listed .aimee- classes are documented CSS targets.
 - Contexts: entry, product_template, section, product_list, category, search
 - Content: columns, itemBlocks, headingLevel, moreInfoText, pageSize, showExcerpt, showSubscriptionPrice, sortLabel, filtersLabel, onSaleLabel, priceLabel, minPriceLabel, maxPriceLabel, applyLabel, doneLabel, countText, countTextOne, activeFiltersLabel, removeFilterLabel, clearAllText, emptyText, searchHeading, noResultsHeading, searchEmptyQueryHeading, suggestionsLabel, pageSizeLabel, paginationLabel, previousLabel, nextLabel, pageLabel
 - Settings: none
+- `content.itemBlocks` slot (allowedTypes: product_card, maxItems: 1)
 - `.aimee-collection-page` (root): The collection page.
 - `.aimee-collection-page__name` (name): The collection name.
 - `.aimee-collection-page__description` (description): The collection description.
@@ -569,6 +608,9 @@ Only the listed .aimee- classes are documented CSS targets.
 - Contexts: entry, product_template, section, header, product_list, category, search, cart, order_confirmation, order_status, review, wishlist_share, account_home, account_orders, account_order, account_invoice, account_subscriptions, account_subscription, account_addresses, account_payment_methods, account_profile, account_wishlist, account_reset_password
 - Content: columns, gap, verticalAlign, stackBelow, mobileOrder
 - Settings: none
+- `content.columns[].blocks` slot
+- `content.stackBelow` options: sm, md, lg, none
+- `content.mobileOrder` options: normal, reverse
 - `.aimee-columns` (root): The column grid.
 - `.aimee-columns__col` (column): One column.
 
@@ -606,6 +648,10 @@ Only the listed .aimee- classes are documented CSS targets.
 - Contexts: entry, product_template, section, header, product_list, category, search, cart, order_confirmation, order_status, review, wishlist_share, account_home, account_orders, account_order, account_invoice, account_subscriptions, account_subscription, account_addresses, account_payment_methods, account_profile, account_wishlist, account_reset_password
 - Content: blocks, link, style, display, trigger, rememberDays, modalLabel, closeLabel
 - Settings: none
+- `content.blocks` slot
+- `content.style` options: default, emphasis, accent
+- `content.display` options: inline, modal
+- `content.trigger` options: anchor, load
 - `.aimee-container` (root): The container.
 - `.aimee-container__inner` (inner): The content area inside the container.
 - `.aimee-container__modal` (modal): The dialog, when the container displays as a modal.
@@ -616,6 +662,7 @@ Only the listed .aimee- classes are documented CSS targets.
 - Contexts: entry, product_template, section, product_list, category, search, cart, order_confirmation, order_status, review, wishlist_share, account_home, account_orders, account_order, account_invoice, account_subscriptions, account_subscription, account_addresses, account_payment_methods, account_profile, account_wishlist, account_reset_password
 - Content: collectionSlug, tag, limit, columns, layout, headingLevel, showImage, showExcerpt, showAuthor, showDate, linkText
 - Settings: none
+- `content.layout` options: grid, list
 - `.aimee-content-list` (root): The list of entries.
 - `.aimee-content-list__item` (item): One entry.
 - `.aimee-content-list__image` (image): An entry image.
@@ -629,6 +676,7 @@ Only the listed .aimee- classes are documented CSS targets.
 - Contexts: entry, product_template, section, product_list, category, search, cart, order_confirmation, order_status, review, wishlist_share, account_home, account_orders, account_order, account_invoice, account_subscriptions, account_subscription, account_addresses, account_payment_methods, account_profile, account_wishlist, account_reset_password
 - Content: endsAt, label, endedBehavior, endedText, daysLabel, hoursLabel, minutesLabel, secondsLabel, pauseLabel, resumeLabel
 - Settings: none
+- `content.endedBehavior` options: text, hide
 - `.aimee-countdown` (root): The countdown.
 - `.aimee-countdown__label` (label): The text above the time.
 - `.aimee-countdown__timer` (timer): The row of time units.
@@ -643,6 +691,9 @@ Only the listed .aimee- classes are documented CSS targets.
 - Contexts: entry, product_template, section, product_list, category, search, cart, order_confirmation, order_status, review, wishlist_share, account_home, account_orders, account_order, account_invoice, account_subscriptions, account_subscription, account_addresses, account_payment_methods, account_profile, account_wishlist, account_reset_password
 - Content: text, url, style, size, action, newTab, addToCart
 - Settings: none
+- `content.style` options: primary, secondary, outline, light, link, tertiary, accent, muted
+- `content.size` options: default, sm, lg, xl
+- `content.action` options: link, video, add_to_cart
 - `.aimee-cta` (root): The wrapper around the button.
 - `.aimee-cta__button` (button): The button or link.
 
@@ -692,6 +743,7 @@ Only the listed .aimee- classes are documented CSS targets.
 - Contexts: entry, product_template, section
 - Content: images, columns, layout, openLabel, dialogLabel, closeLabel, previousLabel, nextLabel
 - Settings: none
+- `content.layout` options: grid, masonry
 - `.aimee-gallery` (root): The gallery grid.
 - `.aimee-gallery__item` (item): One image cell.
 - `.aimee-gallery__image` (image): One gallery image.
@@ -701,6 +753,7 @@ Only the listed .aimee- classes are documented CSS targets.
 - Contexts: entry, product_template, section, product_list, category, search, cart, order_confirmation, order_status, review, wishlist_share, account_home, account_orders, account_order, account_invoice, account_subscriptions, account_subscription, account_addresses, account_payment_methods, account_profile, account_wishlist, account_reset_password
 - Content: text, level, size
 - Settings: none
+- `content.size` options: display, h1, h2, h3, h4, h5, h6, large, lead, body, small, eyebrow
 - `.aimee-heading` (root): The heading element.
 
 ## hero
@@ -708,6 +761,11 @@ Only the listed .aimee- classes are documented CSS targets.
 - Contexts: entry, product_template, section, product_list, category, search, cart, order_confirmation, order_status, review, wishlist_share, account_home, account_orders, account_order, account_invoice, account_subscriptions, account_subscription, account_addresses, account_payment_methods, account_profile, account_wishlist, account_reset_password
 - Content: copyBlocks, backgroundImage, imageAlt, imageDecorative, width, imageHeight, assetId, mobileSrc, mobileWidth, mobileHeight, priority, fit, position, backgroundVideo, overlayOpacity, height, contentPosition, contentWidth, textAlign, blocks
 - Settings: none
+- `content.copyBlocks` slot (allowedTypes: text, heading, cta)
+- `content.height` options: small, medium, large, full
+- `content.contentPosition.vertical` options: top, center, bottom
+- `content.contentWidth` options: narrow, half, full
+- `content.blocks` slot
 - `.aimee-hero` (root): The hero.
 - `.aimee-hero__media` (media): The background image layer.
 - `.aimee-hero__overlay` (overlay): The overlay over the image.
@@ -718,6 +776,8 @@ Only the listed .aimee- classes are documented CSS targets.
 - Contexts: entry, product_template, section, product_list, category, search, cart, order_confirmation, order_status, review, wishlist_share, account_home, account_orders, account_order, account_invoice, account_subscriptions, account_subscription, account_addresses, account_payment_methods, account_profile, account_wishlist, account_reset_password
 - Content: src, alt, decorative, caption, aspectRatio, objectFit, width, height, assetId, mobileSrc, mobileWidth, mobileHeight, priority, link
 - Settings: none
+- `content.aspectRatio` options: original, 1:1, 4:3, 3:2, 16:9
+- `content.objectFit` options: cover, contain
 - `.aimee-image` (root): The figure around the image.
 - `.aimee-image__img` (image): The image.
 - `.aimee-image__caption` (caption): The caption under the image.
@@ -727,6 +787,7 @@ Only the listed .aimee- classes are documented CSS targets.
 - Contexts: entry, product_template, section
 - Content: image, imageAlt, imageDecorative, width, height, assetId, spots, headingLevel, mobile, previousLabel, nextLabel
 - Settings: none
+- `content.mobile` options: list, slider
 - `.aimee-image-hotspots` (root): The image, its points and the phone list.
 - `.aimee-image-hotspots__stage` (stage): The image with the numbered points on it.
 - `.aimee-image-hotspots__image` (image): The main image.
@@ -751,6 +812,7 @@ Only the listed .aimee- classes are documented CSS targets.
 - Contexts: entry, product_template, product_list, category, search, cart, order_confirmation, order_status, review, wishlist_share, account_home, account_orders, account_order, account_invoice, account_subscriptions, account_subscription, account_addresses, account_payment_methods, account_profile, account_wishlist, account_reset_password
 - Content: moduleId, slug, blocks
 - Settings: none
+- `content.blocks` slot
 - `.aimee-module` (root): The wrapper around the placed section.
 
 ## nav_menu
@@ -758,6 +820,11 @@ Only the listed .aimee- classes are documented CSS targets.
 - Contexts: header, section, entry
 - Content: menuHandle, display, layout, mobile, drawerSubmenus, hideChevron, backLabel, drawerMenuHandle, drawerSignedOutMenuHandle, navLabel, socialLabel, menuLabel, closeLabel, submenuLabel
 - Settings: linkFontWeight, linkPaddingX, dropdownBackground, dropdownColor, dropdownMinWidth, dropdownItemPaddingX, dropdownItemPaddingY, dropdownShadow, drawerSide, drawerWidth, drawerBackground, drawerLinkSize, toggleSize, fillRow
+- `content.display` options: links, icons
+- `content.layout` options: inline, drawer, column, dropdown
+- `content.mobile` options: drawer, hidden
+- `content.drawerSubmenus` options: inline, drill-in
+- `settings.drawerSide` options: left, right
 - `.aimee-nav-menu` (root): The menu.
 - `.aimee-nav-menu__list` (list): The list of top-level items.
 - `.aimee-nav-menu__list--inline` (inline-list): The list of top-level items in the header row, shown beside the other header blocks on a wide screen.
@@ -804,6 +871,7 @@ Only the listed .aimee- classes are documented CSS targets.
 - Child-only: place inside its parent block.
 - Content: destination, label
 - Settings: none
+- `content.destination` options: view, track, invoice, return
 - `.aimee-order-actions__link` (root): Order link.
 
 ## order_actions
@@ -811,6 +879,7 @@ Only the listed .aimee- classes are documented CSS targets.
 - Contexts: entry, section, order_confirmation, order_status, account_order, account_invoice
 - Content: blocks, viewOrderText, trackText, invoiceText, returnText, cancelText, cancelReasonLabel, cancelConfirmText, cancelErrorText, showContinue, continueText, continueHref
 - Settings: none
+- `content.blocks` slot (allowedTypes: order_action_link, order_continue, order_cancel)
 - `.aimee-order-actions` (root): The block.
 - `.aimee-order-actions__link` (link): Each action link.
 - `.aimee-order-actions__cancel` (cancel): The cancel order disclosure.
@@ -876,6 +945,7 @@ Only the listed .aimee- classes are documented CSS targets.
 - Contexts: entry, section, order_confirmation, order_status, account_order, account_invoice
 - Content: title, headingLevel, emailText, subscriptionText, missingText, statusPending, statusConfirmed, statusProcessing, statusPartiallyShipped, statusShipped, statusDelivered, statusCompleted, statusCancelled, statusRefunded, placedOnText, estimatedDeliveryText, showSteps, stepsLabel, stepPlaced, stepProcessing, stepShipped, stepDelivered, showLines, itemsHeading, quantityText, skuText, lineFsaHsaText, lineDiscountText, reviewText, showShipments, shipmentsHeading, shippedOnText, deliveredOnText, trackingText, showTotals, totalsHeading, subtotalLabel, discountLabel, shippingLabel, taxLabel, totalLabel, fsaHsaLabel, refundedLabel, amountLabel, showAddresses, shippingAddressHeading, billingAddressHeading, sameAsShippingText, shippingMethodHeading, showPayment, paymentHeading, cardText, paidOnText, showInvoices, invoicesHeading, invoiceText, invoiceDraft, invoiceIssued, invoicePaid, invoiceExpired, invoiceCancelled, issuedText, dueText, invoicePaidText, blocks, soldByHeading
 - Settings: none
+- `content.blocks` slot (allowedTypes: order_items, order_shipments, order_totals, order_addresses, order_payment, divider, spacer)
 - `.aimee-order-summary` (root): The block.
 - `.aimee-order-summary__header` (header): The title, status and dates.
 - `.aimee-order-summary__title` (title): The title.
@@ -910,6 +980,9 @@ Only the listed .aimee- classes are documented CSS targets.
 - Contexts: product_template, section, cart
 - Content: showWallets, brands, size, align, label
 - Settings: none
+- `content.brands` options: VISA, MASTERCARD, AMERICAN_EXPRESS, DISCOVER, DINERS_CLUB, JCB, UNIONPAY, MAESTRO, CARTES_BANCAIRES, EFTPOS_AU, ELO, HIPER, HIPERCARD, VERVE, TROY, NARANJA
+- `content.size` options: sm, md, lg, xl
+- `content.align` options: start, center, end
 - `.aimee-payment-icons` (root): The block.
 - `.aimee-payment-icons__label` (label): The optional text before the marks.
 - `.aimee-payment-icons__list` (list): The list of payment methods.
@@ -938,6 +1011,9 @@ Only the listed .aimee- classes are documented CSS targets.
 - Contexts: product_template, section
 - Content: aboveCart, belowCart, offerHeadline, offerEnds, stockNote, notes, cartNoteModuleId
 - Settings: none
+- `content.aboveCart` slot (allowedTypes: product_title, product_excerpt, product_image, product_rating, product_price, product_subscription_price, product_availability, product_buy_box_note, text, divider, spacer)
+- `content.belowCart` slot (allowedTypes: product_title, product_excerpt, product_image, product_rating, product_price, product_subscription_price, product_availability, product_buy_box_note, text, divider, spacer)
+- `content.notes[].placement` options: above_cart, below_cart
 - `.aimee-buy-box` (surface): The product details and purchase controls.
 - `.aimee-product-placeholder` (root): The placeholder, replaced by a storefront override.
 - `.aimee-buy-box-offer` (offer): The offer headline, end date and stock note.
@@ -951,6 +1027,7 @@ Only the listed .aimee- classes are documented CSS targets.
 - Child-only: place inside its parent block.
 - Content: kind, text, productTag, countries
 - Settings: none
+- `content.kind` options: note, headline, ends, stock
 - `.aimee-buy-box-note` (root): The message and any links.
 
 ## product_card
@@ -958,6 +1035,8 @@ Only the listed .aimee- classes are documented CSS targets.
 - Contexts: entry, product_template, section, product_list, category, search, cart
 - Content: productId, showExcerpt, showAction, showWishlist, showRating, showReviewCount, showAvailability, showSubscriptionPrice, headingLevel, showSaleBadge, saleBadgeText, imageRatio, blocks
 - Settings: none
+- `content.imageRatio` options: square, portrait, landscape
+- `content.blocks` slot (allowedTypes: product_image, product_title, product_rating, product_excerpt, product_price, product_subscription_price, product_availability, product_action, product_link, divider, spacer, text)
 - `.aimee-product-card` (root): The card.
 - `.aimee-product-card__image` (image): The product image.
 - `.aimee-product-card__badge` (badge): The sale badge on the image.
@@ -973,6 +1052,10 @@ Only the listed .aimee- classes are documented CSS targets.
 - Contexts: product_template, section
 - Content: panels, defaultOpenPanel
 - Settings: headingLevel, indicator, sectionLabel
+- `content.panels[].kind` options: description, reviews, specs, section
+- `content.panels[].inactiveFeature` options: reviews, subscriptions, loyalty, wishlist
+- `content.panels[].modules[].blocks` slot
+- `settings.indicator` options: plus, chevron
 - `.aimee-accordion` (root): The accordion.
 - `.aimee-accordion__item` (item): One question and answer.
 - `.aimee-accordion__heading` (heading): The heading element around the trigger.
@@ -993,6 +1076,7 @@ Only the listed .aimee- classes are documented CSS targets.
 - Contexts: product_template, section
 - Content: thumbnails, zoom
 - Settings: zoomLabel, closeLabel, imageLabel, videoLabel, emptyLabel
+- `content.thumbnails` options: below, side, none
 - `.aimee-product-gallery` (root): The gallery.
 - `.aimee-product-gallery__frame` (frame): The main media frame.
 - `.aimee-product-gallery__image` (image): The selected image.
@@ -1008,6 +1092,13 @@ Only the listed .aimee- classes are documented CSS targets.
 - Contexts: entry, product_template, section, product_list, category, search
 - Content: productIds, query, headingBlocks, columns, itemBlocks, promoTiles, emptyBlocks, pagination, pageSize, paginationLabel, previousLabel, nextLabel, pageLabel, loadMoreLabel, showExcerpt, showAction, showRating, showReviewCount, showAvailability, showSubscriptionPrice, headingLevel
 - Settings: none
+- `content.query.sort` options: name, createdAt, updatedAt, categoryDefault, bestSelling
+- `content.query.order` options: asc, desc
+- `content.headingBlocks` slot
+- `content.itemBlocks` slot (allowedTypes: product_card, maxItems: 1)
+- `content.promoTiles[].blocks` slot
+- `content.emptyBlocks` slot
+- `content.pagination` options: none, load_more, pages
 - `.aimee-product-grid` (root): The wrapper around the grid and its pagination.
 - `.aimee-product-grid__grid` (grid): The grid of product cards and promo tiles.
 - `.aimee-product-grid__promo` (promoTile): One promo tile placed in the grid.
@@ -1020,6 +1111,7 @@ Only the listed .aimee- classes are documented CSS targets.
 - Child-only: place inside its parent block.
 - Content: showSaleBadge, saleBadgeText, imageRatio
 - Settings: none
+- `content.imageRatio` options: square, portrait, landscape
 - `.aimee-product-card__image-wrapper` (root): Product image.
 
 ## product_link
@@ -1035,6 +1127,7 @@ Only the listed .aimee- classes are documented CSS targets.
 - Contexts: product_template, section
 - Content: placements, anchorId, modules
 - Settings: none
+- `content.modules[].blocks` slot
 - `.aimee-product-modules` (root): The wrapper around the product sections.
 
 ## product_price
@@ -1058,6 +1151,8 @@ Only the listed .aimee- classes are documented CSS targets.
 - Contexts: product_template, section, cart
 - Content: showAction, showWishlist, showAvailability, itemBlocks, limit, bands
 - Settings: none
+- `content.itemBlocks` slot (allowedTypes: product_card, maxItems: 1)
+- `content.bands[].types` options: compatible_with, upsell, accessory, cross_sell
 - `.aimee-product-placeholder` (root): The placeholder shown until the storefront passes the related products.
 - `.aimee-product-relations` (bands): The related product bands.
 - `.aimee-product-relations__band` (band): One titled band.
@@ -1085,6 +1180,8 @@ Only the listed .aimee- classes are documented CSS targets.
 - Contexts: entry, product_template, section, header, product_list, category, search, cart, order_confirmation, order_status, review, wishlist_share, account_home, account_orders, account_order, account_invoice, account_subscriptions, account_subscription, account_addresses, account_payment_methods, account_profile, account_wishlist, account_reset_password
 - Content: text, link, linkText, clickId, regionLabel, previousLabel, nextLabel, pauseLabel, playLabel, dismissLabel
 - Settings: backgroundColor, textColor, dismissible, autoplay, dwellMs, transition, arrowIcon, startsAt, endsAt, storageKey
+- `settings.transition` options: none, slide
+- `settings.arrowIcon` options: chevron, arrow
 - `.aimee-promo-banner` (root): The banner.
 - `.aimee-promo-banner__text` (text): The message.
 - `.aimee-promo-banner__link` (link): The message link.
@@ -1124,6 +1221,8 @@ Only the listed .aimee- classes are documented CSS targets.
 - Contexts: entry, product_template, section
 - Content: source, minRating, limit, sort, headingLevel, writeReviewHref, writeReviewText, ratingLabel, showAuthor, showDate, showVerified, emptyText, verifiedLabel
 - Settings: none
+- `content.source` options: product, store
+- `content.sort` options: newest, rating, helpful
 - `.aimee-reviews-list` (root): The list of reviews.
 - `.aimee-reviews-list__item` (item): One review.
 - `.aimee-reviews-list__rating` (rating): The star rating.
@@ -1139,6 +1238,7 @@ Only the listed .aimee- classes are documented CSS targets.
 - Contexts: header
 - Content: display, placeholder, label, submitLabel
 - Settings: inputBackground, inputColor, inputBorderColor, inputWidth
+- `content.display` options: icon, field
 - `.aimee-search` (root): The search block.
 - `.aimee-search__form` (form): The search form.
 - `.aimee-search__input` (input): The search field.
@@ -1151,6 +1251,7 @@ Only the listed .aimee- classes are documented CSS targets.
 - Contexts: entry, product_template, section, header, product_list, category, search, cart, order_confirmation, order_status, review, wishlist_share, account_home, account_orders, account_order, account_invoice, account_subscriptions, account_subscription, account_addresses, account_payment_methods, account_profile, account_wishlist, account_reset_password
 - Content: height, heightCustom
 - Settings: none
+- `content.height` options: small, medium, large
 - `.aimee-spacer` (root): The empty space.
 
 ## subscription_control
@@ -1159,6 +1260,7 @@ Only the listed .aimee- classes are documented CSS targets.
 - Child-only: place inside its parent block.
 - Content: control, skipLabel, skipConfirmText, skipConfirmLabel, frequencyChangeLabel, frequencySaveLabel, paymentChangeLabel, paymentSaveLabel, addressChangeLabel, addressSaveLabel, pauseLabel, pauseText, resumeDateLabel, pauseConfirmLabel, resumeLabel, reactivateLabel, cancelLabel, cancelWhenLabel, cancelAtPeriodEndLabel, cancelNowLabel, cancelReasonLabel, cancelConfirmLabel, frequencyLabel, paymentLabel, shipsToLabel, everyDay, everyDays, everyWeek, everyWeeks, everyMonth, everyMonths, everyYear, everyYears
 - Settings: none
+- `content.control` options: resume, reactivate, skip, changeFrequency, changePaymentMethod, changeAddress, pause, cancel
 - `.aimee-subscription-detail__control` (root): Subscription control.
 
 ## subscription_detail
@@ -1166,6 +1268,9 @@ Only the listed .aimee- classes are documented CSS targets.
 - Contexts: entry, section, account_subscription
 - Content: headingLevel, nextDateLabel, frequencyLabel, priceLabel, periodLabel, paymentLabel, shipsToLabel, startedLabel, paymentAlertText, endsText, skipLabel, skipConfirmText, skipConfirmLabel, frequencyChangeLabel, frequencySaveLabel, paymentChangeLabel, paymentSaveLabel, addressChangeLabel, addressSaveLabel, pauseLabel, pauseText, resumeDateLabel, pauseConfirmLabel, resumeLabel, reactivateLabel, cancelLabel, cancelWhenLabel, cancelAtPeriodEndLabel, cancelNowLabel, cancelReasonLabel, cancelConfirmLabel, statusTrialing, statusActive, statusPastDue, statusCancelled, statusExpired, statusPaused, statusIncomplete, statusIncompleteExpired, statusRequiresAction, everyDay, everyDays, everyWeek, everyWeeks, everyMonth, everyMonths, everyYear, everyYears, headerBlocks, detailBlocks, controlBlocks
 - Settings: none
+- `content.headerBlocks` slot (allowedTypes: subscription_name, subscription_status, text, divider, spacer)
+- `content.detailBlocks` slot (allowedTypes: subscription_value, text, divider, spacer)
+- `content.controlBlocks` slot (allowedTypes: subscription_control, text, divider, spacer)
 - `.aimee-subscription-detail` (root): The block.
 - `.aimee-subscription-detail__name` (name): The subscription name heading.
 - `.aimee-subscription-detail__status` (status): The status badge.
@@ -1207,6 +1312,7 @@ Only the listed .aimee- classes are documented CSS targets.
 - Child-only: place inside its parent block.
 - Content: value, nextDateLabel, frequencyLabel, priceLabel, periodLabel, paymentLabel, shipsToLabel, startedLabel, everyDay, everyDays, everyWeek, everyWeeks, everyMonth, everyMonths, everyYear, everyYears
 - Settings: none
+- `content.value` options: nextBillingDate, frequency, price, period, paymentMethod, shippingAddress, createdAt
 - `.aimee-subscription-detail__value` (root): Subscription value.
 
 ## tabs
@@ -1214,6 +1320,7 @@ Only the listed .aimee- classes are documented CSS targets.
 - Contexts: entry, product_template, section, product_list, category, search, cart, order_confirmation, order_status, review, wishlist_share, account_home, account_orders, account_order, account_invoice, account_subscriptions, account_subscription, account_addresses, account_payment_methods, account_profile, account_wishlist, account_reset_password
 - Content: tabs
 - Settings: none
+- `content.tabs[].blocks` slot
 - `.aimee-tabs` (root): The tabs container.
 - `.aimee-tabs__list` (list): The row of tab buttons.
 - `.aimee-tabs__tab` (tab): One tab button.
@@ -1224,6 +1331,7 @@ Only the listed .aimee- classes are documented CSS targets.
 - Contexts: entry, product_template, section, product_list, category, search, cart, order_confirmation, order_status, review, wishlist_share, account_home, account_orders, account_order, account_invoice, account_subscriptions, account_subscription, account_addresses, account_payment_methods, account_profile, account_wishlist, account_reset_password
 - Content: html, size
 - Settings: none
+- `content.size` options: display, h1, h2, h3, h4, h5, h6, large, lead, body, small, eyebrow
 - `.aimee-text` (root): The text container.
 
 ## video
@@ -1231,6 +1339,7 @@ Only the listed .aimee- classes are documented CSS targets.
 - Contexts: entry, product_template, section, product_list, category, search, cart, order_confirmation, order_status, review, wishlist_share, account_home, account_orders, account_order, account_invoice, account_subscriptions, account_subscription, account_addresses, account_payment_methods, account_profile, account_wishlist, account_reset_password
 - Content: url, provider, title, poster, posterAlt, posterDecorative, posterWidth, posterHeight, posterAssetId, playLabel, aspectRatio, transcript
 - Settings: none
+- `content.aspectRatio` options: 16:9, 4:3, 1:1, 21:9, 9:16
 - `.aimee-video` (root): The video block.
 - `.aimee-video__wrapper` (frame): The sized frame around the player.
 - `.aimee-video__iframe` (player): The embedded player.

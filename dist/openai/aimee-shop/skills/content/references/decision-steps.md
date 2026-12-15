@@ -8,7 +8,8 @@ Detail for the steps in `SKILL.md` step 4. Steps 2 and 3 are in
    page, a reusable section, a product or collection template, or a menu.
    Prefer a built-in block or a clean composition of them. Check that the
    authorable fields, behavior, CMS placement and deployed storefront
-   renderer fit. Do not force a poor fit or write delivery-only fields.
+   renderer fit. Explain confirmed CMS options even if deployment is
+   unknown (`ownership.md`). Do not force a poor fit or write delivery-only fields.
    Use the [Content Blocks reference](https://docs.aimee.shop/docs/sdk/content/blocks)
    for fields and usage, not as proof of what is available on this store.
    Say where it goes: a reusable section for shared content, a product
@@ -149,7 +150,7 @@ What the CMS holds (steps 1 to 3):
 
 - Per region, verify what reads Aimee CMS. Code or another CMS is valid.
   Report unknown owners separately. Follow `ownership.md`.
-- blocks: match the full scoped catalog, placement and renderer. Prefer
+- blocks: check the applicable controls and placement per `target.md`. Prefer
   built-ins or composition, then a registered and rendered custom type.
   Check visibility before duplicating a hidden match. Developers own
   schema and renderer mapping. Editors own values, placement and publishing.

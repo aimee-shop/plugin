@@ -8,7 +8,10 @@ reuse it; never call a write to discover a method or field. Read the parts
 the request touches with `sdk_read`:
 
 - Collections and entries: `pages.md`. Product templates: `templates.md`.
-- Menus: `cms.navigation.list`, then `cms.navigation.getTree`.
+- Named tree items: `cms.navigation.list`, then `cms.navigation.getTree`.
+  For a rename preserve destination, descendants and order. Skip block,
+  catalog, browser and project discovery. Keep the current draft and
+  revision per `write-and-publish.md`.
 - Branding: `themeSettings` in `stores.configuration.get`.
 - Redirects: `storefrontRedirects.list`.
 
@@ -21,10 +24,11 @@ thousands of characters.
 Confirm current ownership in the approval request. Do not claim a store
 lacks templates, menus or pages without checking the complete scoped list.
 
-**Read the catalog for additions and structural edits.** For a field edit on an
-existing block, read that block with `cms.blocks.get`: it returns the
-block's type fields, so do not read the catalog for it. To choose a type to
-add, inspect `cms.blocks.catalog` with `get_sdk_method`, then call `sdk_read`
+**Match the read to the edit.** Reuse verified fields from `inspect_cms`
+or fill gaps with `cms.blocks.get`. Skip catalog paging for existing field
+edits and pure same-list reorders (`composition.md`). For additions,
+other structural changes or an exhaustive no-fit claim, require the full
+catalog. Inspect `cms.blocks.catalog` with `get_sdk_method`, then call `sdk_read`
 for the pinned store. Follow each
 returned `catalog_cursor` as a top-level `sdk_read` input (not in `args`)
 on the same store until there is no next cursor. For an oversized record,
@@ -43,6 +47,6 @@ and revisions. Refresh on conflict, incomplete evidence, scope change or
 unknown or changed revision. Never combine pages across revisions. Keep
 draft and target revisions current independently. Never probe with writes.
 
-For nested edits read `cms.capabilities` and draft `cms.blocks.get` as in
+For structural edits read `cms.capabilities` and draft `cms.blocks.get` as in
 `composition.md`. Verify the installed methods and fields each session.
 Publishing a catalog does not update an installed plugin.

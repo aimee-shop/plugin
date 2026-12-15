@@ -12,8 +12,7 @@ The user can name the block any of these ways, alone or together:
 - a block type ("the hero", "the promo banner"), with the page;
 - a storefront URL plus the block's text.
 
-If the user gives nothing precise ("the button"), ask which page and which
-text, once.
+Use context first. Ask one material question only if ambiguity remains.
 
 ## Prefer the scoped CMS inspection
 
@@ -30,10 +29,24 @@ evidence for that store and revision. Check the returned version,
 for the request. If the tool is absent, use the scoped SDK reads below.
 Honor denied reads. Flag gaps that remain.
 
-For a wording fix use the existing target definition. For adding or moving
-a child require the complete catalog (`cms-reads.md`). Reuse verified schemas,
-capabilities and complete catalog data only in this task while scope and
-revisions match. Refresh on conflict, gaps or scope or revision changes.
+## Find a supported control
+
+Start with the exact placement, state, ID, type and slot path. Inspect
+applicable fields and allowed values, including unset options. Stop once
+all outcomes fit. For any unresolved part follow
+the controlling parent, legal children (even empty slots), sibling actions
+and referenced menus, sections or data sources.
+If the current layout falls short, check legal built-in compositions and
+reusable content, then registered custom types. A hidden match needs
+approval to expose it. Never duplicate it. Require the complete scoped
+catalog before claiming no fit. Distinguish denied access from a truncated
+read and both from a verified restriction. For deployment gaps see
+`ownership.md`.
+
+For a verified field or pure same-list reorder skip catalog paging.
+Additions and structural moves require the complete catalog (`cms-reads.md`).
+Reuse verified schemas, capabilities and complete catalog data only
+in this task while scope and revisions match. Refresh on conflict, gaps or scope or revision changes.
 Confirm fresh draft and target revisions before writing even if the catalog
 is unchanged. Never test support with a write.
 
@@ -76,13 +89,13 @@ store where needed. Partial reads cannot prove absence.
 6. **Check for a shared section.** A block with a `sectionId` sits in a
    section that other pages place. Use the returned usage, take the count
    from the search hit's `sectionUsageCount`, or run `cms.entries.usage`
-   on that section. Tell the user the count, and ask "everywhere or only this page" before
-   writing (`references/style-mapping.md`, "Shared sections").
+   on that section. Tell the user the count. If scope is unclear ask
+   "everywhere or only this page" before writing (`references/style-mapping.md`, "Shared sections").
 
 ## Pre-write checks
 
-Before any write, confirm each item from evidence you already have. Fetch
-only what is missing.
+Before any write, confirm each applicable item from evidence you already
+have. Fetch only what is missing. Preserve unrelated draft work and IDs.
 
 1. **Scope.** The pinned store and the entry, section, template or menu
    the user confirmed.
@@ -94,9 +107,10 @@ only what is missing.
    fetch it once. Each field you send is in the selected store's
    definition for that block type. Never send a write to find out whether
    a field or method works.
-4. **Child slots and contexts.** For structural edits follow
-   `composition.md`. Check active limits, parent, row, slot and revisions
-   before you send anything. A reusable section starts a new count. A `module`
+4. **Child slots and contexts.** For a pure sibling reorder verify the list
+   per `composition.md`. For structural edits follow `composition.md`.
+   Check active limits, parent, row, slot and revisions before you send
+   anything. A reusable section starts a new count. A `module`
    cannot go inside a section.
 5. **Shared impact.** Before approval, name the smallest shared source,
    material impact, CMS placements and known code consumers from discovery.
@@ -109,7 +123,7 @@ only what is missing.
    Target a menu by handle, section entry, page or article entry, collection,
    product template, Branding token, stylesheet rule or individual block.
    A block cannot be referenced across entries. A section cannot reference
-   another section. Route missing reusable units to Aimee as platform gaps.
+   another section. Check alternatives before reporting a gap.
 6. **Page rules.** Cart and checkout pages refuse block CSS and the store
    stylesheet. Product, cart and checkout pages have no preview.
 

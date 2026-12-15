@@ -24,6 +24,27 @@ or rendered evidence (see `ownership.md`). Confirm site-wide scope before writin
 A `nav_menu` with the drawer layout shows a menu button at every width,
 including desktop. Check its layout setting before attributing that to CSS.
 
+## Design and responsive controls
+
+Start with the shopper's task. Unless directed otherwise, use one comparable
+approved region for type, content width, gutters, actions and image treatment.
+Without one, use Branding and approved assets. Choose editable parts for
+the goal. Give an offer a clear action and terms, or put the answer first
+on a support page. Choose a layout that preserves the intended phone order.
+Check both layouts for emphasis, wrapping, focus, legibility, crop and
+action visibility, including long or missing content where relevant.
+
+Trace space to padding, margins, gaps or spacers on the actual wrapper
+and neighbours. Trace size separately to the image, column or card width
+and crop. Change only the requested breakpoint and placement. Check the
+other widths and relevant hover, focus, touch and open states afterward.
+
+Display width does not change intrinsic dimensions or prove a reduction
+in transferred bytes. For slow images compare the served asset and bytes
+with rendered needs before suggesting a different source or delivery fix.
+For a local description change use placement alt text, preserving the caption,
+library metadata and other uses. Check the image's purpose in context.
+
 ## Choose once for this task
 
 Reuse measurements already collected for the same page state. Limit

@@ -72,6 +72,8 @@ test("[PLGA-38] the packagings carry the references", () => {
 const ACTIVATION_CASES = [
   "footer-compare", "mobile-layout", "store-menu-edit", "newsletter-label",
   "explicit-content", "unrelated-comparison",
+  "shared-account", "account-evidence", "unfamiliar-control",
+  "campaign-page", "mobile-images", "seo-draft",
 ];
 
 const DIMENSION_CASES = ["footer-compare", "css-conflict", "header-match"];
@@ -100,7 +102,6 @@ const REQUIRED_EVALS = [
   "header-match",
   "header-signed-in",
   "routine-text",
-  "shared-account",
   "older-account",
   "landing-screenshot",
   "template-card-order",
@@ -612,5 +613,57 @@ test("[BDS-06] shipped content explains older account limits and editable layout
     for (const name of ["cms-reads", "target"]) {
       assert.match(ref(name), /complete catalog.*scope.*revision.*Refresh on conflict/);
     }
+  }
+});
+
+test("[SPG-13] named tree edits stay separate from account controls and shared placement", () => {
+  const core = flatten(skill);
+  assert.match(core, /Split requests by outcome, placement, device and shopper state.*identified items in a named tree.*buttons, panels, hover or drawers.*block and slot/);
+  assert.match(core, /menu-only edits use .*cms.navigation.getTree.*no block lookup/);
+  const guide = flatten(refText("composition.md"));
+  assert.match(guide, /assigned header.*signedInTrigger.*account_identity.*signedInPanel.*signedOutTrigger.*signedOutPanel/);
+  assert.match(guide, /bare email clear any prefix.*Never save a customer address.*account_menu.content.openOnHover.*nav_menu.*drawer unchanged/);
+  assert.match(guide, /one-identity limit.*trigger populated at every save.*Never duplicate/);
+});
+
+test("[SPG-14] exposes pinned option values and nested slot limits while checking live alternatives", () => {
+  const parts = refText("block-parts.md");
+  const identity = BLOCK_DEFINITIONS.account_identity.contentFields.find(field => field.key === "mode");
+  const trigger = BLOCK_DEFINITIONS.account_menu.contentFields.find(field => field.key === "signedInTrigger");
+  assert.ok(parts.includes(`- \`content.mode\` options: ${identity.validations.options.map(o => o.value).join(", ")}`));
+  assert.ok(parts.includes(`- \`content.signedInTrigger\` slot (allowedTypes: ${trigger.validations.allowedTypes.join(", ")}, minItems: ${trigger.validations.minItems}, maxItems: ${trigger.validations.maxItems})`));
+  assert.match(parts, /`content.columns\[\].blocks` slot/);
+  assert.match(flatten(refText("target.md")), /including unset options.*controlling parent.*legal children.*referenced menus.*registered custom types.*hidden match.*complete scoped catalog before claiming no fit.*denied access.*truncated/);
+});
+
+test("[SPG-15] confirmed CMS choices survive missing renderer or host evidence", () => {
+  const evidence = flatten(refText("ownership.md"));
+  assert.match(evidence, /Explain the exact field choices even if deployment is unknown.*host inputs.*Never guess a binding.*actually seen.*Continue independent approved edits/);
+  assert.match(evidence, /same element.*block alone.*Never inherit.*Missing or malformed means unknown/);
+  assert.doesNotMatch(flatten(refText("composition.md")), /before proposing each option/);
+  assert.match(flatten(skill), /Never probe with a write.*Hold coupled changes together.*Wait for a yes.*confirmation summary.*later turn/);
+});
+
+test("[SPG-16] skips paging only for verified fields and same-list order and creates a validated draft once", () => {
+  assert.match(flatten(refText("cms-reads.md")), /Skip catalog paging for existing field edits and pure same-list reorders.*additions.*require the full catalog/i);
+  assert.match(flatten(refText("composition.md")), /draft owner, same parent and exact list.*complete affected list.*method and current catalog, draft and applicable slot revisions.*permutation.*full IDs.*reorderBlocks.*only order changed.*Never reorder across slots.*cms.capabilities.*complete scoped catalog/);
+  assert.match(flatten(refText("pages.md")), /Validate the complete initial tree.*approval.*one draft `cms.entries.create`.*Never replace an existing tree/);
+});
+
+test("[SPG-17] designs for the shopper and preserves independent metadata and breakpoints", () => {
+  assert.match(visual, /shopper's task.*comparable approved region.*editable parts.*phone order.*padding.*gaps.*image, column or card width.*other widths.*hover, focus, touch.*intrinsic dimensions.*transferred bytes.*placement alt.*library metadata/);
+  assert.match(flatten(refText("pages.md")), /seoTitle.*seoDescription.*visible heading.*slug.*cms.entries.saveDraft.*unrelated pending work/);
+});
+
+test("[SPG-19] ships bounded content guides and tests unprompted transfer separately from activation", () => {
+  for (const dir of [SKILL_DIR, ...["agent-plugins", "grok", "openai"].map(dist =>
+    join(ROOT, "dist", dist, "aimee-shop", "skills", "content"))]) {
+    assert.ok(readFileSync(join(dir, "SKILL.md")).length < 10_000);
+    assert.doesNotMatch(readFileSync(join(dir, "references", "composition.md"), "utf8"), /note_leaf|expansionPolicy/);
+  }
+  for (const name of ["account-evidence", "unfamiliar-control", "campaign-page", "mobile-images", "seo-draft"]) {
+    assert.ok(ACTIVATION_CASES.includes(name));
+    const prompt = readFileSync(join(ROOT, "aimee-shop", "evals", name, "prompt.md"), "utf8");
+    assert.match(prompt, /Simulation only.*without contacting a store/);
   }
 });

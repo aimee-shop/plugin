@@ -7,6 +7,18 @@ keyboard behavior, focus and state together on its parent.
 Favor shallow, meaningful compositions. Nest only when a child area adds
 real structure. Prefer sections and existing compound blocks to wrappers.
 
+## Reorder existing siblings only
+
+For a pure reorder skip catalog pagination and structural discovery.
+Confirm the pinned scope, current draft owner, same parent and exact
+list (root or matched slot and row below). Read the complete affected
+list including hidden siblings. Verify the method and current catalog,
+draft and applicable slot revisions independently. Stop for missing or
+stale evidence. Send only a permutation of the current full IDs via
+`cms.entries.reorderBlocks` with the required revisions. Read back and
+check only order changed. On conflict resolve that list and revisions
+again. Never reorder across slots or parents.
+
 ## Before a structural edit
 
 1. Match the store, country, language, page context and draft owner to the
@@ -34,8 +46,8 @@ real structure. Prefer sections and existing compound blocks to wrappers.
 
 ## Find the exact list
 
-Read the full draft and `cms.blocks.get` with `query.version` set to
-`draft`. Verify the entry and full parent `block.id`. Match exactly one
+For structural changes read the full draft and `cms.blocks.get` with
+`query.version` set to `draft`. Verify the entry and full parent `block.id`. Match exactly one
 `slots[].path` to the intended field and row, including empty lists.
 Use its zero-based `slotIndex`. Never count visible children. Omitting the
 index can select slot zero. Send zero only for a confirmed match. Stop
@@ -46,7 +58,9 @@ Confirm the second column by its content and siblings, then match
 `content.columns[1].blocks`. Use the returned index even if it differs
 from the row number. If identical rows leave the choice unclear, ask.
 
-For an account dropdown, check the current definition and display mode.
+Distinguish navigation submenus and mobile drawers from an account
+dropdown. Verify the assigned header, display mode and current definition.
+Match the audience and device before tracing the exact trigger or panel.
 When supported, the four paths in catalog order are:
 
 - `content.signedInTrigger` holds the shopper button, such as `account_identity`.
@@ -62,23 +76,28 @@ only for approved changes across its uses. Never paste its links into
 each placement. To change just one placement, use a separate approved
 menu. The host supplies identity and actions.
 
-## Two desktop account examples
+## Account controls
 
-Confirm both the live definition and support in the deployed renderer
-before proposing each option. A catalog can be newer than the storefront.
-If support is unknown, leave that part unchanged and say what needs checking.
+Check the live definition and deployed renderer independently
+(`ownership.md`). Explain available CMS choices even if rendering is
+unverified. Never save a change to discover support.
 
 1. The signed-in desktop button says Account. Keep its `account_identity`
    ID and `content.label` of Account. Change `content.mode` from `label`
    to `identity` for first name, then email, then Account. Where exposed,
    keep `emailFirst` and `showBoth` false for that order. Use `email` for
-   email then Account, or `name` for first name then Account. For mouse
+   email then Account, or `name` for first name then Account. For bare
+   email clear any prefix through the supported method. Never save a
+   customer address. Verify name present, missing name and guest states
+   where relevant. Check the host supplies the needed data. For mouse
    preview turn on `account_menu.content.openOnHover` on the dropdown
-   (off by default). Test pointer travel, click, touch, Escape, focus and
-   sign-out. Keep the separate `nav_menu` mobile drawer unchanged.
+   (off by default). Test pointer travel, click, touch, keyboard, Escape,
+   focus and sign-out. Keep the separate `nav_menu` mobile drawer unchanged.
    An older definition with only label, name and identity and no hover
    control supports the name-first fallback but cannot guarantee email
-   only or hover. Explain that limit. Never fake disclosure with CSS.
+   only or hover. Explain that limit for this store. Offer the supported
+   fallback and click behavior for approval. Never silently substitute
+   another value or fake disclosure with CSS.
 2. For a guest panel containing only a support link, verify Text is
    permitted in the header and `content.signedOutPanel` and that visible
    copy opens the panel. Use one `text` child with sanitized
@@ -89,7 +108,9 @@ If support is unknown, leave that part unchanged and say what needs checking.
    a supported menu reference for a plain link with separate approval.
    Keep identity out of visitor content. For a fixed signed-in
    `account_label` trigger with identity in the signed-in panel, verify
-   both slots and move the single identity instead of duplicating it.
+   both slots and the one-identity limit. Check the effect on the panel
+   and a legal move or replacement method that keeps the trigger populated
+   at every save. Never duplicate the identity or use sibling reorder.
 
 ## Make one approved draft change
 

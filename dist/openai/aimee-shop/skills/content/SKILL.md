@@ -4,10 +4,10 @@ description: >
   Use for Aimee storefront edits, visual comparisons, audits and layout
   diagnosis, including read-only requests to compare a header, footer or
   page with another site. Load before inspecting the storefront or reading
-  its CMS, stylesheet or theme. Match a hero to a screenshot, fix the
-  mobile header or rename a menu item. Edit pages, sections, product
-  pages and templates, menus, footer, titles, redirects, banners, buttons,
-  colors, fonts, layout and styling, or import a theme or CSS.
+  its CMS, stylesheet or theme. Use for account menu behavior, mobile
+  images and spacing, campaign pages, SEO titles, menus, templates,
+  sections, product pages, redirects, banners, buttons, fonts, colors,
+  styling, screenshot matching and theme or CSS imports.
   Skip unrelated comparisons.
 ---
 
@@ -32,28 +32,31 @@ browser discovery, setup and inspection.
 
 ## 1. Pick the store
 
-Call `whoami`, then `set_scope` with no arguments. For multiple unpinned
-stores, ask which one and pin it. See the `setup` skill.
+Each session call `whoami`, then `set_scope` with no arguments. If several stores
+are unpinned, ask and pin one. See the `setup` skill.
 
 ## 2. Resolve ownership before block lookup
 
+Split requests by outcome, placement, device and shopper state.
+Menu-only edits change identified items in a named tree. For buttons,
+panels, hover or drawers resolve the block and slot in `references/composition.md`.
 For each region verify content, layout, style and behavior separately.
 Content owner: where the thing lives. A content type and collection, an
 entry, a reusable section, a page, a template, or a menu.
 Style owner: check native Style and content fields first for one block.
 For a shared change, trace the rule or token that owns it.
-Code owner: identify app-controlled parts from supplied evidence.
-For each part allow CMS source, code or unknown. Check the binding in
-`references/ownership.md`. Proceed with verified parts and report unknowns.
+Separate CMS options, deployed support and observed results
+(`references/ownership.md`). Explain confirmed controls even when
+rendering is unknown. Proceed with verified parts and report unknowns.
 Use `references/pages.md` for pages and collections, `references/templates.md`
-for product templates and `references/composition.md` for nesting and reuse.
+for product templates.
 
 <!-- BEGIN generated blocks -->
 ### Block map (@aimee.shop/blocks 0.17.0)
 
-Allowed contexts default to EPS+. Brackets replace that list. E entry,
+Default EPS+. Brackets replace it. E entry,
 P product template, S section, H header, + other contexts (see block-parts.md).
-Omitted contexts are unavailable. Reserved and renderer-only types cannot be added.
+Verify live contexts. Never add reserved or renderer-only types.
 
 - text: accordion article_page[EPS] heading quote tabs text
 - commerce: account_addresses[ES+] account_auth[ES+] account_orders[ES+] account_payment_methods[ES+] account_profile[ES+] account_subscriptions[ES+] cart_lines[+] cart_summary[+] category_nav collection_page countdown cta free_shipping_bar order_actions[ES+] order_summary[ES+] payment_icons[PS+] product_card product_grid promo_banner[EPSH+] review_form reviews_list[EPS] subscription_detail[ES+] wishlist[ES+]
@@ -74,37 +77,37 @@ For styling order see `references/style-mapping.md`.
   docType `playbook`. If unavailable, use docs.aimee.shop.
 - Unknown field or selector? Read only the matching heading or range in
   `references/tokens.md` by token family, `references/style-fields.md` for
-  shared settings or `references/block-parts.md` by type for contexts,
-  content and settings keys and CSS parts. Keep the package version.
+  settings or `references/block-parts.md` by type for controls and CSS. Keep the package version.
   Without section reads use scoped fields or
   `search_knowledge` with docType `guide` for the exact type and field or selector.
 
-For SDK reads, verify methods as in `references/target.md`.
+Verify methods per `references/target.md`.
 For an existing block, prefer `inspect_cms` after identifying the content
-owner or narrowing the search (`references/target.md`). Reuse its evidence
-and fill only gaps. If absent, use the scoped SDK path there. The selected
-store's definition wins over packaged references. Use `cms.blocks.catalog`
-to choose a type or check a structural edit (see `references/composition.md`). For menu-only edits use
-`cms.navigation.list` and `cms.navigation.getTree`, with no block lookup.
-Check placement, visibility, rendering and shared uses. Ask "everywhere
-or only this page" for shared sections.
-For one page, style its `module` placement. Check its fields
-and overrides first, then scope any needed block CSS to that module. Never
-copy the section for a style change. Before approval summarize shared impact
-(`references/target.md`), including configured site-wide assignments.
+owner or narrowing the search. Reuse evidence.
+Fill gaps only. Check unset controls, parents, children
+and references. The selected store's definition wins over packaged references.
+Use `cms.blocks.catalog` to choose
+a type or check a structural edit (`references/composition.md`). Skip
+paging for verified fields and pure sibling reorders. Require the full
+catalog before ruling out a fit.
+For menu-only edits use `cms.navigation.list` and `cms.navigation.getTree`,
+with no block lookup.
+Check visibility and shared use. If unclear ask "everywhere or only
+this page" for shared sections.
+For one page, style its `module` placement. Check fields and overrides first.
+Scope block CSS to that module. Never copy the section for styling.
+Summarize shared impact before approval, including site-wide assignments.
 
 For styling, apply `references/style-mapping.md` to the target and controlling
 containers. Follow its draft safeguards.
 
 ## 4. Decision tree
 
-Use the first fit for the confirmed scope.
-Rule out steps 1-3 before code. Publish approval is separate.
-For examples see `references/decision-steps.md`. For an import use
+Use the first fit. Rule out steps 1-3 before code.
+Examples in `references/decision-steps.md`. Imports in
 `references/theme-import.md`.
 
-1. **Existing content.** Text, images, links or arranging built-in blocks
-   in a page, section, template or menu. Keep a direct edit direct. If no
+1. **Existing content.** Text, images, links or built-in layouts. Keep a direct edit direct. If no
    single block fits a region, compose standard blocks before steps 4-6:
    inline for one use, one shared section placed by `module` for synced
    content. Never flatten it into custom markup.
@@ -138,8 +141,8 @@ Omit internal steps.
 Load this skill before CMS or theme writes.
 Run the pre-write checks in `references/target.md`, then
 state the confirmed destination, scope and reasoning once. Never probe with
-a write. On a mixed request, finish the approved supported edits and report
-the rest.
+a write. Hold coupled changes together. Otherwise finish the approved
+supported edits and report the rest.
 Show old and new values and what goes live. Wait for a yes.
 Follow `references/write-and-publish.md`.
 `sdk_write` makes the change on the first call. `sdk_destructive` takes two
