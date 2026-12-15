@@ -61,7 +61,7 @@ and revisions. After approval use one draft `cms.entries.create` with
 initial blocks if supported. Read back, check and preview phone and desktop.
 
 <!-- BEGIN generated blocks -->
-### Block map (@aimee.shop/blocks 0.18.0)
+### Block map (@aimee.shop/blocks 0.18.1)
 
 Default EPS+. Brackets replace it. E entry,
 P product template, S section, H header, + other contexts (see block-parts.md).

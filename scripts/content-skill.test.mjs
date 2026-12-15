@@ -280,11 +280,11 @@ test("[PCEQ-34] the core SKILL.md is under 10 KB, keeps sign-in, scope, draft an
   }
 });
 
-test("[BHWF-06] manifest and lockfile pin blocks 0.18.0", () => {
+test("[BHWF-06] manifest and lockfile pin blocks 0.18.1", () => {
   const manifest = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8"));
   const { packages } = JSON.parse(readFileSync(join(ROOT, "package-lock.json"), "utf8"));
   const name = "@aimee.shop/blocks";
-  const expected = "0.18.0";
+  const expected = "0.18.1";
   assert.equal(manifest.devDependencies[name], expected);
   assert.equal(packages[""].devDependencies[name], expected);
   assert.equal(packages[`node_modules/${name}`].version, expected);
