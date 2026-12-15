@@ -117,3 +117,38 @@ test("[SPG-07] signed-in menu changes follow verified regional bindings", () => 
     assert.doesNotMatch(app, /NEXT_PUBLIC|npm ci|test-checkout/);
   }
 });
+
+test("[SPG-08] optional notes require a single proposal and consent for the selected app", () => {
+  for (const pkg of packages) {
+    const inspect = read(pkg, "inspect-storefront/SKILL.md");
+    const build = read(pkg, "build-storefront/SKILL.md");
+    const note = read(pkg, "inspect-storefront/references/project-note.md");
+    assert.ok(inspect.includes("(references/project-note.md)"), pkg);
+    assert.ok(build.includes("(../inspect-storefront/references/project-note.md)"), pkg);
+    assert.match(inspect, /Show the proposal once.*Never save it here, even with consent/);
+    assert.match(build, /Offer once.*Reuse any proposal from inspection.*Save only with explicit consent to the exact text and destination/);
+    assert.doesNotMatch(read(pkg, "content/SKILL.md"), /project[- ]note|CLAUDE\.md|AGENTS\.md/i);
+
+    assert.match(note, /With no note, proceed as usual/);
+    assert.match(note, /developer session with project access.*lasting decision or an explicit correction.*once across inspection and build.*declined or unanswered.*without asking again/);
+    assert.match(note, /Never offer or save a note from the content skill.*merchant without a repo.*only a plain text summary.*Do not look for files or ask to save/);
+    assert.match(note, /Cowork give text to paste into project instructions.*Do not edit files/);
+    assert.match(note, /two-app workspace.*route and configuration.*scoped to that app.*Leave the other app alone/);
+    assert.match(note, /both `CLAUDE\.md` and `AGENTS\.md`.*native file.*`CLAUDE\.md` in Claude Code.*`AGENTS\.md` in Codex.*Omit guidance already in the other file/);
+    assert.match(note, /Only build-storefront with write access may save.*wait for explicit consent.*new file or correction.*keep all other text intact/);
+    assert.match(note, /apps\/shop.*CMS owns menu links.*App code owns the drawer.*space-sm.*Verify the active store before editing/);
+    assert.match(note, /Exclude store and tenant IDs, catalog snapshots, credentials, customer data, approvals and preview links.*Never copy resume state from `\.aimee\/build-storefront-progress\.json`/);
+  }
+});
+
+test("[SPG-09] obsolete CMS spacing guidance yields to live evidence without relaxing safeguards", () => {
+  for (const pkg of packages) {
+    const note = read(pkg, "inspect-storefront/references/project-note.md");
+    assert.match(note, /Skill and hook rules always win.*cannot change approval, draft, check, preview, publish or scope rules/);
+    assert.match(note, /Live evidence wins.*header spacing to the CMS.*current header uses local styles.*explain the conflict.*cite the component and propose a correction/);
+    assert.match(note, /Never turn a one-off workaround into a rule/);
+    for (const skill of ["inspect-storefront", "build-storefront"]) {
+      assert.match(read(pkg, `${skill}/SKILL.md`), /live evidence and skill and hook rules take precedence.*note guide.*conflicts/i);
+    }
+  }
+});
