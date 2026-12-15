@@ -14,8 +14,12 @@ evidence for a renderer upgrade in this integration.
 
 ## What the evidence supports
 
-Report each outcome separately. Use authorized evidence already available
-before asking for a missing fact.
+Lead with what can proceed independently, what depends on another
+change and which results remain unverified. If a merchant identifies
+a named source and consumer, use that stated relationship. Distinguish
+it from an observed rendering. Leave code consumers untouched. A missing
+preview or unknown renderer elsewhere does not block an approved draft
+on a confirmed source.
 
 - **CMS.** Match the assigned source, placement and live controls per
   `target.md`. Explain the exact field choices even if deployment is unknown.

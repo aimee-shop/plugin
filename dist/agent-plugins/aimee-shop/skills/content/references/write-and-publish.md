@@ -8,6 +8,10 @@ publish has a current draft check for each entry. A block from the hook
 names a missing step, not a user denial: do the step, then make the call
 once.
 
+`sdk_write` makes the change on the first call. For `sdk_destructive`
+show the summary from the first call and confirm only after approval.
+`updateBlock`, `addBlock`, `deleteBlock` and `reorderBlocks` write to the draft.
+
 For structural edits follow `composition.md` before writing. The hook
 cannot see the complete tree or active limits. After draft readback,
 preview supported placements in the intended country and session state.
@@ -88,7 +92,8 @@ with `cms.blocks.get`.
 - Start from the current menu draft or live tree if none. Save menu edits
   as a draft. Send the full tree to `cms.navigation.replaceTree`
   with the revision from `getTree` as `expectedRevision`. Preserve unchanged items.
-  Check the draft through a `cms.entries.generatePreviewToken` preview link for
+  Read back the draft tree. Stop here for a menu-only draft.
+  Before publishing, check a `cms.entries.generatePreviewToken` preview link for
   a page showing the menu. Run `cms.entries.check` on the page. Publish only
   after the user approves the summary. Use `cms.navigation.publishDraft` for
   one menu alone. With entry drafts, publish together in one

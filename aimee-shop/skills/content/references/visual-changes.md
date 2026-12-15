@@ -24,6 +24,11 @@ or rendered evidence (see `ownership.md`). Confirm site-wide scope before writin
 A `nav_menu` with the drawer layout shows a menu button at every width,
 including desktop. Check its layout setting before attributing that to CSS.
 
+Before putting class names in a block's CSS classes setting (`cssClass`),
+ask the user which class names the storefront supports. If unsure,
+use block fields and block CSS. Never inspect local files, even when
+running in the storefront's code folder.
+
 ## Design and responsive controls
 
 Start with the shopper's task. Unless directed otherwise, use one comparable
@@ -34,16 +39,24 @@ on a support page. Choose a layout that preserves the intended phone order.
 Check both layouts for emphasis, wrapping, focus, legibility, crop and
 action visibility, including long or missing content where relevant.
 
-Trace space to padding, margins, gaps or spacers on the actual wrapper
-and neighbours. Trace size separately to the image, column or card width
-and crop. Change only the requested breakpoint and placement. Check the
-other widths and relevant hover, focus, touch and open states afterward.
+## Responsive images and spacing
 
-Display width does not change intrinsic dimensions or prove a reduction
-in transferred bytes. For slow images compare the served asset and bytes
-with rendered needs before suggesting a different source or delivery fix.
-For a local description change use placement alt text, preserving the caption,
-library metadata and other uses. Check the image's purpose in context.
+Compare the current layout at the requested and unaffected widths.
+Trace space to padding, margins, gaps or spacers on the actual wrapper
+and neighbours. Trace size separately to the image, column or card width.
+Use each owner's native controls at the requested breakpoint only.
+Recheck other widths and relevant hover, focus, touch and open states.
+
+- Measure displayed width, height and crop in the rendered layout. Keep
+  the source and intrinsic dimensions intact for a layout change.
+- Check transferred bytes separately. They depend on the resource the browser receives. A
+  smaller display alone guarantees no savings. For delivery issues
+  compare the selected resource and network transfer at each width.
+- For local wording edit placement alt text in context. Preserve library
+  metadata, caption and all other placements of the asset.
+
+Compare the draft with the original on phone and desktop for size, crop,
+spacing and the accessible description. Check that other uses stayed intact.
 
 ## Measure with the inspection tools
 

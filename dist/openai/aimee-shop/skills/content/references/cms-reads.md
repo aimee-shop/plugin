@@ -11,7 +11,10 @@ the request touches with `sdk_read`:
 - Named tree items: `cms.navigation.list`, then `cms.navigation.getTree`.
   For a rename preserve destination, descendants and order. Skip block,
   catalog, browser and project discovery. Keep the current draft and
-  revision per `write-and-publish.md`.
+  revision per `write-and-publish.md`. In a plan start with the scoped
+  menu and its tree. Explain the exact change, shared impact, revision
+  check and readback. Finish there for a draft. Keep the store check internal unless the
+  user must choose a store.
 - Branding: `themeSettings` in `stores.configuration.get`.
 - Redirects: `storefrontRedirects.list`.
 

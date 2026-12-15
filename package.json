@@ -13,7 +13,7 @@
     "evals": "cd aimee-shop && claude plugin eval . --runs 3 -j 4 --trust-plugin --no-publish --ablation none --threshold 0.6"
   },
   "devDependencies": {
-    "@aimee.shop/blocks": "0.17.0",
+    "@aimee.shop/blocks": "0.18.0",
     "@modelcontextprotocol/sdk": "1.32.2",
     "@types/node": "24.19.2",
     "esbuild": "0.28.2",

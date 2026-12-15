@@ -81,9 +81,25 @@ menu. The host supplies identity and actions.
 Check the live definition and deployed renderer independently
 (`ownership.md`). Explain available CMS choices even if rendering is
 unverified. Never save a change to discover support.
+Resolve the trigger, opening behavior and panel contents independently.
+For each, name the exact supported choice or explain the local restriction
+and ask before using an alternative. A guest renderer cannot verify the
+signed-in child, its parent or the host's customer data. Leave authentication
+and other devices alone. Continue approved menu edits independently.
+For mixed requests explain the menu draft first. Check which devices
+use the dropdown before inferring any effect on a separate drawer.
 
-1. The signed-in desktop button says Account. Keep its `account_identity`
-   ID and `content.label` of Account. Change `content.mode` from `label`
+When asked what works without code, lead with the answer. Limit
+conclusions to this store and renderer. For each request state the
+restriction, the supported alternative and what would be different.
+Ask for approval for each alternative, including unchanged behavior.
+Stop at the options. Skip code, upgrades and feedback. Avoid a write
+plan until the merchant chooses. Reuse verified evidence.
+
+1. Verify `content.display` is `dropdown`. Resolve `signedInTrigger`
+   and its `account_identity` separately from the dropdown. Keep the
+   child ID and existing `content.label` fallback.
+   For a button labeled Account in label mode, change `content.mode` from `label`
    to `identity` for first name, then email, then Account. Where exposed,
    keep `emailFirst` and `showBoth` false for that order. Use `email` for
    email then Account, or `name` for first name then Account. For bare
@@ -91,16 +107,20 @@ unverified. Never save a change to discover support.
    customer address. Verify name present, missing name and guest states
    where relevant. Check the host supplies the needed data. For mouse
    preview turn on `account_menu.content.openOnHover` on the dropdown
-   (off by default). Test pointer travel, click, touch, keyboard, Escape,
-   focus and sign-out. Keep the separate `nav_menu` mobile drawer unchanged.
+   (off by default). Pause over the button, move into the panel and
+   click the button to keep the preview open. Check that another click
+   or Escape closes it. Test touch, keyboard, focus and sign-out. Keep
+   the separate `nav_menu` mobile drawer unchanged.
    An older definition with only label, name and identity and no hover
    control supports the name-first fallback but cannot guarantee email
-   only or hover. Explain that limit for this store. Offer the supported
+   only or hover. A shopper with a first name would see it even when
+   an email is present. Explain that limit for this store. Offer the supported
    fallback and click behavior for approval. Never silently substitute
    another value or fake disclosure with CSS.
 2. For a guest panel containing only a support link, verify Text is
    permitted in the header and `content.signedOutPanel` and that visible
-   copy opens the panel. Use one `text` child with sanitized
+   copy and the guest trigger are both visible for the target country
+   and device. Use one `text` child with sanitized
    `content.html` such as `<p><a href="/help">Get <strong>help</strong></a></p>`
    after confirming the route. Check the link survives and works. An
    empty paragraph or spacer alone cannot open it. Never nest a link in
@@ -145,8 +165,10 @@ a comparable approved section. No project files or extra agent are needed.
 - Product template grid. Confirm the template binding and affected products.
   Keep selection and column count on `product_grid`. Follow
   `content.itemBlocks` to the existing `product_card`, then its
-  `content.blocks`. For price immediately below title, move
-  `product_price` after `product_title` in that list. Preserve image,
+  `content.blocks`. If both parts are inside a supported `product_group`,
+  use that group's `content.blocks` instead. For price immediately below
+  title, move `product_price` after `product_title` in their shared list.
+  Keep links and purchase actions outside the group. Preserve image,
   rating, link and action IDs and check the same order when cards stack.
   Style the title on its own block. Editors retain control of each part
   across cards while the store supplies prices and handles purchases.

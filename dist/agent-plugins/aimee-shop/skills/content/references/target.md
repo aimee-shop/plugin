@@ -32,8 +32,14 @@ Honor denied reads. Flag gaps that remain.
 ## Find a supported control
 
 Start with the exact placement, state, ID, type and slot path. Inspect
-applicable fields and allowed values, including unset options. Stop once
-all outcomes fit. For any unresolved part follow
+applicable fields and allowed values, including unset options. For each verified fit,
+stop discovery even if unrelated catalog pages remain. Name the owner,
+setting and effect. Check shared impact. Distinguish initial state
+from later interactions. Leave every already correct value untouched.
+For advice identify the placement, shared effects and the smallest
+setting change. Describe the interaction that would verify it. A matched
+deployment supports an option. Only an observation confirms the result.
+For each unresolved part follow
 the controlling parent, legal children (even empty slots), sibling actions
 and referenced menus, sections or data sources.
 If the current layout falls short, check legal built-in compositions and
@@ -132,7 +138,7 @@ for each and any section references, and match each to the scoped
 definitions. After writing, read back the saved draft tree and check links,
 order and visibility at mobile and desktop widths.
 
-Partial evidence proves neither support nor absence. Say what is
+Partial evidence proves neither support nor absence for an unread field. Say what is
 unverified and do not write on a guess. On a request with several parts,
 make the approved supported edits, then report each part you could not do
 and why.
