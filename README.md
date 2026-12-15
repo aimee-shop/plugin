@@ -196,6 +196,10 @@ Runs on your machine:
 - When you request storefront development or inspection, `inspect-storefront`
   can read relevant files in your authorized workspace. It skips secrets,
   credentials and environment files. It makes no file or store changes.
+  After a lasting decision or correction, it can suggest a short note
+  about the app, who controls each region and which style tokens to use.
+  `build-storefront` can save that note in your project instructions
+  only after you approve the text and location.
 - The review agent reads your project files and may run read-only checks
   such as `npm run lint`.
 
@@ -248,7 +252,7 @@ what to check.
 
 ## Status
 
-Current version is **0.1.1**. If a client still has a 0.5.x Aimee pack
+Current version is **0.1.2**. If a client still has a 0.5.x Aimee pack
 cached, reinstall to pick up this release.
 
 This repository is a source install. It does not imply a listing in any

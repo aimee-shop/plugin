@@ -47,6 +47,16 @@ the actual value or style to its use. A note may be stale. Prefer direct
 evidence and flag conflicts. Keep code-owned regions in code and suggest
 migration only on request.
 
+## Optional project note
+
+Live evidence and skill and hook rules take precedence over project
+notes. In a developer session with project access, follow
+[the note guide](references/project-note.md) for conflicts, lasting
+decisions and explicit corrections. Show the proposal once with the
+findings. Never save it here, even with consent. Keep the proposal out
+of the paragraph passed to the content skill. Without a repo, give
+only a text summary on request.
+
 ## Use the evidence available
 
 Before **any** store read, invoke the `content` skill (`/aimee:content`)

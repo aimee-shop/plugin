@@ -30,6 +30,17 @@ Keep merchant content in the CMS and checkout and other storefront behavior
 in code. For a new editor-placeable component that cannot reuse an existing
 type, follow the `custom-block` skill (`/aimee:custom-block`).
 
+## Optional project note
+
+For an existing app or a new project, proceed without a note. If one
+applies, live evidence and skill and hook rules take precedence. In a
+developer session with project access, follow
+[the note guide](../inspect-storefront/references/project-note.md)
+for conflicts, lasting decisions and explicit corrections. Offer once.
+Reuse any proposal from inspection. Save only with explicit consent
+to the exact text and destination. For a note-only request, skip setup,
+progress tracking and store calls.
+
 ## Existing app (any framework)
 
 Use the discovery findings per region. Keep existing routes, layout,
