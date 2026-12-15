@@ -119,13 +119,22 @@ code: say so. Blocks the read marks `inactive` (after the MCP update) are hidden
 shoppers already. Offer to remove them and write
 only after approval.
 
+Compare pending and live evidence. Preserve unrelated
+declarations and drafts. Remove only a confirmed in-scope conflict.
+`saveDraft` replaces the complete pending stylesheet. Preserve
+unrelated changes. Nothing goes live until a separately approved publish,
+which publishes the entire draft. Never save a cut or reconstructed sheet.
+Get a complete supported read or explain the blocker.
+`stores.configuration.patchTheme` goes live immediately.
+
 ## Header
 
-A header or footer section renders on every page, whatever
-`cms.entries.usage` reports. A drawer-layout `nav_menu` shows a menu button
+Assigned header and footer sections have site-wide impact whatever
+`cms.entries.usage` reports. Frontend use is unverified without discovery
+or rendered evidence (see `ownership.md`). A drawer-layout `nav_menu` shows a menu button
 at every width, desktop included.
 
-A store's header is a section made of blocks. For account links,
+For a verified CMS header, inspect its section blocks. For account links,
 check the display mode and active `account_menu` fields (`composition.md`).
 If the catalog has no `account_menu`, say
 the header blocks are not on this store yet.

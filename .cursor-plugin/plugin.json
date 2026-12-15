@@ -1,6 +1,6 @@
 {
   "name": "aimee",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Run an Aimee store from chat over hosted OAuth MCP. Deletes and sensitive changes ask for confirmation. Seven skills cover store setup and launch checks, products, storefront builds, read-only storefront inspection, app builds, content changes and custom blocks.",
   "author": {
     "name": "Aimee",

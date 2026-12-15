@@ -68,3 +68,52 @@ test("[SPG-12] all packages work without a note or checkout and state hook rules
     assert.match(read(pkg, "content/references/publish-checks.md"), /Before anything that makes an entry live.*cms.entries.check.*for each entry.*query.version: "draft"/);
   }
 });
+
+test("[SPG-05] packaged job guides preserve scoped reads and nested draft checks", () => {
+  for (const pkg of packages) {
+    const core = read(pkg, "content/SKILL.md");
+    const ref = (name) => read(pkg, `content/references/${name}.md`);
+    for (const [name, rule] of [
+      ["pages", /collection and slug.*cms.contentTypes.list.*cms.entries.getDraft/],
+      ["templates", /category assignments.*pageTemplateId.*cms.pageTemplates.listDefaults.*assigned templates/],
+      ["composition", /data.slotIndex.*data.expectedSlotRevision.*options.catalogRevision.*Never replay.*Read back the draft.*untouched siblings/],
+      ["style-mapping", /complete pending stylesheet/],
+      ["target", /Confirm the entry or section/],
+      ["block-parts", /@aimee\.shop\/blocks/],
+    ]) {
+      assert.ok(core.includes(`references/${name}.md`), name);
+      assert.match(ref(name), rule);
+    }
+  }
+});
+
+test("[SPG-06] shared edits disclose CMS and code impact even for a menu rename", () => {
+  for (const pkg of packages) {
+    const target = read(pkg, "content/references/target.md");
+    assert.match(target, /Before approval.*material impact, CMS placements and known code consumers from discovery/);
+    assert.match(target, /Without project evidence say code consumers are unknown.*rename needs one line.*custom header.*usage can miss/);
+    assert.match(target, /cms\.entries\.usage.*assignments.*even for zero usage/);
+    assert.match(target, /block cannot be referenced across entries.*section cannot reference another section/);
+  }
+});
+
+test("[SPG-07] signed-in menu changes follow verified regional bindings", () => {
+  for (const pkg of packages) {
+    const core = read(pkg, "content/SKILL.md");
+    assert.match(core, /each region verify content, layout, style and behavior separately.*ownership\.md.*Proceed with verified parts and report unknowns/);
+    const guide = read(pkg, "content/references/ownership.md");
+    assert.match(guide, /site-wide regardless of usage counts.*discovery or rendered evidence.*consumption is unverified/);
+    const cases = guide.split(" - ");
+    for (const [label, expected] of [
+      ["CMS header", /assigned section.*referenced menu.*navigation.*Style.*catalog and deployed renderer.*session/],
+      ["Custom header", /menu by handle.*only the link.*host component.*Skip section edits/],
+      ["External CMS header", /point to those owners.*Skip Aimee reads and writes/],
+      ["Store only", /menu edit after approval.*unverified.*Never scan source/],
+    ]) {
+      assert.match(cases.find((line) => line.startsWith(label)) ?? "", expected, label);
+    }
+    const app = read(pkg, "build-storefront/SKILL.md").split("## Existing app")[1].split("## New Next.js")[0];
+    assert.match(app, /getNavigation.*getContent.*resolvePageTemplate.*None requires React/);
+    assert.doesNotMatch(app, /NEXT_PUBLIC|npm ci|test-checkout/);
+  }
+});

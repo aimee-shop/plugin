@@ -15,7 +15,7 @@
       "source": "./aimee-shop",
       "category": "developer-tools",
       "description": "Build and launch an Aimee store from chat. Hosted MCP covers docs, SDK lookup and live store operations. Seven skills cover store setup and launch checks, products, storefront builds, read-only storefront inspection, app builds, content changes and custom blocks.",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "author": {
         "name": "Aimee"
       },

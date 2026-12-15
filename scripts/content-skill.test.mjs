@@ -13,7 +13,7 @@ const refText = (name) => readFileSync(join(SKILL_DIR, "references", name), "utf
 const flatten = (s) => s.replace(/\s+/g, " ");
 
 test("[PLGA-36] SKILL.md carries one ordered decision tree of six steps", () => {
-  for (const heading of ["## 2. Make two choices before any block lookup", "## 4. Decision tree", "## 5. Show, approve, write, check"]) {
+  for (const heading of ["## 2. Resolve ownership before block lookup", "## 4. Decision tree", "## 5. Show, approve, write, check"]) {
     assert.ok(skill.includes(heading), `missing: ${heading}`);
   }
   const tree = skill.slice(skill.indexOf("## 4. Decision tree"), skill.indexOf("## 5."));
@@ -204,7 +204,7 @@ test("[PCEQ-02] the content skill requires before/after screenshots, site-wide h
   assert.match(section, /Screenshot the region before the first write and again after/);
   assert.match(section, /List every visible difference that remains/);
   assert.match(section, /Never report a match while a difference remains/);
-  assert.match(section, /Header and footer sections render on every page, whatever\s+`cms\.entries\.usage` reports/);
+  assert.match(section, /Assigned header and footer sections have site-wide impact whatever\s+`cms\.entries\.usage` reports.*unverified without discovery\s+or rendered evidence/);
   assert.match(section, /drawer layout shows a menu button at every width/);
 });
 
@@ -247,8 +247,8 @@ test("[PCEQ-21] the content skill asks a blocking decision first, in one message
 
 test("[PCEQ-30] the content skill makes the content owner and style owner choices before any block lookup", () => {
   const flat = flatten(skill);
-  const two = flat.indexOf("Make two choices before any block lookup");
-  assert.ok(two > 0 && two < flat.indexOf("prefer `inspect_cms`"));
+  const ownership = flat.indexOf("Resolve ownership before block lookup");
+  assert.ok(ownership > 0 && ownership < flat.indexOf("prefer `inspect_cms`"));
   assert.match(flat, /Content owner: where the thing lives\. A content type and collection, an entry, a reusable section, a page, a template, or a menu/);
   assert.match(flat, /Style owner: check native Style and content fields first for one block.*shared change, trace the rule or token/);
 });
@@ -380,7 +380,8 @@ test("[PCEQ-40] confirms the owner before block reads and skips them for menus",
 });
 
 test("[PCEQ-41] protects stylesheet drafts and limits conflict removal", () => {
-  const flat = flatten(skill);
+  assert.match(flatten(skill), /apply `references\/style-mapping\.md`.*Follow its draft safeguards/);
+  const flat = flatten(refText("style-mapping.md"));
   assert.match(flat, /Compare pending and live evidence.*Preserve unrelated declarations and drafts.*Remove only a confirmed in-scope conflict/);
   assert.match(flat, /`saveDraft` replaces the complete pending stylesheet\. Preserve unrelated changes\. Nothing goes live until a separately approved publish, which publishes the entire draft\./);
   assert.match(flat, /Never save a cut or reconstructed sheet.*complete supported read.*patchTheme` goes live immediately/);

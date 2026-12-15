@@ -1,7 +1,7 @@
 ---
 description: >
   Build an Aimee storefront in a code project: a new Next.js site from the
-  public starter, or the SDK added to an existing Next.js app, then keys,
+  public starter, or the SDK added to an existing app, then keys,
   local preview, a sandbox test checkout and accessibility checks. Use for
   "build a store", "scaffold a storefront", "add Aimee to my Next.js app"
   and "check my storefront's accessibility". Needs a shell and file access;
@@ -30,7 +30,26 @@ Keep merchant content in the CMS and checkout and other storefront behavior
 in code. For a new editor-placeable component that cannot reuse an existing
 type, follow the `custom-block` skill (`/aimee:custom-block`).
 
-## Progress file
+## Existing app (any framework)
+
+Use the discovery findings per region. Keep existing routes, layout,
+data loaders, component registry and styles. Respect commerce-only apps,
+other CMS sources and custom views. Skip migration unless requested.
+Reuse the installed SDK client or add `@aimee.shop/sdk` with the project's
+package manager and server configuration. Never read secrets or .env files.
+Choose just the read the loader needs, checking the installed signatures:
+
+- Menu by handle: `await sdk.cms.public.getNavigation('account')`.
+- Entry by collection and slug: `await sdk.cms.public.getContent('blog', 'welcome')`.
+- Product template: `await sdk.cms.public.resolvePageTemplate({ pageType: 'product', productId })`.
+
+None requires React or a blocks renderer. Verify the affected route and
+fallback with the project's checks. Report unverified bindings and stop.
+Route all CMS and theme writes through the `content` skill (`/aimee:content`).
+
+## New Next.js starter only
+
+### Progress file
 
 Keep progress in `.aimee/build-storefront-progress.json` in the project so
 a later session can resume:
@@ -95,32 +114,9 @@ Then:
   starter's `package.json` pins. Both are public packages; no npm token is
   needed. `@aimee.shop/sdk-platform` is restricted and is not needed.
 
-### Existing Next.js app
-
-```bash
-npm install @aimee.shop/sdk
-```
-
-Add `@aimee.shop/blocks` only for CMS pages. Create the server client in
-`lib/sdk.ts`:
-
-```typescript
-import { AimeeSDK } from '@aimee.shop/sdk';
-
-export const sdk = new AimeeSDK({
-  apiKey: process.env.AIMEE_API_KEY,
-  coreApiUrl: process.env.NEXT_PUBLIC_CORE_API_URL,
-  storeId: process.env.NEXT_PUBLIC_STORE_ID,
-});
-```
-
-If this shape does not match the installed version, look it up with
-`get_sdk_method` and `get_type_definition`. First call, in a server
-component or route handler: `await sdk.products.list({ limit: 10 })`.
-
 ## 3. `keys`: environment
 
-New project: `cp .env.example .env.local`. Existing app: add the same names.
+For the starter, have the developer run `cp .env.example .env.local`.
 
 - `NEXT_PUBLIC_CORE_API_URL`: the Core API origin for this store. Find it
   with `search_knowledge` or the docs host from `whoami`. Do not guess a
