@@ -4,6 +4,9 @@ Keep a wording change on its block. Compose standard blocks when the merchant
 needs independent parts they can move, replace or remove. Keep a dropdown's
 keyboard behavior, focus and state together on its parent.
 
+Favor shallow, meaningful compositions. Nest only when a child area adds
+real structure. Prefer sections and existing compound blocks to wrappers.
+
 ## Before a structural edit
 
 1. Match the store, country, language, page context and draft owner to the
