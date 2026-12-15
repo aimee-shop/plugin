@@ -49,19 +49,19 @@ Use `references/pages.md` for pages and collections, `references/templates.md`
 for product templates and `references/composition.md` for nesting and reuse.
 
 <!-- BEGIN generated blocks -->
-### Block map (@aimee.shop/blocks 0.17.0)
+### Block map (@aimee.shop/blocks 0.18.0)
 
 Allowed contexts default to EPS+. Brackets replace that list. E entry,
 P product template, S section, H header, + other contexts (see block-parts.md).
 Omitted contexts are unavailable. Reserved and renderer-only types cannot be added.
 
-- text: accordion article_page[EPS] heading quote tabs text
+- text: accordion article_page[EPS] heading[EPSH+] quote tabs text[EPSH+]
 - commerce: account_addresses[ES+] account_auth[ES+] account_orders[ES+] account_payment_methods[ES+] account_profile[ES+] account_subscriptions[ES+] cart_lines[+] cart_summary[+] category_nav collection_page countdown cta free_shipping_bar order_actions[ES+] order_summary[ES+] payment_icons[PS+] product_card product_grid promo_banner[EPSH+] review_form reviews_list[EPS] subscription_detail[ES+] wishlist[ES+]
 - layout: account_menu[ESH+] breadcrumbs card_grid cart_icon[H] columns[EPSH+] comparison_table[EPS] container[EPSH+] content_list divider[EPSH+] hero logo[H] module[EP+] nav_menu[ESH] search[H] spacer[EPSH+]
-- media: carousel gallery[EPS] image image_hotspots[EPS] video video_lightbox[EPS]
+- media: carousel gallery[EPS] image[EPSH+] image_hotspots[EPS] video video_lightbox[EPS]
 - advanced: chat_widget[renderer-only] code[EPS] contact_form[EPS] custom[reserved] embed[EPS] form_embed[EPS] newsletter
 - product: product_buy_box[PS] product_details[PS] product_gallery[PS] product_modules[PS] product_relations[PS+]
-- child-only: 52 parts (account_* cart_* order_* product_* subscription_*) go inside their parent block; see block-parts.md.
+- child-only: 54 parts (account_* cart_* order_* product_* subscription_*) go inside their parent block; see block-parts.md.
 
 For collections, entries, menus, sections and templates see `references/cms-reads.md`.
 For styling order see `references/style-mapping.md`.

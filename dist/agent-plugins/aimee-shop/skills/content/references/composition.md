@@ -68,20 +68,24 @@ Confirm both the live definition and support in the deployed renderer
 before proposing each option. A catalog can be newer than the storefront.
 If support is unknown, leave that part unchanged and say what needs checking.
 
-1. The signed-in desktop button says Account. Keep its `account_identity`
+1. The signed-in desktop button says Account. Verify `content.display`
+   is `dropdown` and the text comes from `account_identity`. Keep its
    ID and `content.label` of Account. Change `content.mode` from `label`
    to `identity` for first name, then email, then Account. Where exposed,
    keep `emailFirst` and `showBoth` false for that order. Use `email` for
    email then Account, or `name` for first name then Account. For mouse
    preview turn on `account_menu.content.openOnHover` on the dropdown
-   (off by default). Test pointer travel, click, touch, Escape, focus and
-   sign-out. Keep the separate `nav_menu` mobile drawer unchanged.
+   (off by default). Pause over the button, move into the panel and
+   click the button to keep the preview open. Check that another click
+   or Escape closes it. Test touch, focus and sign-out. Keep the
+   separate `nav_menu` mobile drawer unchanged.
    An older definition with only label, name and identity and no hover
    control supports the name-first fallback but cannot guarantee email
    only or hover. Explain that limit. Never fake disclosure with CSS.
 2. For a guest panel containing only a support link, verify Text is
    permitted in the header and `content.signedOutPanel` and that visible
-   copy opens the panel. Use one `text` child with sanitized
+   copy and the guest trigger are both visible for the target country
+   and device. Use one `text` child with sanitized
    `content.html` such as `<p><a href="/help">Get <strong>help</strong></a></p>`
    after confirming the route. Check the link survives and works. An
    empty paragraph or spacer alone cannot open it. Never nest a link in
@@ -124,8 +128,10 @@ a comparable approved section. No project files or extra agent are needed.
 - Product template grid. Confirm the template binding and affected products.
   Keep selection and column count on `product_grid`. Follow
   `content.itemBlocks` to the existing `product_card`, then its
-  `content.blocks`. For price immediately below title, move
-  `product_price` after `product_title` in that list. Preserve image,
+  `content.blocks`. If both parts are inside a supported `product_group`,
+  use that group's `content.blocks` instead. For price immediately below
+  title, move `product_price` after `product_title` in their shared list.
+  Keep links and purchase actions outside the group. Preserve image,
   rating, link and action IDs and check the same order when cards stack.
   Style the title on its own block. Editors retain control of each part
   across cards while the store supplies prices and handles purchases.
