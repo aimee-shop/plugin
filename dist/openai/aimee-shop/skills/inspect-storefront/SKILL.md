@@ -107,3 +107,34 @@ fallback and tighten the spacing", the recommendation depends on the header.
 - **External CMS header.** If the component reads links from another
   CMS and uses local styles, point to those sources. Leave Aimee
   navigation alone.
+
+## Review examples
+
+For any framework using `@aimee.shop/sdk`, identify the framework first.
+Apply Next.js settings only to Next.js. Always check server-only keys,
+checkout, WCAG 2.2 AA and app manifests wherever present. Use the
+`build-storefront` skill for checkout and
+accessibility rules and the `build-app` skill for
+manifest rules. Review stays read-only.
+
+Decide separately for each region. Check the renderer only where the
+region renders through `@aimee.shop/blocks`. Warn only if a value read
+from Aimee CMS is also hardcoded or copied as a fallback. Name the
+source field. For code-owned, commerce-only or other-CMS content, stay
+silent unless evidence shows an architectural violation.
+
+- **Aimee renderer.** A page passes entry blocks to `BlockRenderer`.
+  Check `BlockRenderer.components` for exact custom keys, the blocks
+  stylesheet once at the app root, `entryHasOwnH1` before adding a title
+  and JSON-LD helpers with `serializeJsonLd`. Warn on a fallback heading
+  copied from the page entry title.
+- **Custom renderer.** A product view reads Aimee CMS sections directly.
+  Skip renderer checks. Warn on a script injecting the same copy and
+  point to the product page template or product section.
+- **Commerce only.** A mobile cart reads prices via the SDK. Skip renderer
+  checks and CMS warnings for its local labels.
+- **Another CMS.** The blog reads an external CMS even though the app
+  installs blocks. Skip renderer checks and CMS warnings for its posts.
+- **Mixed app.** Only the header reads Aimee menu `main` through a custom
+  view. Warn on fallback links in that menu. Leave the code-owned footer
+  links alone. Skip renderer checks for both regions.

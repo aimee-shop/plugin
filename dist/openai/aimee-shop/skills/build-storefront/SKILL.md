@@ -213,7 +213,7 @@ store.
   `orders.list`, `orders.get(orderNumber)`, `orders.timeline`, `addresses`,
   `subscriptions`. Subscribe and Save options on a product page:
   `sdk.storefront.plans.listForVariant(variantId)`.
-- CMS content renders through `BlockRenderer` from `@aimee.shop/blocks`,
+- In regions using the Aimee renderer, CMS content renders through `BlockRenderer` from `@aimee.shop/blocks`,
   with the blocks stylesheet imported once in the root layout.
   `product_card` and `product_grid` blocks need the resolved `products` map
   passed in. Check the installed renderer against the
@@ -254,12 +254,13 @@ content are found by the platform checks: `cms.entries.check` lists them for
 an entry, the admin shows them in the entry's SEO and accessibility panel,
 and publish is refused while an image alt, control name or form label is
 missing. Fix them in the CMS (the admin, or the `content` skill,
-`/aimee:content`), not in storefront code. Page templates render the entry
+`/aimee:content`), not in storefront code. Only templates using the Aimee renderer render the entry
 title as the h1 only when `entryHasOwnH1` from `@aimee.shop/blocks/checks`
 is false, and build JSON-LD with the `@aimee.shop/blocks/seo` builders.
 
 ## Review
 
-In a client that carries the plugin's agents (Claude Code, Grok), the
-`aimee-code-reviewer` agent can review the code in its own context. In
-other clients, do the checks in step 5 and the two sections above yourself.
+For review, use the `inspect-storefront` skill
+and its review examples first. Apply starter setup checks only to the
+starter. Check the actual integrations in every client. Claude Code and
+Grok can also run the report-only `aimee-code-reviewer` agent.

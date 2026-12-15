@@ -152,3 +152,34 @@ test("[SPG-09] obsolete CMS spacing guidance yields to live evidence without rel
     }
   }
 });
+
+test("[SPG-10] review gates renderer checks by region across five storefront designs", () => {
+  for (const pkg of packages) {
+    const guide = read(pkg, "inspect-storefront/SKILL.md").split("## Review examples")[1];
+    assert.ok(guide, pkg);
+    assert.match(guide, /any framework.*Next.js settings only to Next.js.*Always check server-only keys, checkout, WCAG 2.2 AA and app manifests/);
+    assert.match(guide, /each region.*only where the region renders through `@aimee.shop\/blocks`/);
+    const examples = guide.split(" - **");
+    for (const [label, expected] of [
+      ["Aimee renderer", /entry blocks.*BlockRenderer\.components.*stylesheet.*entryHasOwnH1.*serializeJsonLd.*fallback heading.*entry title/],
+      ["Custom renderer", /Aimee CMS sections.*Skip renderer checks.*script injecting.*product page template/],
+      ["Commerce only", /cart reads prices.*Skip renderer checks and CMS warnings/],
+      ["Another CMS", /external CMS.*installs blocks.*Skip renderer checks and CMS warnings/],
+      ["Mixed app", /Only the header.*menu .*Warn on fallback links.*Leave the code-owned footer links alone.*Skip renderer checks/],
+    ]) {
+      const example = examples.find((line) => line.startsWith(label + ".**"));
+      assert.match(example, expected, pkg + " " + label);
+    }
+  }
+});
+
+test("[CMSF-05] both reviewers trace the same CMS value before warning on overrides or fallbacks", () => {
+  for (const pkg of ["aimee-shop", "dist/grok/aimee-shop"]) {
+    const agent = read(pkg, "../agents/aimee-code-reviewer.md");
+    assert.match(agent, /Report findings only.*First call the `inspect-storefront` skill.*Identify the framework, then classify each affected region.*optional project note.*Live evidence wins/);
+    assert.match(agent, /Always check SDK key handling, checkout, WCAG 2.2 AA and app manifests.*Blocks only where it renders through `@aimee.shop\/blocks`/);
+    assert.match(agent, /including through a custom renderer.*Stay silent on intentionally code-owned, commerce-only and other-CMS regions unless there is evidence of an architectural violation/);
+    assert.match(agent, /Next.js only.*Blocks \(only for regions using the Aimee renderer\).*BlockRenderer\.components.*stylesheet.*entryHasOwnH1.*serializeJsonLd/);
+    assert.match(agent, /Warn only when a region reads Aimee CMS and also hardcodes or keeps a fallback copy of that same content.*name the CMS place.*menu.*script.*product page template/);
+  }
+});
