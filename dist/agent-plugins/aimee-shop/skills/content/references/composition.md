@@ -62,6 +62,35 @@ only for approved changes across its uses. Never paste its links into
 each placement. To change just one placement, use a separate approved
 menu. The host supplies identity and actions.
 
+## Two desktop account examples
+
+Confirm both the live definition and support in the deployed renderer
+before proposing each option. A catalog can be newer than the storefront.
+If support is unknown, leave that part unchanged and say what needs checking.
+
+1. The signed-in desktop button says Account. Keep its `account_identity`
+   ID and `content.label` of Account. Change `content.mode` from `label`
+   to `identity` for first name, then email, then Account. Where exposed,
+   keep `emailFirst` and `showBoth` false for that order. Use `email` for
+   email then Account, or `name` for first name then Account. For mouse
+   preview turn on `account_menu.content.openOnHover` on the dropdown
+   (off by default). Test pointer travel, click, touch, Escape, focus and
+   sign-out. Keep the separate `nav_menu` mobile drawer unchanged.
+   An older definition with only label, name and identity and no hover
+   control supports the name-first fallback but cannot guarantee email
+   only or hover. Explain that limit. Never fake disclosure with CSS.
+2. For a guest panel containing only a support link, verify Text is
+   permitted in the header and `content.signedOutPanel` and that visible
+   copy opens the panel. Use one `text` child with sanitized
+   `content.html` such as `<p><a href="/help">Get <strong>help</strong></a></p>`
+   after confirming the route. Check the link survives and works. An
+   empty paragraph or spacer alone cannot open it. Never nest a link in
+   the trigger because it is already a button. If Text is excluded, offer
+   a supported menu reference for a plain link with separate approval.
+   Keep identity out of visitor content. For a fixed signed-in
+   `account_label` trigger with identity in the signed-in panel, verify
+   both slots and move the single identity instead of duplicating it.
+
 ## Make one approved draft change
 
 For `cms.entries.addBlock`, send the owning `entryId`, child type and
@@ -77,6 +106,29 @@ and limits, identify the owner and row again and resolve fresh IDs, index
 and revisions. Never replay a stale request. Ask again if scope changed.
 Read back the draft and compare IDs, order, settings, empty lists and
 untouched siblings against the original. Stop on unexpected differences.
+
+## Build from editable parts
+
+Use supplied project guidance only where it agrees with current store
+and renderer evidence. Without it, use scoped reads, active Branding and
+a comparable approved section. No project files or extra agent are needed.
+
+- Landing section from a screenshot. Match the existing section's spacing
+  tokens on the `columns` wrapper (outer padding in `settings.style`,
+  gutter in `content.gap`). Put Heading and Text in the first column
+  and Image in the second. Match the brand type scale on the individual
+  text blocks using their supported font settings. Set `content.stackBelow`
+  to the verified breakpoint and `content.mobileOrder` to `normal` for
+  copy before image. Check wrapping, crop and reading order. Editors can
+  still change the headline, body and image independently.
+- Product template grid. Confirm the template binding and affected products.
+  Keep selection and column count on `product_grid`. Follow
+  `content.itemBlocks` to the existing `product_card`, then its
+  `content.blocks`. For price immediately below title, move
+  `product_price` after `product_title` in that list. Preserve image,
+  rating, link and action IDs and check the same order when cards stack.
+  Style the title on its own block. Editors retain control of each part
+  across cards while the store supplies prices and handles purchases.
 
 ## Reuse and host boundaries
 

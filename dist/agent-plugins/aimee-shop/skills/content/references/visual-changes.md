@@ -147,6 +147,23 @@ behavior gaps, unverified states and unresolved style origins.
 Never report a match while a difference remains or evidence is incomplete.
 Restore viewport and transient state when done.
 
+## Match a landing section at two widths
+
+For two public pages, capture the same section in the same state at
+1440 and 390 px in one `compare` when available,
+or measure both in the chosen browser. Suppose top padding matches at
+48 px on desktop but measures 32 px on mobile against 16 px on the
+reference. Trace the winning mobile rule to the Columns wrapper and
+verify `settings.style.mobile.paddingTop` and its Branding tokens.
+
+If an allowed temporary browser trial leaves 24 px, make one correction
+to the verified 16 px token. Remeasure at 390 and confirm 1440 still
+shows 48 px. Reuse the unchanged reference and unrelated captures.
+With approval save once, run entry checks and recheck both widths in the
+draft preview. Keep protected previews in the browser. Missing browser
+access or unsupported preview leaves that check unverified. Report it
+and hold publication.
+
 ## Newsletter example
 
 If a parent rule clips a valid email label, narrow or remove the clipping

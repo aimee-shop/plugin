@@ -100,6 +100,10 @@ const REQUIRED_EVALS = [
   "header-match",
   "header-signed-in",
   "routine-text",
+  "shared-account",
+  "older-account",
+  "landing-screenshot",
+  "template-card-order",
   "knowledge-base",
   "product-guarantee",
 ];
@@ -594,4 +598,19 @@ test("[PCEQ-60] inspection guide treats incomplete border checks as unverified a
   assert.match(guide, /`border`, `border-width`, `border-style`, `border-color` or `border-radius`/);
   assert.match(guide, /`ok` is not a verified check.*`incomplete` is true.*`unchecked` property and its reason as unverified/);
   assert.match(guide, /`owner\.evidence` is `declaration`.*`default`.*`uncertain`.*`status` of `unchecked` is never a match/);
+});
+
+test("[BDS-06] shipped content explains older account limits and editable layouts", () => {
+  for (const dir of [SKILL_DIR, ...["agent-plugins", "grok", "openai"].map((dist) =>
+    join(ROOT, "dist", dist, "aimee-shop", "skills", "content"))]) {
+    const ref = (name) => flatten(readFileSync(join(dir, "references", name + ".md"), "utf8"));
+    const composition = ref("composition");
+    assert.match(composition, /live definition.*deployed renderer.*openOnHover.*older definition.*cannot guarantee email only or hover/);
+    assert.match(composition, /signedOutPanel.*sanitized.*content.html.*already a button/);
+    assert.match(composition, /mobileOrder.*product_grid.*itemBlocks.*product_card.*product_price/);
+    assert.match(ref("visual-changes"), /mobile.paddingTop.*one correction.*recheck both widths.*unverified/);
+    for (const name of ["cms-reads", "target"]) {
+      assert.match(ref(name), /complete catalog.*scope.*revision.*Refresh on conflict/);
+    }
+  }
 });

@@ -30,6 +30,13 @@ evidence for that store and revision. Check the returned version,
 for the request. If the tool is absent, use the scoped SDK reads below.
 Honor denied reads. Flag gaps that remain.
 
+For a wording fix use the existing target definition. For adding or moving
+a child require the complete catalog (`cms-reads.md`). Reuse verified schemas,
+capabilities and complete catalog data only in this task while scope and
+revisions match. Refresh on conflict, gaps or scope or revision changes.
+Confirm fresh draft and target revisions before writing even if the catalog
+is unchanged. Never test support with a write.
+
 ## Resolve with scoped reads
 
 Find methods with `list_sdk_methods`, check each with `get_sdk_method`

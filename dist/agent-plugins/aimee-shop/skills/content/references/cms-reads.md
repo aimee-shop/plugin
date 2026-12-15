@@ -36,6 +36,13 @@ or partial catalog is not empty: do not conclude there is no match or
 propose a new type on that basis. Read every page before comparing blocks
 for a composition (`decision-steps.md`, step 1).
 
+For example, correct a sentence using the verified draft Text definition.
+Adding a sibling needs the complete catalog. Within this task reuse verified
+method schemas, capabilities and a complete catalog only for matching scope
+and revisions. Refresh on conflict, incomplete evidence, scope change or
+unknown or changed revision. Never combine pages across revisions. Keep
+draft and target revisions current independently. Never probe with writes.
+
 For nested edits read `cms.capabilities` and draft `cms.blocks.get` as in
 `composition.md`. Verify the installed methods and fields each session.
 Publishing a catalog does not update an installed plugin.
