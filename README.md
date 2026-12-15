@@ -252,7 +252,7 @@ what to check.
 
 ## Status
 
-Current version is **0.1.3**. If a client still has a 0.5.x Aimee pack
+Current version is **0.1.6**. If a client still has a 0.5.x Aimee pack
 cached, reinstall to pick up this release.
 
 This repository is a source install. It does not imply a listing in any

@@ -24,6 +24,40 @@ or rendered evidence (see `ownership.md`). Confirm site-wide scope before writin
 A `nav_menu` with the drawer layout shows a menu button at every width,
 including desktop. Check its layout setting before attributing that to CSS.
 
+Before putting class names in a block's CSS classes setting (`cssClass`),
+ask the user which class names the storefront supports. If unsure,
+use block fields and block CSS. Never inspect local files, even when
+running in the storefront's code folder.
+
+## Design and responsive controls
+
+Start with the shopper's task. Unless directed otherwise, use one comparable
+approved region for type, content width, gutters, actions and image treatment.
+Without one, use Branding and approved assets. Choose editable parts for
+the goal. Give an offer a clear action and terms, or put the answer first
+on a support page. Choose a layout that preserves the intended phone order.
+Check both layouts for emphasis, wrapping, focus, legibility, crop and
+action visibility, including long or missing content where relevant.
+
+## Responsive images and spacing
+
+Compare the current layout at the requested and unaffected widths.
+Trace space to padding, margins, gaps or spacers on the actual wrapper
+and neighbours. Trace size separately to the image, column or card width.
+Use each owner's native controls at the requested breakpoint only.
+Recheck other widths and relevant hover, focus, touch and open states.
+
+- Measure displayed width, height and crop in the rendered layout. Keep
+  the source and intrinsic dimensions intact for a layout change.
+- Check transferred bytes separately. They depend on the resource the browser receives. A
+  smaller display alone guarantees no savings. For delivery issues
+  compare the selected resource and network transfer at each width.
+- For local wording edit placement alt text in context. Preserve library
+  metadata, caption and all other placements of the asset.
+
+Compare the draft with the original on phone and desktop for size, crop,
+spacing and the accessible description. Check that other uses stayed intact.
+
 ## Measure with the inspection tools
 
 After the CMS reads above, check the available tools without asking the
@@ -164,6 +198,23 @@ state with owner, control and proposed fix. Include unmatched elements,
 behavior gaps, unverified states and unresolved style origins.
 Never report a match while a difference remains or evidence is incomplete.
 Restore viewport and transient state when done.
+
+## Match a landing section at two widths
+
+For two public pages, capture the same section in the same state at
+1440 and 390 px in one `compare` when available,
+or measure both in the chosen browser. Suppose top padding matches at
+48 px on desktop but measures 32 px on mobile against 16 px on the
+reference. Trace the winning mobile rule to the Columns wrapper and
+verify `settings.style.mobile.paddingTop` and its Branding tokens.
+
+If an allowed temporary browser trial leaves 24 px, make one correction
+to the verified 16 px token. Remeasure at 390 and confirm 1440 still
+shows 48 px. Reuse the unchanged reference and unrelated captures.
+With approval save once, run entry checks and recheck both widths in the
+draft preview. Keep protected previews in the browser. Missing browser
+access or unsupported preview leaves that check unverified. Report it
+and hold publication.
 
 ## Newsletter example
 

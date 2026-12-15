@@ -89,12 +89,32 @@ function renderStyleFields(defs, version) {
   return out.join("\n");
 }
 
+function renderControls(fields, prefix, out) {
+  for (const field of fields) {
+    const path = `${prefix}.${field.key}`;
+    const { options, allowedTypes, minItems, maxItems } = field.validations ?? {};
+    if (options?.length) {
+      out.push(`- \`${path}\` options: ${options.map(o => o.value).join(", ")}`);
+    }
+    if (field.type === "nested_blocks") {
+      const limits = [
+        allowedTypes && `allowedTypes: ${allowedTypes.join(", ")}`,
+        minItems != null && `minItems: ${minItems}`,
+        maxItems != null && `maxItems: ${maxItems}`,
+      ].filter(Boolean);
+      out.push(`- \`${path}\` slot${limits.length ? " (" + limits.join(", ") + ")" : ""}`);
+    }
+    if (field.fields) renderControls(field.fields, field.type === "repeater" ? path + "[]" : path, out);
+  }
+}
+
 export function renderParts(defs, version) {
   const out = [
     note("BLOCK_DEFINITIONS", version),
     "# Block fields and parts",
     "",
-    "Top-level keys by type. See style-fields.md for shared settings.",
+    "Top-level keys, options and slots for this release. Verify live controls",
+    "and placement separately. See style-fields.md for shared settings.",
     "Only the listed .aimee- classes are documented CSS targets.",
     "",
   ];
@@ -106,6 +126,8 @@ export function renderParts(defs, version) {
       `- Content: ${d.contentFields.map((f) => f.key).join(", ") || "none"}`,
       `- Settings: ${d.settingsFields.map((f) => f.key).join(", ") || "none"}`,
     );
+    renderControls(d.contentFields, "content", out);
+    renderControls(d.settingsFields, "settings", out);
     for (const p of d.parts ?? []) out.push(`- \`.${p.className}\` (${p.name}): ${p.description}`);
     if (!d.parts?.length) out.push("- No documented CSS parts.");
     out.push("");
@@ -142,9 +164,9 @@ function renderSkill(defs, version) {
   const map = [
     "<!-- BEGIN generated blocks -->",
     `### Block map (@aimee.shop/blocks ${version})`, "",
-    "Allowed contexts default to EPS+. Brackets replace that list. E entry,",
+    "Default EPS+. Brackets replace it. E entry,",
     "P product template, S section, H header, + other contexts (see block-parts.md).",
-    "Omitted contexts are unavailable. Reserved and renderer-only types cannot be added.", "",
+    "Verify live contexts. Never add reserved or renderer-only types.", "",
     ...Array.from(groups, ([category, types]) => `- ${category}: ${types.join(" ")}`),
     ...(childOnly.length
       ? [`- child-only: ${childOnly.length} parts (${childPrefixes}) go inside their parent block; see block-parts.md.`]

@@ -114,8 +114,7 @@ Do not clear a rule or save another speculative draft.
 
 A link or block tied to a store feature (reviews, subscriptions, loyalty,
 wishlist) is controlled by the store setting, not by deleting markup. If the
-feature is off and the page still shows the link, the link is in storefront
-code: say so. Blocks the read marks `inactive` (after the MCP update) are hidden from
+feature is off and a link remains, trace its actual source before editing. Blocks the read marks `inactive` (after the MCP update) are hidden from
 shoppers already. Offer to remove them and write
 only after approval.
 
@@ -136,5 +135,5 @@ at every width, desktop included.
 
 For a verified CMS header, inspect its section blocks. For account links,
 check the display mode and active `account_menu` fields (`composition.md`).
-If the catalog has no `account_menu`, say
-the header blocks are not on this store yet.
+Check relevant alternatives per `target.md` before ruling out a fit.
+A missing account type alone says nothing about other header blocks.

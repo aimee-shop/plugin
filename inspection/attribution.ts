@@ -55,6 +55,7 @@ export type Owner = {
   sectionId?: string;
   blockId?: string;
   blockType?: string;
+  renderer?: string;
   part?: string;
   unreadable: number;
   unreadableHosts?: string[];
@@ -87,12 +88,24 @@ export function explainInPage(api: Probe, {region, selectors, index, styles, dep
   const sectionId = id(blocks.find(b => b.sectionId)?.sectionId);
   const blockId = id(block?.blockId);
   const blockType = id(block?.blockType);
+  // Read only the matched block's own marker. A nested override can
+  // share its parent's data without using the same renderer.
+  const target = node.closest('[data-aimee-block-id][data-aimee-block-type]');
+  const marker = blockId && blockType && target?.getAttribute('data-aimee-block-id') === blockId
+    && target.getAttribute('data-aimee-block-type') === blockType
+    ? target.getAttribute('data-aimee-renderer') : null;
+  const version = marker && marker.length <= 100
+    ? /^blocks@((?:0|[1-9]\d*)(?:\.(?:0|[1-9]\d*)){2})(?:-([a-zA-Z0-9.-]+))?$/.exec(marker)
+    : null;
+  const renderer = version && !version[2]?.split('.').some(part => !part || /^0\d+$/.test(part))
+    ? version[0] : undefined;
   const catalog = blockType && Object.hasOwn(api.parts, blockType) ? api.parts[blockType] : {};
   const part = Array.from(node.classList).map(name => Object.hasOwn(catalog,name) ? catalog[name] : undefined).find(Boolean);
   const ownership = {
     blocks:blocks.length, section:!!sectionId, entry:!!entryId,
     ...(entryId && {entryId}), ...(sectionId && {sectionId}),
     ...(blockId && {blockId}), ...(blockType && {blockType}), ...(part && {part}),
+    ...(renderer && {renderer}),
   };
 
   const cause = (key: string): Cause | undefined => {

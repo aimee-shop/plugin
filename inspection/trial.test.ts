@@ -849,3 +849,17 @@ test('[PBT-35] waits for late font changes and flags continuously moving layout'
   assert(moving.incomplete);
   assert.match(moving.lines.join(' '),/unchecked fonts\/layout timeout/);
 });
+
+test('[SPG-15] reports only the matched block renderer and ignores malformed and inherited markers', async t => {
+  const html = header.replace('<header ', '<header data-aimee-renderer="blocks@1.2.3" ')
+    .replace('<a ', '<a data-aimee-block-id="inner" data-aimee-block-type="cta" ');
+  const {trial,reference,target} = await pages(t,html,html + '<style>a {font-size:23px}</style>');
+  for (const marker of [null,'blocks@0.18.0-rc.2','blocks@0.18.0','blocks@1.0','blocks@1.0.2-x..y','private']) {
+    if (marker) await target.page.locator('a').evaluate((el, value) => el.setAttribute('data-aimee-renderer',value),marker);
+    const {handle} = await trial.compare(reference,{...target,revision:String(marker)},scope);
+    const change = trial.detail(handle,'link1','font-size','390');
+    assert(change && 'owner' in change);
+    assert.equal(change.owner?.blockId,'inner');
+    assert.equal(change.owner.renderer,marker === 'blocks@0.18.0-rc.2' || marker === 'blocks@0.18.0' ? marker : undefined);
+  }
+});

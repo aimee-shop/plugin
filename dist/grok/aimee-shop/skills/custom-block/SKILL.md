@@ -1,21 +1,29 @@
 ---
 name: custom-block
 description: >
-  Add an editor-placeable widget to an Aimee storefront. Check the store's
-  block catalog first; define, render and upload a custom block only when
-  the existing blocks cannot provide the requested behavior.
+  Define, render and upload a new editor-placeable widget for an Aimee
+  storefront after confirming a gap. Route questions about existing
+  blocks and whether a new block is needed to the content skill first.
 ---
 
 # Add a custom block
 
-## 1. Check the store's catalog first
+## 1. Establish what is missing
 
-Confirm the store with `whoami` and `set_scope` as in the `setup` skill. Look up `cms.blocks.catalog` with `get_sdk_method` and
+Start with the `content` skill. Check the placement,
+shared use and relevant controls, including unset fields on the parent.
+If a verified field covers the request, stop searching. Leave unrelated
+catalog pages unread. Explain the control and how to test it. Missing
+deployment evidence calls for verification of that renderer.
+
+Before concluding a new type is necessary, require the complete catalog.
+Reuse it within this task for the same pinned store and revision.
+Otherwise confirm scope with `whoami` and `set_scope` per the `setup` skill. Look up `cms.blocks.catalog` with `get_sdk_method` and
 call it with `sdk_read`. Follow each returned `catalog_cursor` as a
 top-level `sdk_read` input on the same store until there is no next cursor.
 Concatenate the decoded `fragment` strings for each split record in order,
 then parse the combined JSON. If the SDK read fails, is incomplete, or is
-unavailable, use the full Content > Blocks catalog in admin, not just the
+unavailable, use the full Content > Blocks catalog in admin, beyond the
 picker. If neither gives you a complete catalog, say what you could not
 verify and stop. Do not treat a partial or unavailable catalog as empty.
 

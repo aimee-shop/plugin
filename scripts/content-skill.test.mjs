@@ -69,9 +69,13 @@ test("[PLGA-38] the packagings carry the references", () => {
   }
 });
 
+const TRANSFER_CASES = ["audio-transcript", "branch-distance", "schedule-clock"];
 const ACTIVATION_CASES = [
+  ...TRANSFER_CASES,
   "footer-compare", "mobile-layout", "store-menu-edit", "newsletter-label",
   "explicit-content", "unrelated-comparison",
+  "shared-account", "account-evidence", "unfamiliar-control",
+  "campaign-page", "mobile-images", "seo-draft",
 ];
 
 const DIMENSION_CASES = ["footer-compare", "css-conflict", "header-match"];
@@ -100,6 +104,9 @@ const REQUIRED_EVALS = [
   "header-match",
   "header-signed-in",
   "routine-text",
+  "older-account",
+  "landing-screenshot",
+  "template-card-order",
   "knowledge-base",
   "product-guarantee",
 ];
@@ -273,11 +280,11 @@ test("[PCEQ-34] the core SKILL.md is under 10 KB, keeps sign-in, scope, draft an
   }
 });
 
-test("[BHWF-06] manifest and lockfile pin blocks 0.17.0", () => {
+test("[BHWF-06] manifest and lockfile pin blocks 0.18.0", () => {
   const manifest = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8"));
   const { packages } = JSON.parse(readFileSync(join(ROOT, "package-lock.json"), "utf8"));
   const name = "@aimee.shop/blocks";
-  const expected = "0.17.0";
+  const expected = "0.18.0";
   assert.equal(manifest.devDependencies[name], expected);
   assert.equal(packages[""].devDependencies[name], expected);
   assert.equal(packages[`node_modules/${name}`].version, expected);
@@ -594,4 +601,95 @@ test("[PCEQ-60] inspection guide treats incomplete border checks as unverified a
   assert.match(guide, /`border`, `border-width`, `border-style`, `border-color` or `border-radius`/);
   assert.match(guide, /`ok` is not a verified check.*`incomplete` is true.*`unchecked` property and its reason as unverified/);
   assert.match(guide, /`owner\.evidence` is `declaration`.*`default`.*`uncertain`.*`status` of `unchecked` is never a match/);
+});
+
+test("[BDS-06] shipped content explains older account limits and editable layouts", () => {
+  for (const dir of [SKILL_DIR, ...["agent-plugins", "grok", "openai"].map((dist) =>
+    join(ROOT, "dist", dist, "aimee-shop", "skills", "content"))]) {
+    const ref = (name) => flatten(readFileSync(join(dir, "references", name + ".md"), "utf8"));
+    const composition = ref("composition");
+    assert.match(composition, /live definition.*deployed renderer.*openOnHover.*older definition.*cannot guarantee email only or hover/);
+    assert.match(composition, /signedOutPanel.*sanitized.*content.html.*already a button/);
+    assert.match(composition, /mobileOrder.*product_grid.*itemBlocks.*product_card.*product_group.*product_price/);
+    assert.match(composition, /Keep links and purchase actions outside the group/);
+    assert.match(ref("visual-changes"), /mobile.paddingTop.*one correction.*recheck both widths.*unverified/);
+    for (const name of ["cms-reads", "target"]) {
+      assert.match(ref(name), /complete catalog.*scope.*revision.*Refresh on conflict/);
+    }
+  }
+});
+
+test("[SPG-13] named tree edits stay separate from account controls and shared placement", () => {
+  const core = flatten(skill);
+  assert.match(core, /Split requests by outcome, placement, device and shopper state.*identified items in a named tree.*buttons, panels, hover or drawers.*block and slot/);
+  assert.match(core, /menu-only edits use .*cms.navigation.getTree.*no block lookup/);
+  assert.match(core, /whoami.*set_scope.*Keep routine setup out of replies.*menu-only plans list just navigation operations/);
+  assert.match(flatten(refText("cms-reads.md")), /scoped menu and its tree.*shared impact.*revision check and readback/);
+  assert.match(core, /preserve links, order and other items.*cms.navigation.replaceTree.*expectedRevision/);
+  assert.match(flatten(refText("write-and-publish.md")), /revision from .getTree.*Read back the draft tree.*Stop here for a menu-only draft/);
+  const guide = flatten(refText("composition.md"));
+  assert.match(guide, /trigger, opening behavior and panel contents independently.*ask before using an alternative.*guest renderer cannot verify.*signed-in child/);
+  assert.match(guide, /without code.*Limit conclusions to this store and renderer.*Skip code, upgrades and feedback/);
+  assert.match(guide, /assigned header.*signedInTrigger.*account_identity.*signedInPanel.*signedOutTrigger.*signedOutPanel/);
+  assert.match(guide, /bare email clear any prefix.*Never save a customer address.*account_menu.content.openOnHover.*nav_menu.*drawer unchanged/);
+  assert.match(guide, /one-identity limit.*trigger populated at every save.*Never duplicate/);
+});
+
+test("[SPG-14] exposes pinned option values and nested slot limits while checking live alternatives", () => {
+  assert.match(flatten(skill.split("---")[1]), /Use first.*capability questions.*existing block.*new block.*unfamiliar types/);
+  assert.match(flatten(skill), /placement and shared use.*verified field.*block or parent.*Stop searching even with a partial catalog/);
+  const custom = flatten(readFileSync(join(SKILL_DIR, "..", "custom-block", "SKILL.md"), "utf8"));
+  assert.match(custom, /Start with the `content` skill.*unset fields on the parent.*stop searching.*complete catalog.*cms.blocks.catalog/);
+  const parts = refText("block-parts.md");
+  const identity = BLOCK_DEFINITIONS.account_identity.contentFields.find(field => field.key === "mode");
+  const trigger = BLOCK_DEFINITIONS.account_menu.contentFields.find(field => field.key === "signedInTrigger");
+  assert.ok(parts.includes(`- \`content.mode\` options: ${identity.validations.options.map(o => o.value).join(", ")}`));
+  assert.ok(parts.includes(`- \`content.signedInTrigger\` slot (allowedTypes: ${trigger.validations.allowedTypes.join(", ")}, minItems: ${trigger.validations.minItems}, maxItems: ${trigger.validations.maxItems})`));
+  assert.match(parts, /`content.columns\[\].blocks` slot/);
+  assert.match(flatten(refText("target.md")), /including unset options.*controlling parent.*legal children.*referenced menus.*registered custom types.*hidden match.*complete scoped catalog before claiming no fit.*denied access.*truncated/);
+});
+
+test("[SPG-15] confirmed CMS choices survive missing renderer or host evidence", () => {
+  const evidence = flatten(refText("ownership.md"));
+  assert.match(evidence, /Explain the exact field choices even if deployment is unknown.*host inputs.*Never guess a binding.*actually seen.*Continue independent approved edits/);
+  assert.match(evidence, /same element.*block alone.*Never inherit.*Missing or malformed means unknown/);
+  assert.doesNotMatch(flatten(refText("composition.md")), /before proposing each option/);
+  assert.match(flatten(skill), /Never probe with a write.*Hold coupled changes together.*Wait for a yes.*confirmation summary.*later turn/);
+});
+
+test("[SPG-16] skips paging only for verified fields and same-list order and creates a validated draft once", () => {
+  assert.match(flatten(refText("cms-reads.md")), /Skip catalog paging for existing field edits and pure same-list reorders.*additions.*require the full catalog/i);
+  assert.match(flatten(refText("composition.md")), /draft owner, same parent and exact list.*complete affected list.*method and current catalog, draft and applicable slot revisions.*permutation.*full IDs.*reorderBlocks.*only order changed.*Never reorder across slots.*cms.capabilities.*complete scoped catalog/);
+  assert.match(flatten(skill), /references\/pages.md.*editable blocks.*active limits and revisions.*one draft `cms.entries.create`.*initial blocks.*phone and desktop/);
+  const page = flatten(refText("pages.md").split("## Build a new page")[1]);
+  assert.match(page, /comparable approved region.*editable hierarchy.*phone reading order and image crop/);
+  assert.match(page, /Validate the complete initial tree.*complete scoped catalog.*depth and node limits.*cms.capabilities.*current revisions/);
+  assert.match(page, /approval.*one draft `cms.entries.create`.*Never replace an existing tree.*Read back.*cms.entries.check.*desktop and phone/);
+});
+
+test("[SPG-17] designs for the shopper and preserves independent metadata and breakpoints", () => {
+  assert.match(visual, /shopper's task.*comparable approved region.*editable parts.*phone order.*padding.*gaps.*image, column or card width.*other widths.*hover, focus, touch.*intrinsic dimensions.*transferred bytes.*placement alt.*library metadata/);
+  assert.match(flatten(skill), /image spacing and display size separately.*crop at both widths.*intrinsic dimensions.*transferred bytes.*placement alt.*library metadata/);
+  assert.match(visual, /requested breakpoint only.*displayed width, height and crop.*intrinsic dimensions intact.*network transfer at each width/);
+  assert.match(visual, /placement alt text.*other placements.*phone and desktop.*accessible description/);
+  assert.match(flatten(refText("pages.md")), /seoTitle.*seoDescription.*visible heading.*slug.*cms.entries.saveDraft.*unrelated pending work/);
+});
+
+test("[SPG-19] ships bounded content guides and tests unprompted transfer separately from activation", () => {
+  for (const dir of [SKILL_DIR, ...["agent-plugins", "grok", "openai"].map(dist =>
+    join(ROOT, "dist", dist, "aimee-shop", "skills", "content"))]) {
+    assert.ok(readFileSync(join(dir, "SKILL.md")).length < 10_000);
+    const guidance = [
+      join(dir, "SKILL.md"), join(dir, "..", "custom-block", "SKILL.md"),
+      ...readdirSync(join(dir, "references")).map(name => join(dir, "references", name)),
+    ];
+    for (const path of guidance) {
+      assert.doesNotMatch(readFileSync(path, "utf8"), /note_leaf|expansionPolicy|clockBasis|audio_story|depot_index/, path);
+    }
+  }
+  for (const name of ["account-evidence", "unfamiliar-control", "campaign-page", "mobile-images", "seo-draft", ...TRANSFER_CASES]) {
+    assert.ok(ACTIVATION_CASES.includes(name));
+    const prompt = readFileSync(join(ROOT, "aimee-shop", "evals", name, "prompt.md"), "utf8");
+    assert.match(prompt, /Simulation only.*without contacting a store/);
+  }
 });
