@@ -102,6 +102,7 @@ export function renderParts(defs, version) {
     out.push(
       `## ${type}`, "",
       `- Contexts: ${d.contexts.join(", ") || "none"}`,
+      ...(d.childOnly ? ["- Child-only: place inside its parent block."] : []),
       `- Content: ${d.contentFields.map((f) => f.key).join(", ") || "none"}`,
       `- Settings: ${d.settingsFields.map((f) => f.key).join(", ") || "none"}`,
     );
@@ -118,6 +119,7 @@ function renderSkill(defs, version) {
   if (source.match(region)?.length !== 1) throw new Error("Expected one generated blocks region in SKILL.md");
 
   const groups = new Map();
+  const childOnly = [];
   const contexts = { entry: "E", product_template: "P", section: "S", header: "H" };
   for (const [type, d] of Object.entries(defs.BLOCK_DEFINITIONS)) {
     const codes = Object.entries(contexts)
@@ -128,9 +130,15 @@ function renderSkill(defs, version) {
     let tag = allowed === "EPS+" ? "" : `[${allowed || "none"}]`;
     if (type === "custom") tag = "[reserved]";
     else if (!defs.CMS_BLOCK_TYPES.includes(type)) tag = "[renderer-only]";
+    if (d.childOnly) {
+      childOnly.push(type);
+      continue;
+    }
     if (!groups.has(d.category)) groups.set(d.category, []);
     groups.get(d.category).push(type + tag);
   }
+  // Child-only parts are listed in block-parts.md; SKILL.md only counts them to stay under its size cap.
+  const childPrefixes = [...new Set(childOnly.map((type) => `${type.split("_")[0]}_*`))].join(" ");
   const map = [
     "<!-- BEGIN generated blocks -->",
     `### Block map (@aimee.shop/blocks ${version})`, "",
@@ -138,6 +146,9 @@ function renderSkill(defs, version) {
     "P product template, S section, H header, + other contexts (see block-parts.md).",
     "Omitted contexts are unavailable. Reserved and renderer-only types cannot be added.", "",
     ...Array.from(groups, ([category, types]) => `- ${category}: ${types.join(" ")}`),
+    ...(childOnly.length
+      ? [`- child-only: ${childOnly.length} parts (${childPrefixes}) go inside their parent block; see block-parts.md.`]
+      : []),
     "",
     "For collections, entries, menus, sections and templates see \`references/cms-reads.md\`.",
     "For styling order see \`references/style-mapping.md\`.",

@@ -273,11 +273,11 @@ test("[PCEQ-34] the core SKILL.md is under 10 KB, keeps sign-in, scope, draft an
   }
 });
 
-test("[BHWF-06] manifest and lockfile pin blocks 0.11.0-dev.252", () => {
+test("[BHWF-06] manifest and lockfile pin blocks 0.17.0", () => {
   const manifest = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8"));
   const { packages } = JSON.parse(readFileSync(join(ROOT, "package-lock.json"), "utf8"));
   const name = "@aimee.shop/blocks";
-  const expected = "0.11.0-dev.252";
+  const expected = "0.17.0";
   assert.equal(manifest.devDependencies[name], expected);
   assert.equal(packages[""].devDependencies[name], expected);
   assert.equal(packages[`node_modules/${name}`].version, expected);
@@ -341,7 +341,10 @@ test("[PCEQ-38] maps every pinned block once by category across shipped skills",
       types.push(type);
     }
   }
-  assert.deepEqual(types.sort(), Object.keys(BLOCK_DEFINITIONS).sort());
+  const topLevel = Object.keys(BLOCK_DEFINITIONS).filter((type) => !BLOCK_DEFINITIONS[type].childOnly);
+  assert.deepEqual(types.sort(), topLevel.sort());
+  const childOnly = Object.keys(BLOCK_DEFINITIONS).length - topLevel.length;
+  assert.ok(map.includes(`- child-only: ${childOnly} parts`), "child-only count");
   for (const marker of ["custom[reserved]", "chat_widget[renderer-only]", "cart_icon[H]", "nav_menu[ESH]"]) {
     assert.ok(map.includes(marker), marker);
   }
