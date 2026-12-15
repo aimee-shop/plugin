@@ -7,15 +7,7 @@ CMS or theme read. Find methods with `list_sdk_methods` (`cms.`) and check each 
 reuse it; never call a write to discover a method or field. Read the parts
 the request touches with `sdk_read`:
 
-- Collections and content types: `cms.collections.list`,
-  `cms.contentTypes.list`. A store can have its own content types and
-  fields, so read them instead of assuming.
-- Entries: `cms.entries.list` for the collection, `cms.entries.get` for the
-  blocks and fields, `cms.entries.getDraft` for a pending draft.
-- Product pages: templates are entries in the `product-templates`
-  collection and reusable sections are entries in `sections`. Also read
-  `products.get` (`pageTemplateId`), `products.sections.list` and the store
-  defaults (`cms.pageTemplates.listDefaults()`).
+- Collections and entries: `pages.md`. Product templates: `templates.md`.
 - Menus: `cms.navigation.list`, then `cms.navigation.getTree`.
 - Branding: `themeSettings` in `stores.configuration.get`.
 - Redirects: `storefrontRedirects.list`.

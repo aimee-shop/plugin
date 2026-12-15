@@ -172,7 +172,7 @@ test("[CMSF-02] content skill reads the CMS before it writes", () => {
   const core = contentCore();
   const link = core.indexOf("references/cms-reads.md");
   assert.ok(link > 0 && link < core.indexOf("## 5. Show, approve, write, check"));
-  const reads = contentRef("cms-reads.md");
+  const reads = ["cms-reads.md", "pages.md", "templates.md"].map(contentRef).join(" ");
   for (const read of ["cms.contentTypes.list", "cms.entries.get", "product-templates", "cms.navigation.getTree", "themeSettings"]) {
     assert.ok(reads.includes(read), read);
   }
@@ -195,6 +195,7 @@ test("[CMSF-04] content skill carries the CMS, code and platform gap list", () =
   for (const item of ["product page templates", "footer entry", "promo bar", "redirects", "SEO titles", "branding"]) {
     assert.ok(cms.includes(item), item);
   }
+  assert.match(cms, /Per region.*Code or another CMS is valid.*Report unknown owners separately/);
   assert.match(cms, /Promo Banner blocks in an optional section assigned above navigation where the storefront supports that placement/);
   assert.match(cms, /If assignment is not supported, check which CMS entry the current storefront reads/);
   for (const item of ["routes that are not CMS pages", "message files", "checkout and account flows", "analytics, consent and A/B testing"]) {
@@ -277,6 +278,14 @@ test("[CBG-01] both skills exhaust the scoped catalog and handle hidden or unava
 
 const blockChoiceFixtures = [
   {
+    request: "Let editors place a shipping estimator",
+    guidance: ["catalog and composition", "registered estimator", "matching renderer", "Editors control placement", "app owns calculations"],
+  },
+  {
+    request: "Build a standalone app form with its own submission flow",
+    guidance: ["validation and submission in app code", "Skip CMS writes"],
+  },
+  {
     request: "Show the same FAQ on three product pages",
     guidance: ["`accordion`", "reusable section", "maintain one copy"],
   },
@@ -299,7 +308,7 @@ const blockChoiceFixtures = [
   },
 ];
 
-test("[CBG-02] storefront examples route five requests to the right type, placement or owner", () => {
+test("[CBG-02] storefront examples route seven requests to the right type, placement or owner", () => {
   const examples = contentSkill().split("## 4. Decision tree")[1].split("What the CMS holds")[0];
   for (const { request, guidance } of blockChoiceFixtures) {
     const example = examples.split(" - ").find((line) => line.includes(`"${request}"`));

@@ -18,8 +18,9 @@ If permission or measurement is missing, qualify the proposal. Name
 the unavailable evidence, mark uncertain causes and never guess a CSS or
 code fix. Honor read-only scope. Stop at the requested report or proposal.
 
-Header and footer sections render on every page, whatever
-`cms.entries.usage` reports. Confirm site-wide scope before writing.
+Assigned header and footer sections have site-wide impact whatever
+`cms.entries.usage` reports. Frontend use is unverified without discovery
+or rendered evidence (see `ownership.md`). Confirm site-wide scope before writing.
 A `nav_menu` with the drawer layout shows a menu button at every width,
 including desktop. Check its layout setting before attributing that to CSS.
 

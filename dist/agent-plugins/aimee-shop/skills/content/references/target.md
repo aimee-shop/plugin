@@ -91,8 +91,18 @@ only what is missing.
    `composition.md`. Check active limits, parent, row, slot and revisions
    before you send anything. A reusable section starts a new count. A `module`
    cannot go inside a section.
-5. **Shared impact.** The section's usage count, and whether the user
-   chose "everywhere" or "only this page".
+5. **Shared impact.** Before approval, name the smallest shared source,
+   material impact, CMS placements and known code consumers from discovery.
+   Without project evidence say code consumers are unknown. A rename needs
+   one line, for example "Account menu link changes in the CMS footer and
+   custom header reading account." CMS usage can miss that header. For a
+   section check `cms.entries.usage`, its count, assignments and whether
+   the user chose "everywhere" or "only this page". Apply `ownership.md`
+   even for zero usage. Check affected templates for a wider change.
+   Target a menu by handle, section entry, page or article entry, collection,
+   product template, Branding token, stylesheet rule or individual block.
+   A block cannot be referenced across entries. A section cannot reference
+   another section. Route missing reusable units to Aimee as platform gaps.
 6. **Page rules.** Cart and checkout pages refuse block CSS and the store
    stylesheet. Product, cart and checkout pages have no preview.
 

@@ -60,8 +60,7 @@ Detail for the steps in `SKILL.md` step 4. Steps 2 and 3 are in
      report that automatic quantity updates are not available on this
      store. Do not hold the supported edit for the missing one. The cart
      and checkout are payment pages: no block CSS and no stylesheet rules.
-   - Header chrome (sign in, sign up, menu, search, cart, logo) is blocks in
-     the store's header section. For sign in and sign up, check
+   - For CMS-owned header chrome, check the assigned section. For sign in and sign up, check
      `account_menu` and its display mode. Follow `composition.md` for
      dropdowns. Use `showSignUp` only where defined and applicable. The
      promo bar is a promo banner block: its color is that block's own
@@ -105,6 +104,10 @@ Detail for the steps in `SKILL.md` step 4. Steps 2 and 3 are in
      fitting registered and rendered `custom:countdown` in the sale page or
      shared section. If no suitable type fits, a developer builds and
      deploys a component that counts down to an editor-supplied datetime.
+   - Example: "Let editors place a shipping estimator": verify the catalog
+     and composition first. If calculation is missing, reuse a registered
+     estimator with a matching renderer or have a developer build it.
+     Editors control placement and labels. The app owns calculations.
 5. **Full custom storefront code.** Routing and app behavior, for the
    store's developer: routes that are not CMS pages; layout or spacing
    beyond CMS and Branding controls; interface wording kept in the
@@ -116,6 +119,8 @@ Detail for the steps in `SKILL.md` step 4. Steps 2 and 3 are in
    - Example: "Change what happens when a shopper submits checkout":
      storefront code, not a CMS block; hand off the checkout behavior to the
      developer.
+   - Example: "Build a standalone app form with its own submission flow":
+     keep validation and submission in app code. Skip CMS writes.
 6. **Platform gap.** Nothing above fits and every store would need it. Name the
    missing block, field or option, or the unsupported operation, then log it
    with the `submit_feedback` tool, `kind` `missing_capability`, once for each
@@ -142,6 +147,12 @@ Detail for the steps in `SKILL.md` step 4. Steps 2 and 3 are in
 
 What the CMS holds (steps 1 to 3):
 
+- Per region, verify what reads Aimee CMS. Code or another CMS is valid.
+  Report unknown owners separately. Follow `ownership.md`.
+- blocks: match the full scoped catalog, placement and renderer. Prefer
+  built-ins or composition, then a registered and rendered custom type.
+  Check visibility before duplicating a hidden match. Developers own
+  schema and renderer mapping. Editors own values, placement and publishing.
 - pages, blog posts, support and legal articles: entry title, excerpt,
   featured image, blocks, page background and text color, visibility by
   country, drafts and scheduling

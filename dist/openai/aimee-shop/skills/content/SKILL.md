@@ -35,16 +35,18 @@ browser discovery, setup and inspection.
 Call `whoami`, then `set_scope` with no arguments. For multiple unpinned
 stores, ask which one and pin it. See the `setup` skill.
 
-## 2. Make two choices before any block lookup
+## 2. Resolve ownership before block lookup
 
+For each region verify content, layout, style and behavior separately.
 Content owner: where the thing lives. A content type and collection, an
-entry, a reusable section, a page, a template, or a menu. For a knowledge
-base, plan a type, collection, entries and data-driven list and detail pages.
-For guarantees on all products, check one reusable section covers default
-and assigned templates.
-
+entry, a reusable section, a page, a template, or a menu.
 Style owner: check native Style and content fields first for one block.
 For a shared change, trace the rule or token that owns it.
+Code owner: identify app-controlled parts from supplied evidence.
+For each part allow CMS source, code or unknown. Check the binding in
+`references/ownership.md`. Proceed with verified parts and report unknowns.
+Use `references/pages.md` for pages and collections, `references/templates.md`
+for product templates and `references/composition.md` for nesting and reuse.
 
 <!-- BEGIN generated blocks -->
 ### Block map (@aimee.shop/blocks 0.11.0-dev.252)
@@ -81,30 +83,24 @@ For an existing block, prefer `inspect_cms` after identifying the content
 owner or narrowing the search (`references/target.md`). Reuse its evidence
 and fill only gaps. If absent, use the scoped SDK path there. The selected
 store's definition wins over packaged references. Use `cms.blocks.catalog`
-to choose a type or check a structural edit (see `references/composition.md`). For templates check defaults
-with `cms.pageTemplates.listDefaults()`. For menu-only edits use
+to choose a type or check a structural edit (see `references/composition.md`). For menu-only edits use
 `cms.navigation.list` and `cms.navigation.getTree`, with no block lookup.
 Check placement, visibility, rendering and shared uses. Ask "everywhere
 or only this page" for shared sections.
 For one page, style its `module` placement. Check its fields
 and overrides first, then scope any needed block CSS to that module. Never
-copy the section for a style change. Headers and footers are site-wide.
+copy the section for a style change. Before approval summarize shared impact
+(`references/target.md`), including configured site-wide assignments.
 
 For styling, apply `references/style-mapping.md` to the target and controlling
-containers. Compare pending and live evidence. Preserve unrelated
-declarations and drafts. Remove only a confirmed in-scope conflict.
-`saveDraft` replaces the complete pending stylesheet. Preserve
-unrelated changes. Nothing goes live until a separately approved publish,
-which publishes the entire draft. Never save a cut or reconstructed sheet.
-Get a complete supported read or explain the blocker.
-`stores.configuration.patchTheme` goes live immediately.
+containers. Follow its draft safeguards.
 
 ## 4. Decision tree
 
 Use the first fit for the confirmed scope.
 Rule out steps 1-3 before code. Publish approval is separate.
-Steps 1, 4, 5 and 6: `references/decision-steps.md`. Steps 2 and 3:
-`references/style-mapping.md` and `references/theme-import.md`.
+For examples see `references/decision-steps.md`. For an import use
+`references/theme-import.md`.
 
 1. **Existing content.** Text, images, links or arranging built-in blocks
    in a page, section, template or menu. Keep a direct edit direct. If no
