@@ -4,8 +4,8 @@
   "displayName": "Aimee",
   "mcpServers": "./aimee-inspection.mcpb",
   "icon": "./assets/logo.png",
-  "description": "Build and run an online store on Aimee from chat: catalog, pricing, shipping, taxes, and discounts over a hosted OAuth MCP (deletes and sensitive changes ask you to confirm), and six skills: store setup and launch check, products, storefront build, app build, content changes, and custom blocks.",
-  "version": "0.0.52",
+  "description": "Run an Aimee store from chat over hosted OAuth MCP. Deletes and sensitive changes ask for confirmation. Seven skills cover store setup and launch checks, products, storefront builds, read-only storefront inspection, app builds, content changes and custom blocks.",
+  "version": "0.1.0",
   "author": {
     "name": "Aimee",
     "email": "support@aimee.shop"

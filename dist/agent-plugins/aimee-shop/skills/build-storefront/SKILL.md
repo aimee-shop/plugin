@@ -21,6 +21,10 @@ separate step a person does.
 `path` (optional) is the project directory. Default: `./aimee-storefront`
 for a new project, the current directory for an existing app.
 
+For an existing app, use the `inspect-storefront` skill
+to trace the target region before changing its integration. For inspection
+alone, stop at the findings. Skip setup and the progress file.
+
 To change content or layout on a storefront that already reads the CMS, use
 the `content` skill before editing code. Prefer a
 fitting built-in or clean composition from the target store's catalog.

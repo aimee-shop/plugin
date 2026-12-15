@@ -3,24 +3,25 @@ description: >
   Use for Aimee storefront edits, visual comparisons, audits and layout
   diagnosis, including read-only requests to compare a header, footer or
   page with another site. Load before inspecting the storefront or reading
-  its CMS, stylesheet or theme. Match a hero to a screenshot, fix the mobile header,
-  change a menu or make a heading bigger. Edit pages, sections, product
+  its CMS, stylesheet or theme. Match a hero to a screenshot, fix the
+  mobile header or rename a menu item. Edit pages, sections, product
   pages and templates, menus, footer, titles, redirects, banners, buttons,
   colors, fonts, layout and styling, or import a theme or CSS.
+  Skip unrelated comparisons.
 ---
 
 # Change what the site shows
 
-At an access gate, name the site and ask the user to sign in directly
-in the browser once. Wait for confirmation. Never ask for login details,
+At a gate, name the site, ask the user to sign in once in the browser
+and wait for confirmation. Never ask for login details,
 capture the form, change stores or treat sign-in as publish approval.
-Never read cloud secrets, developer credentials,
-local source checkouts or infrastructure. Never repeat a denied action.
+Never read secrets, credentials, project source or infrastructure.
+Never repeat a denied action. For code, use only findings already supplied
+by the `inspect-storefront` skill (`/aimee:inspect-storefront`).
 
 For a visual request, read relevant parts of `references/visual-changes.md`
 before investigating. Even for read-only diagnosis, do steps 1-3
-before measurements or CSS advice. Only an unknown owner permits one
-targeted source lookup. Return to the CMS.
+before measurements or CSS advice.
 Capture at most 25 relevant descendants per region. Summarize repeats
 and exceptions. Reuse the capture unless the page or state changed.
 Keep the user's chosen browser even if it cannot resize.
@@ -136,7 +137,8 @@ Keep normal merchant replies short. Give findings, the recommended change
 and where to make it, what needs approval and what you couldn't verify.
 Omit internal steps.
 
-Before writes, run the pre-write checks in `references/target.md`, then
+Load this skill before CMS or theme writes.
+Run the pre-write checks in `references/target.md`, then
 state the confirmed destination, scope and reasoning once. Never probe with
 a write. On a mixed request, finish the approved supported edits and report
 the rest.
