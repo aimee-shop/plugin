@@ -96,12 +96,27 @@ export function validateClaudeArchive(archive, { dev, version, bundle: expectedB
       !isDeepStrictEqual(local.server, {
         type: "node",
         entry_point: "server/index.cjs",
-        mcp_config: { command: "node", args: ["${__dirname}/server/index.cjs"] },
+        mcp_config: {
+          command: "node",
+          args: ["${__dirname}/server/index.cjs"],
+          platform_overrides: {
+            darwin: { command: "/bin/sh", args: ["${__dirname}/runtime/mac.sh", "${__dirname}/server/index.cjs"] },
+            win32: { command: "${__dirname}/runtime/launcher.exe", args: [] },
+          },
+        },
       })) fail("Invalid local inspection server");
   const server = strFromU8(read(bundle, local.server.entry_point));
   if (/readCfAccessToken|AWS_PROFILE|@aws-sdk/i.test(server) || LOCAL_PATH.test(server) ||
       server.includes(DEV_MCP_HOST) || scanPrivateContent(server, local.server.entry_point, true).length) {
     fail("Local inspection must run without credentials or a checkout");
+  }
+  for (const file of ["mac.sh", "launcher.exe", "probe.cjs", "LICENSE"]) {
+    read(bundle, "runtime/" + file);
+  }
+  for (const path of Object.keys(bundle)) {
+    if (path !== "runtime/launcher.exe" && /(?:^|\/)(?:node|chrome|chromium|msedge)$|\.(?:exe|zip|xz|tgz|gz|dmg|pkg)$/i.test(path)) {
+      fail("Unexpected bundled runtime: " + path);
+    }
   }
   read(bundle, "server/inspect.iife.js");
   if (!Object.keys(json(bundle, "server/parts.json")).length) fail("Missing Blocks part map");
@@ -121,6 +136,8 @@ const TEXT_EXT = new Set([
   ".md",
   ".json",
   ".mjs",
+  ".sh",
+  ".cs",
   ".js",
   ".cjs",
   ".ts",

@@ -3,6 +3,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { inspectionRuntime } from "./inspection-runtime.mjs";
 import { buildSync } from "esbuild";
 import { zipSync, strToU8 } from "fflate";
 import { BLOCK_DEFINITIONS } from "@aimee.shop/blocks/definitions";
@@ -23,7 +24,10 @@ const zip = (files) => zipSync(files, { mtime: new Date(2000, 0, 1) });
 
 export function zipPlugin(pluginDir) {
   // Keep local evaluation inputs and results out of install tests.
-  return zip(filesUnder(pluginDir, "", {}, ["evals", "README.md", ".DS_Store"]));
+  const files = filesUnder(pluginDir, "", {}, ["evals", "README.md", ".DS_Store"]);
+  const bundle = "aimee-inspection.mcpb";
+  if (files[bundle]) files[bundle] = [files[bundle], { level: 0 }];
+  return zip(files);
 }
 
 function thirdPartyNotices(root, inputs) {
@@ -67,7 +71,14 @@ export function buildInspection(root, version, author) {
     server: {
       type: "node",
       entry_point: "server/index.cjs",
-      mcp_config: { command: "node", args: ["${__dirname}/server/index.cjs"] },
+      mcp_config: {
+        command: "node",
+        args: ["${__dirname}/server/index.cjs"],
+        platform_overrides: {
+          darwin: { command: "/bin/sh", args: ["${__dirname}/runtime/mac.sh", "${__dirname}/server/index.cjs"] },
+          win32: { command: "${__dirname}/runtime/launcher.exe", args: [] },
+        },
+      },
     },
     tools: [{ name: "inspect" }, { name: "compare" }, { name: "storefront_access" }],
   };
@@ -88,5 +99,6 @@ export function buildInspection(root, version, author) {
     files[`${runtime}/${file}`] = readFileSync(join(root, runtime, file));
   }
   filesUnder(join(root, runtime, "lib"), runtime + "/lib/", files);
+  Object.assign(files, inspectionRuntime(root));
   return zip(files);
 }

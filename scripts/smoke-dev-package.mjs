@@ -29,7 +29,7 @@ const fixtures = new Map(["reference", "target"].map(name => [
 ]));
 const temp = mkdtempSync(join(tmpdir(), "dev-package-"));
 const plugin = join(temp, "plugin");
-const bundle = join(temp, "bundle");
+const bundle = join(temp, "inspection bundle");
 let requests = 0, leaks = 0;
 const pages = createServer((req, res) => {
   if (req.headers.cookie || req.url === "/forbidden") leaks++;
@@ -58,22 +58,38 @@ async function check(title, run) {
   }
 }
 
+// Apply MCPB platform overrides and resolve the installed directory, as
+// the host does. Keep the server separate from the smoke runner's Node.
+function packagedTransport(signInFixture = false) {
+  const { server } = JSON.parse(readFileSync(join(bundle, "manifest.json")));
+  const config = server.mcp_config;
+  const launch = { ...config, ...config.platform_overrides[process.platform] };
+  const expand = value => value.replace("${__dirname}", () => bundle);
+  const command = expand(launch.command);
+  const desktop = ["darwin", "win32"].includes(process.platform);
+  if (desktop) assert.notEqual(command, "node");
+  return new StdioClientTransport({
+    command, args: launch.args.map(expand), cwd: bundle,
+    env: {
+      HOME: temp, TMPDIR: temp, TEMP: temp, TMP: temp, NODE_PATH: "",
+      PLAYWRIGHT_BROWSERS_PATH: join(temp, "empty-browsers"),
+      ...(desktop && { PATH: process.platform === "win32" ? join(temp, "empty-path") : "/usr/bin:/bin" }),
+      ...(process.platform === "win32" && {
+        LOCALAPPDATA: temp, APPDATA: temp, USERPROFILE: temp,
+      }),
+      ...(signInFixture && { NODE_OPTIONS: "--require=./person.cjs" }),
+    },
+    ...(signInFixture && { stderr: "pipe" }),
+  });
+}
+
 async function smoke() {
   if (!await check("[PBT-28] extracted plugin includes its inspection server and tools", async () => {
     extract(process.argv[2] ?? ".dev-pack/aimee-dev.zip", plugin);
     const manifest = JSON.parse(readFileSync(join(plugin, ".claude-plugin/plugin.json")));
     assert.equal(manifest.mcpServers, "./aimee-inspection.mcpb");
     extract(join(plugin, manifest.mcpServers), bundle);
-    const { server } = JSON.parse(readFileSync(join(bundle, "manifest.json")));
-    const config = server.mcp_config;
-    assert.equal(config.command, "node");
-    assert.deepEqual(config.args, ["${__dirname}/server/index.cjs"]);
-    await client.connect(new StdioClientTransport({
-      command: process.execPath,
-      args: config.args.map(arg => arg.replace("${__dirname}", bundle)),
-      cwd: bundle,
-      env: { HOME: temp, TMPDIR: temp, TEMP: temp, TMP: temp, NODE_PATH: "" },
-    }));
+    await client.connect(packagedTransport());
     const { tools } = await client.listTools();
     assert.deepEqual(tools.map(tool => tool.name).sort(), ["compare", "inspect", "storefront_access"]);
   })) return;
@@ -82,6 +98,14 @@ async function smoke() {
   await once(pages, "listening");
   const base = "http://127.0.0.1:" + pages.address().port;
   const targetUrl = base + "/target";
+  if (["darwin", "win32"].includes(process.platform)) {
+    await check("[PBT-26] packaged startup on a restricted PATH measures a page in the browser", async () => {
+      const page = await call("inspect", { url: targetUrl, region: "#inset", widths: [1440] });
+      assert.equal(page.samples["1440"].values.width, 1440);
+      assert.equal(requests, 1);
+    });
+  }
+  const beforeCompare = requests;
   let report;
   await check("[PBT-33] compare both regions at 390 1100 1440 1920", async () => {
     report = await call("compare", {
@@ -90,7 +114,7 @@ async function smoke() {
     assert.deepEqual(report.widths, { reference: widths, target: widths });
     assert.deepEqual(report.samples, widths.map(String));
     assert.deepEqual(report.loads, { reference: 1, target: 1 });
-    assert.equal(requests, 2);
+    assert.equal(requests - beforeCompare, 2);
   });
   if (report) {
     await check("[PBT-34] omitted target selector adds zero loads and reference reads", async () => {
@@ -239,11 +263,7 @@ async function protectedSmoke(base) {
     writeFileSync(join(bundle, "windows"), "");
     await client.close();
     client = new Client({ name: "fixture-person", version: "1.0.0" });
-    const transport = new StdioClientTransport({
-      command: process.execPath, cwd: bundle, stderr: "pipe",
-      args: ["--require", join(bundle, "person.cjs"), join(bundle, "server/index.cjs")],
-      env: { HOME: temp, TMPDIR: temp, TEMP: temp, TMP: temp, NODE_PATH: "" },
-    });
+    const transport = packagedTransport(true);
     let diagnostics = "";
     transport.stderr.on("data", chunk => { diagnostics += chunk; });
     await client.connect(transport);

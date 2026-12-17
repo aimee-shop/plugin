@@ -69,7 +69,11 @@ name from the active plugin's deferred list. Loading a tool grants no
 permission to sign in. For supported measurements, try the plugin before
 any other browser. Use `inspect` and `compare` when
 available as described in `inspection.md`. Otherwise follow the browser
-workflow below. If Chrome or Edge is unavailable, continue with supported
+workflow below. For a visual request in local Cowork or Code, if the
+helper is missing or fails to start, say once, "I couldn't start the layout
+check. I'll use the browser where I can." Do not retry startup or suggest
+installation steps. Use the existing signed-in browser for protected pages.
+If Chrome or Edge is unavailable, continue with supported
 checks and name each check you could not run.
 
 In Claude Chat use the hosted CMS tools and any available browser tools.

@@ -252,7 +252,7 @@ what to check.
 
 ## Status
 
-Current version is **0.1.7**. If a client still has a 0.5.x Aimee pack
+Current version is **0.1.8**. If a client still has a 0.5.x Aimee pack
 cached, reinstall to pick up this release.
 
 This repository is a source install. It does not imply a listing in any
@@ -297,5 +297,11 @@ Edit skills and agents only under `aimee-shop/`, then run
 `node scripts/build-packagings.mjs` and commit the regenerated outputs. CI
 fails if the generated packagings are stale.
 
-There is no local runtime to install -- every packaging points at the hosted
-MCP server over HTTPS and the client handles OAuth.
+Every packaging uses the hosted MCP server over HTTPS with client-managed
+OAuth. For visual checks on Intel and Apple silicon Macs and Windows x64,
+the Claude plugin uses installed Chrome or Edge. Its inspection helper
+looks for a compatible Node.js installation, then a verified private copy.
+If both are missing, the helper downloads the matching Node.js release from
+nodejs.org and verifies it before use. This can happen when the session
+starts. There is no separate setup or system install. If local inspection
+is unavailable, hosted tools and other available browser checks still work.

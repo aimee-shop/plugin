@@ -474,14 +474,46 @@ test("[PBT-33] Dev ZIP contains a portable inspection bundle beside hosted MCP",
   assert.equal(JSON.parse(strFromU8(bundle["node_modules/playwright-core/package.json"])).version, pin);
   assert.ok(!strFromU8(bundle["server/index.cjs"]).includes(REPO));
   assert.ok(!Object.keys(bundle).some(file => file.endsWith(".ts")));
-  const validate = changes => validateClaudeArchive(zipSync({ ...files, ...changes }), {
+  const validate = changes => validateClaudeArchive(zipSync({ ...files, ...changes }, { level: 0 }), {
     dev: true, version: plugin.version, bundle: files["aimee-inspection.mcpb"],
   });
   const absolute = { ...plugin, mcpServers: "/local.mcpb" };
   assert.throws(() => validate({ ".claude-plugin/plugin.json": strToU8(JSON.stringify(absolute)) }), /bundle path/);
   assert.throws(() => validate({ ".mcp.json": strToU8('{"mcpServers":{}}') }), /hosted connection/);
   delete bundle["server/parts.json"];
-  assert.throws(() => validate({ "aimee-inspection.mcpb": zipSync(bundle) }), /parts\.json/);
+  assert.throws(() => validate({ "aimee-inspection.mcpb": zipSync(bundle, { level: 0 }) }), /parts\.json/);
+});
+
+test("[PBT-51] Claude ships the launchers and notices without Node or browsers", () => {
+  const payload = readFileSync(join(SOURCE, "aimee-inspection.mcpb"));
+  const files = unzipSync(payload);
+  const { server } = JSON.parse(strFromU8(files["manifest.json"]));
+  const { darwin, win32 } = server.mcp_config.platform_overrides;
+  assert.equal(darwin.command, "/bin/sh");
+  assert.deepEqual(darwin.args, ["${__dirname}/runtime/mac.sh", "${__dirname}/server/index.cjs"]);
+  assert.deepEqual(win32, { command: "${__dirname}/runtime/launcher.exe", args: [] });
+  const launcher = Buffer.from(files["runtime/launcher.exe"]);
+  assert.equal(launcher.toString("ascii", 0, 2), "MZ");
+  assert.ok(launcher.length < 64 * 1024);
+  assert.ok(launcher.includes(Buffer.from(".NETFramework,Version=v4.8")));
+  assert.deepEqual(Object.keys(files).filter(name => name.startsWith("runtime/")).sort(),
+    ["runtime/LICENSE", "runtime/launcher.exe", "runtime/mac.sh", "runtime/probe.cjs"]);
+  assert.match(strFromU8(files["runtime/LICENSE"]), /Node.js contributors/);
+  assert.ok(payload.length < 5 * 1024 * 1024);
+  const { targets } = JSON.parse(readFileSync(join(REPO, "scripts/inspection-release.json")));
+  for (const [target, pins] of Object.entries(targets)) {
+    for (const value of Object.values(pins)) {
+      if (target.startsWith("win")) {
+        if (typeof value === "string") assert.ok(launcher.includes(Buffer.from(value, "utf16le")), target);
+        else {
+          const size = Buffer.alloc(4);
+          size.writeUInt32LE(value);
+          assert.ok(launcher.includes(size));
+        }
+      } else assert.ok(strFromU8(files["runtime/mac.sh"]).includes(String(value)), target);
+    }
+    assert.match(pins.url, /^https:\/\/nodejs\.org\/dist\//);
+  }
 });
 
 test("[PBT-28] marketplace and internal archive install the same helper as Dev with production MCP", () => {
@@ -531,6 +563,9 @@ test("[PBT-28] Claude rejects alternate servers, private configuration and chang
   const server = { ...local.server, mcp_config: { ...local.server.mcp_config, env: {} } };
   assert.throws(() => checkNested({ "manifest.json": encoded({ ...local, server }) }), /local inspection/);
   assert.throws(() => checkNested({ "server/index.cjs": strToU8("/Users/person/testing/") }), /checkout/);
+  for (const name of ["runtime/node.exe", "runtime/arm64.tar.xz", "server/chrome"]) {
+    assert.throws(() => checkNested({ [name]: encoded("extra") }), /Unexpected bundled runtime/);
+  }
   assert.throws(() => checkNested({ "server/extra.cjs": strToU8("extra") }), /pinned build/);
   assert.throws(() => checkNested({ "node_modules/playwright-core/NOTICE": new Uint8Array() }), /NOTICE/);
   assert.throws(() => validate({ "extra.mcpb": bundle }), /Unexpected Claude asset/);
