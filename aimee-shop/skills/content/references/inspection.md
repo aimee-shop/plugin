@@ -69,7 +69,9 @@
    as `targetUrl` only for a public, token-free preview. If the reference
    changed or its handle expired, capture it again. Use the existing browser
    for a protected preview, access gate or unsupported check. Follow the existing browser path
-   if the helper is unavailable. Keep the best available measurement evidence
+   if the helper is unavailable. On a startup failure, give the one-time notice
+   in `visual-changes.md` and continue without retrying the helper.
+   Keep the best available measurement evidence
    and state any check you could not perform.
 6. Report what still differs by width or state, including uncertain style
    origins and behavior gaps. Name each measurement that remains unverified, with

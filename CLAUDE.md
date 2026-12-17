@@ -42,7 +42,17 @@ the plugin, see `README.md`.
   archives in .dev-pack/ and .public-pack/ using Chrome or Edge.
   Never publish the archives. Commit the generated Claude bundle.
   Run `npm run typecheck` and `npm run test:inspection` for the TypeScript
-  source (Node 24). The installed plugin uses Desktop's Node runtime.
+  source (Node 24). Claude ships native launchers, with release pins in
+  `scripts/inspection-release.json`. Builds and fixture tests work offline.
+  To refresh, authenticate the release SHASUMS256.txt against Node's release
+  keys, then run `python3 scripts/prepare-inspection-runtime.py VERSION SHASUMS256.txt`.
+  Review the official archive and executable hashes and license.
+  After a pin or Windows launcher change, use .NET SDK 8.0.428 on the build
+  machine. Run `node scripts/build-packagings.mjs --refresh-launcher CSC REFS`
+  with absolute paths to the SDK's Roslyn/bincore/csc.dll and the .NET
+  Framework 4.8 reference directory (Microsoft.NETFramework.ReferenceAssemblies.net48
+  1.0.3). Commit the changed digest and MCPB. Normal builds verify and reuse
+  the compiled launcher inside the MCPB. Rebuild both packages. Test cold and offline starts on both Mac CPUs and Windows x64.
 - `node scripts/build-packagings.mjs --check` -- fail if the committed output
   is stale.
 - `node --test scripts/validate-packagings.test.mjs` -- validator tests.

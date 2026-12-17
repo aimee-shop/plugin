@@ -524,6 +524,12 @@ test("[PBT-27] Claude chooses inspection after ownership reads and keeps the Cha
   }
 });
 
+test("[PBT-55] a failed local launch gives one visual notice and falls back without retries", () => {
+  assert.match(visual, /Do not retry startup or suggest installation steps.*Chrome or Edge is unavailable.*name each check you could not run/);
+  assert.match(visual, /visual request in local Cowork or Code.*missing or fails to start.*say once.*use the browser where I can.*Do not retry startup.*existing signed-in browser/);
+  assert.match(flatten(refText("inspection.md")), /existing browser path.*one-time notice.*without retrying the helper/);
+});
+
 test("[PBT-49] Claude loads all three deferred tools together before inspection and browser fallback", () => {
   assert.match(visual, /After the CMS reads.*before the first inspection.*one `ToolSearch` call.*`select:inspect,compare,storefront_access`.*full name.*plugin before any other browser.*Otherwise follow the browser workflow/);
   assert.equal(visual.match(/select:/g)?.length, 1);
